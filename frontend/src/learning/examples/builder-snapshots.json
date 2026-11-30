@@ -1,0 +1,184 @@
+[
+  {
+    "title": "Constructor when inputs are ready",
+    "explanation": "The direct constructor produces plain.csv with one id column. No incremental assembly is necessary at this call site.",
+    "items": [
+      {
+        "label": "direct",
+        "typeLabel": "ExportPlan",
+        "fields": [
+          {
+            "name": "filename",
+            "value": "plain.csv"
+          },
+          {
+            "name": "chunkRows",
+            "value": 100
+          },
+          {
+            "name": "gzip",
+            "value": false
+          },
+          {
+            "name": "columnCount",
+            "value": 1
+          },
+          {
+            "name": "firstColumn",
+            "value": "id"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Incomplete draft is allowed",
+    "explanation": "The draft has gzip enabled and one column, but no filename. build rejects before returning any product.",
+    "items": [
+      {
+        "label": "unfinished build",
+        "typeLabel": "Build result",
+        "fields": [
+          {
+            "name": "productCreated",
+            "value": false
+          },
+          {
+            "name": "rejection",
+            "value": "filename is required"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Cross-field mismatch is rejected",
+    "explanation": "After setting audit.csv, the same draft still requests gzip. The completed configuration fails the suffix relation.",
+    "items": [
+      {
+        "label": "mismatched build",
+        "typeLabel": "Build result",
+        "fields": [
+          {
+            "name": "productCreated",
+            "value": false
+          },
+          {
+            "name": "rejection",
+            "value": "gzip requires a .gz filename"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Repair, build, then reuse",
+    "explanation": "Repairing the suffix creates first. Changing rows and appending total creates second; first keeps its original values.",
+    "items": [
+      {
+        "label": "first",
+        "typeLabel": "ExportPlan",
+        "fields": [
+          {
+            "name": "filename",
+            "value": "audit.csv.gz"
+          },
+          {
+            "name": "chunkRows",
+            "value": 100
+          },
+          {
+            "name": "gzip",
+            "value": true
+          },
+          {
+            "name": "columnCount",
+            "value": 1
+          },
+          {
+            "name": "firstColumn",
+            "value": "id"
+          }
+        ]
+      },
+      {
+        "label": "second",
+        "typeLabel": "ExportPlan",
+        "fields": [
+          {
+            "name": "filename",
+            "value": "audit.csv.gz"
+          },
+          {
+            "name": "chunkRows",
+            "value": 50
+          },
+          {
+            "name": "gzip",
+            "value": true
+          },
+          {
+            "name": "columnCount",
+            "value": 2
+          },
+          {
+            "name": "firstColumn",
+            "value": "id"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "A rejected setter preserves the draft",
+    "explanation": "chunkRows(0) rejects before mutation. A later build still has 50 rows and both columns; it is a distinct product.",
+    "items": [
+      {
+        "label": "row setter",
+        "typeLabel": "Setter result",
+        "fields": [
+          {
+            "name": "rejection",
+            "value": "chunkRows must be 1..1000"
+          }
+        ]
+      },
+      {
+        "label": "after rejection",
+        "typeLabel": "ExportPlan",
+        "fields": [
+          {
+            "name": "filename",
+            "value": "audit.csv.gz"
+          },
+          {
+            "name": "chunkRows",
+            "value": 50
+          },
+          {
+            "name": "gzip",
+            "value": true
+          },
+          {
+            "name": "columnCount",
+            "value": 2
+          },
+          {
+            "name": "firstColumn",
+            "value": "id"
+          }
+        ]
+      },
+      {
+        "label": "repeated build",
+        "typeLabel": "Identity comparison",
+        "fields": [
+          {
+            "name": "sameProduct",
+            "value": false
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,6 @@
+lookup: same=true, twoPages=100
+shared desks: samePolicy=true, quotes=100,100
+configured desks: samePolicy=false, quotes=60,140
+rejected: pages must be 1..20
+after rejection: same=true, threePages=150
+equal config: samePolicy=false, quotes=100,100

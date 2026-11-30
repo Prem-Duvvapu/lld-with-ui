@@ -1,0 +1,9 @@
+constructor: plain.csv rows=100 gzip=false columns=id
+unfinished: filename is required
+mismatch: gzip requires a .gz filename
+first: audit.csv.gz rows=100 gzip=true columns=id
+second: audit.csv.gz rows=50 gzip=true columns=id,total
+first again: audit.csv.gz rows=100 gzip=true columns=id
+setter: chunkRows must be 1..1000
+after rejection: audit.csv.gz rows=50 gzip=true columns=id,total
+fresh product: true

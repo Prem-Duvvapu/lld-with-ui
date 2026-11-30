@@ -1,0 +1,126 @@
+[
+  {
+    "title": "One loaded class, one instance",
+    "explanation": "The two ordinary accessor calls return the same object. Identity is a boolean result; the illustration does not draw reference strings as fields.",
+    "items": [
+      {
+        "label": "Repeated access",
+        "typeLabel": "SharedPrintFees",
+        "fields": [
+          {
+            "name": "same reference",
+            "value": true
+          },
+          {
+            "name": "pages",
+            "value": 2
+          },
+          {
+            "name": "feeCents",
+            "value": 100
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Two desks share one policy",
+    "explanation": "Each new desk is a separate object. Both are explicitly given the same immutable fee policy; creating a desk does not create another singleton.",
+    "items": [
+      {
+        "label": "Two desks",
+        "typeLabel": "PrintDesk",
+        "fields": [
+          {
+            "name": "same policy",
+            "value": true
+          },
+          {
+            "name": "first feeCents",
+            "value": 100
+          },
+          {
+            "name": "second feeCents",
+            "value": 100
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Composition can choose separate policies",
+    "explanation": "Independent ordinary policies support different prices without resetting global state or changing PrintDesk. These quotes do not store jobs or charge money.",
+    "items": [
+      {
+        "label": "Configured desks",
+        "typeLabel": "PrintDesk",
+        "fields": [
+          {
+            "name": "same policy",
+            "value": false
+          },
+          {
+            "name": "first feeCents",
+            "value": 60
+          },
+          {
+            "name": "second feeCents",
+            "value": 140
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Rejection preserves later access",
+    "explanation": "21 pages is rejected before any result. The singleton stores no request state; the other desk can still quote three pages at 150 cents.",
+    "items": [
+      {
+        "label": "After rejection",
+        "typeLabel": "SharedPrintFees",
+        "fields": [
+          {
+            "name": "rejection",
+            "value": "IllegalArgumentException: pages must be 1..20"
+          },
+          {
+            "name": "same reference",
+            "value": true
+          },
+          {
+            "name": "pages",
+            "value": 3
+          },
+          {
+            "name": "feeCents",
+            "value": 150
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Equal behavior is not identity",
+    "explanation": "Two ordinary policies with equal constructor values return equal fees but remain distinct objects. Matching values neither create a Singleton nor imply reference equality.",
+    "items": [
+      {
+        "label": "Equal configuration",
+        "typeLabel": "ConfiguredPrintFees",
+        "fields": [
+          {
+            "name": "same policy",
+            "value": false
+          },
+          {
+            "name": "first feeCents",
+            "value": 100
+          },
+          {
+            "name": "second feeCents",
+            "value": 100
+          }
+        ]
+      }
+    ]
+  }
+]

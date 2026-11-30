@@ -198,11 +198,22 @@ const publications = [
   ['sequence-diagram', '40–50 minutes'],
   ['activity-diagram', '35–45 minutes'],
   ['state-machine-diagram', '40–50 minutes'],
+  ['singleton', '30–40 minutes'],
+  ['factory-method', '35–45 minutes'],
+  ['abstract-factory', '40–50 minutes'],
+  ['builder', '35–45 minutes'],
+  ['prototype', '35–45 minutes'],
 ];
 const published = new Map(publications);
 
 // Catalog outcomes remain metadata: browsing never imports lesson content.
 const outcomes = {
+  singleton: 'Distinguish class-associated identity from equal values, initialization safety and dependency-managed lifetime; justify ordinary injection as an alternative.',
+  'factory-method': 'Trace subclass-controlled product creation inside an inherited workflow and distinguish Factory Method from a simple selection factory.',
+  'abstract-factory': 'Create related product families through one factory contract, check compatibility boundaries and compare Factory Method and simple factories.',
+  builder: 'Assemble a valid object incrementally, protect built snapshots and explain when constructor calls are simpler.',
+  prototype: 'Copy through a polymorphic contract and distinguish aliases, shallow shared state and independent nested copies.',
+
   'sequence-diagram': 'Trace object lifelines, synchronous calls, returns and rejected paths against the actual Java interaction; distinguish message ordering from object ownership.',
   'activity-diagram': 'Follow guarded activity control flow and distinguish decisions/merges from parallel fork/join behavior using a verified Java workflow.',
   'state-machine-diagram': 'Read event, guard and effect transitions against a verified object lifecycle; preserve rejected-command state and distinguish terminal states from JVM thread states.',

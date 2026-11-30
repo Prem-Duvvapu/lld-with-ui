@@ -1,0 +1,5 @@
+validated -> text: Ada -> ready
+validated -> [Ada] -> ready
+IllegalArgumentException: title must be nonblank
+validated -> text: Lin -> ready
+[Ada]
