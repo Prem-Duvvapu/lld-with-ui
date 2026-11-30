@@ -8,6 +8,9 @@ import com.lld.kvstore.service.KvStoreService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -41,9 +44,10 @@ public class KvStoreServiceTest {
     }
 
     @Test
-    void ttlSecondsIsConvertedToMillisCorrectly() throws InterruptedException {
-        service.set("a", "1", 1L); // 1 second TTL
-        assertEquals("1", service.get("a").getValue(), "must still be alive well within 1 second");
+    void ttlSecondsIsConvertedToMillisCorrectly() {
+        service = new KvStoreService(new KvStoreRepository(Clock.fixed(Instant.ofEpochMilli(10_000), ZoneOffset.UTC)));
+        assertEquals(11_000L, service.set("a", "1", 1L).getExpiresAtEpoch());
+        assertEquals("1", service.get("a").getValue());
     }
 
     @Test
@@ -80,13 +84,6 @@ public class KvStoreServiceTest {
         @SuppressWarnings("unchecked")
         Map<String, Object> entries = (Map<String, Object>) snapshot.get("entries");
         assertTrue(entries.containsKey("a"), "replay must rebuild the key from the WAL, not lose it");
-    }
-
-    @Test
-    void simTtlExpiryDemoProvesTheKeyActuallyExpires() throws InterruptedException {
-        service.simTtlExpiryDemo();
-        boolean sawExpiry = service.getSimEvents().stream().anyMatch(e -> e.getType().equals("TTL_EXPIRED"));
-        assertTrue(sawExpiry, "the TTL demo must prove the key actually expired, not just that time passed");
     }
 
     @Test

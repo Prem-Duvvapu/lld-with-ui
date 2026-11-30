@@ -1,5 +1,6 @@
 package com.lld.kvstore.repository;
 
+import com.lld.kvstore.MutableClock;
 import com.lld.kvstore.exception.KeyNotFoundException;
 import com.lld.kvstore.exception.VersionConflictException;
 import com.lld.kvstore.model.KvEntry;
@@ -11,10 +12,12 @@ import static org.junit.jupiter.api.Assertions.*;
 public class KvStoreRepositoryTest {
 
     private KvStoreRepository repository;
+    private MutableClock clock;
 
     @BeforeEach
     void setUp() {
-        repository = new KvStoreRepository();
+        clock = new MutableClock(10_000);
+        repository = new KvStoreRepository(clock);
     }
 
     @Test
@@ -103,9 +106,9 @@ public class KvStoreRepositoryTest {
     }
 
     @Test
-    void expiredEntryIsTreatedAsMissingByGet() throws InterruptedException {
+    void expiredEntryIsTreatedAsMissingByGet() {
         repository.set("a", "1", 1L); // 1ms TTL
-        Thread.sleep(10);
+        clock.advance(1);
         assertThrows(KeyNotFoundException.class, () -> repository.get("a"));
     }
 

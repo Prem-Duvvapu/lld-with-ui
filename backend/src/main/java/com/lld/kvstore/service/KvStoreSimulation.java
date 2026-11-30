@@ -8,6 +8,7 @@ import com.lld.kvstore.exception.VersionConflictException;
 import com.lld.kvstore.model.SimEvent;
 import com.lld.kvstore.repository.KvStoreRepository;
 
+import java.time.Clock;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -18,12 +19,25 @@ import java.util.function.Supplier;
 
 /** Isolated demo state. The coordinator owns the operation gate; CAS workers never acquire it. */
 final class KvStoreSimulation {
-    private final KvStoreRepository repository = new KvStoreRepository();
+    private final KvStoreRepository repository;
+    private final Clock clock;
+    private final Delay delay;
     private final ReentrantLock operation = new ReentrantLock(true);
     private final Object eventLock = new Object();
     private final List<SimEvent> events = new ArrayList<>();
     private long nextEventId = 1;
     private Map<String, Object> lastRace;
+
+    KvStoreSimulation() { this(Clock.systemDefaultZone(), Thread::sleep); }
+
+    KvStoreSimulation(Clock clock, Delay delay) {
+        this.clock = Objects.requireNonNull(clock);
+        this.delay = Objects.requireNonNull(delay);
+        this.repository = new KvStoreRepository(clock);
+    }
+
+    @FunctionalInterface
+    interface Delay { void await(long millis) throws InterruptedException; }
 
     Map<String, Object> reset() {
         return locked(() -> {
@@ -66,7 +80,7 @@ final class KvStoreSimulation {
         try {
             repository.set("ttl-demo-key", "expires-soon", 1000L);
             log("SET", "System", "Set 'ttl-demo-key' with a 1-second TTL", null);
-            Thread.sleep(1100); // actual server experiment, independent of browser playback speed
+            delay.await(1100); // actual server delay by default; elapsed time does not guarantee wall-clock expiry
             boolean expired = repository.peek("ttl-demo-key").isEmpty();
             log(expired ? "TTL_EXPIRED" : "TTL_STILL_ALIVE", "System", expired
                     ? "'ttl-demo-key' is no longer readable; its expired mapping remains retained"
@@ -138,7 +152,7 @@ final class KvStoreSimulation {
 
     private Map<String, Object> snapshotLocked() {
         var state = repository.snapshot();
-        long now = System.currentTimeMillis();
+        long now = clock.millis();
         var expired = state.entries().entrySet().stream()
                 .filter(entry -> entry.getValue().getExpiresAtEpoch() != null && entry.getValue().getExpiresAtEpoch() <= now)
                 .map(Map.Entry::getKey).sorted().toList();
@@ -164,7 +178,7 @@ final class KvStoreSimulation {
 
     private void log(String type, String actor, String description, Map<String, Object> details) {
         synchronized (eventLock) {
-            events.add(new SimEvent(nextEventId++, LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss.SSS")),
+            events.add(new SimEvent(nextEventId++, LocalTime.now(clock).format(DateTimeFormatter.ofPattern("HH:mm:ss.SSS")),
                     type, actor, description, details == null ? null : new HashMap<>(details)));
         }
     }

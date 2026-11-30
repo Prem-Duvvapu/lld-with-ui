@@ -2,6 +2,7 @@ package com.lld.kvstore.template;
 
 import com.lld.kvstore.model.KvEntry;
 
+import java.time.Clock;
 import java.util.Map;
 
 /**
@@ -21,8 +22,13 @@ import java.util.Map;
 public abstract class KvReadTemplate<T> {
 
     public final T read(Map<String, KvEntry> state, String key) {
+        return read(state, key, Clock.systemUTC());
+    }
+
+    /** Observe wall-clock expiry after lookup, using the repository's clock when supplied. */
+    public final T read(Map<String, KvEntry> state, String key, Clock clock) {
         KvEntry entry = state.get(key);
-        if (entry == null || isExpired(entry)) {
+        if (entry == null || isExpired(entry, clock)) {
             return onMissing(key);
         }
         return onFound(entry);
@@ -32,7 +38,7 @@ public abstract class KvReadTemplate<T> {
 
     protected abstract T onFound(KvEntry entry);
 
-    private boolean isExpired(KvEntry entry) {
-        return entry.getExpiresAtEpoch() != null && System.currentTimeMillis() >= entry.getExpiresAtEpoch();
+    private boolean isExpired(KvEntry entry, Clock clock) {
+        return entry.getExpiresAtEpoch() != null && clock.millis() >= entry.getExpiresAtEpoch();
     }
 }
