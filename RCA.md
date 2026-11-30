@@ -9388,8 +9388,29 @@ directory because the canonical lesson tests resolve `../frontend` from there.
    assertion (one test, one error). The harness restores both source and compiled
    test in `finally`; all four subsequent scoped runs are green. Production source
    is untouched throughout this counterexample.
-6. Full branch validation is deferred until the parent releases the loaded host;
-   it remains a separate prerequisite to preparing the maintenance PR.
+6. Complete sequential full validation on this branch's original main baseline
+   (27 published lessons). From `backend/`, `mvn -B package` passes all 3000 tests
+   across 319 suites and packages the JAR on the one unchanged full rerun (1:54).
+   From `frontend/`, `npx vitest run --maxWorkers=1 --testTimeout=30000` passes
+   1108 tests across 76 files; the 30-second CLI allowance is for this loaded host,
+   with repository/CI defaults unchanged. `npm run lint` passes with zero errors
+   and 14 existing warnings. `npm run build` passes; both CI chunk budgets pass:
+   entry 313,838 / 512,000 bytes and largest non-entry 44,703 / 256,000 bytes.
+7. Preserve the first full Maven attempt: 3000 tests, one failure, zero errors
+   (3:55). The unchanged KV test
+   `KvStoreSimulationLifecycleTest.ttlReadabilityIsReportedByJavaSeparatelyFromRetainedMappings`
+   expected zero readable entries but observed one at line 200. Surefire reports
+   0.013 seconds for that method, although its verified compiled implementation
+   calls `Thread.sleep(1100)`. The failure is an assertion, not an interruption;
+   repository tests contain no static Thread/System mocks. WSL kernel logs verify
+   backward clock jumps, but their causal connection to this specific failure is
+   unproven. The unchanged rerun's TTL method passes in 1.104 seconds. This single
+   rerun validates the branch; the underlying KV TTL timing issue is **not fixed**.
+   KV source/tests remain untouched and their follow-up is a separate concern.
+   Keep the first log, XML/text reports, full report archive and clock/bytecode
+   diagnostics alongside the successful rerun archive; do not use repeated reruns
+   as the fix. Later integration with newer main requires its own backend check
+   and evidence that the frontend matches the already validated release tree.
 
 Validation logs and the temporary red/green harness are stored in
 `/home/prem/validation/lld-merge-sort-worker-proof/`. No production files or CI
