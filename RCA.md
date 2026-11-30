@@ -9316,3 +9316,84 @@ readiness guides the hint; it does not lock access or assert learner mastery.
 Test the final-page hint after noncontiguous publication batches. Do not infer
 course delivery priority from only the current topic's catalog position. Retain
 honest planned labels and the canonical prerequisite/cycle consistency checks.
+
+## RCA-140: Factory lesson output checks depended on checkout line endings
+
+### 1. Overview & Severity
+Low-severity cross-platform test portability defect found in pre-release peer
+review. Expected console fixtures could use CRLF after checkout while the helper
+normalized actual process output to LF. The examples' behavior was unchanged.
+
+### 2. Symptoms & Error Logs
+The draft Factory Method assertion read its output fixture without normalization
+and compared it with LF-normalized Java output. With core.autocrlf enabled and
+only shell scripts explicitly pinned to LF in .gitattributes, equivalent Windows
+text could fail equality. A controlled external CRLF fixture reproduces the old
+comparison failure; normalizing both sides passes, retaining the trailing newline.
+See `/home/prem/validation/lld-creational/crlf-regression.txt`.
+
+### 3. Root Cause
+The helper normalized actual output but the expected side initially assumed an
+LF working tree. Git's normalized object content does not guarantee LF checkout
+bytes on every supported machine.
+
+### 4. Diagnostic Commands
+Inspect `git config --get core.autocrlf`, `.gitattributes` and the exact-output
+assertions in FactoryMethodLessonExampleTest/AbstractFactoryLessonExampleTest.
+Create an external CRLF copy of each canonical output fixture; compare raw bytes
+with LF output, then compare after replacing only CRLF pairs with LF. Run
+`cd backend && mvn -Dtest=FactoryMethodLessonExampleTest,AbstractFactoryLessonExampleTest test`.
+
+### 5. Step-by-Step Resolution
+1. Normalize CRLF to LF on the expected fixture as well as the process output.
+2. Apply the same exact-output contract to both factory lesson suites before
+   integration. Do not trim whitespace, omit lines, or accept arbitrary output.
+3. Verify controlled CRLF copies fail the former comparison and pass the corrected
+   one, with trailing newlines intact. Author-focused Java checks pass 21 Factory
+   Method and 26 Abstract Factory cases; the combined suite remains a release gate.
+4. Preserve canonical Java, output text, snapshots and behavioral assertions.
+
+### 6. Preventative Measures
+State line-ending normalization on both sides of console-output checks. Preserve
+significant spaces and final-newline checks; portability is not a reason to trim
+or weaken semantic comparisons. Do not mutate canonical fixtures during concurrent
+validation; use external copies for the checkout-format counterexample.
+
+## RCA-141: Narrow desktop illustration cards split short field labels
+
+### 1. Overview & Severity
+Moderate lesson readability issue found in actual pre-release desktop screenshots.
+The recorded values were correct but short field names broke across lines inside
+three-column illustrations, reducing comprehension.
+
+### 2. Symptoms & Error Logs
+The dark desktop Prototype snapshot displayed runtimeType as runtimeTyp/e and
+originalScore as originalSco/re. The page had no horizontal overflow, so the
+existing overflow and exact-text checks passed. Mobile stacking already worked.
+The pre-fix images are retained outside Git under the creational evidence folder.
+
+### 3. Root Cause
+Field rows used two fractional columns. Stacking was controlled only by a 480px
+viewport media query, even though a desktop illustration can contain several
+narrow cards. Viewport width did not describe the actual space available to a row.
+
+### 4. Diagnostic Commands
+Build the frontend, run the frozen-build creational browser review, and inspect
+the three-card Prototype snapshot at 1440px. Use a DOM Range over each short
+unbroken field label to count rendered text rectangles, rather than relying on
+textContent or page overflow alone. Keep the canonical Java/fixtures unchanged.
+
+### 5. Step-by-Step Resolution
+1. Give each illustration card a named inline-size container.
+2. Stack the label above its value when that card's content width is at most 300px;
+   retain the existing mobile fallback and wider-card layout.
+3. Preserve pre-wrap on recorded values and natural wrapping for genuinely long text.
+4. Add browser geometry assertions for short labels in every recorded step and
+   explicitly check normal-size class transcripts are visible and readable.
+5. Rebuild and review both themes at 320/390/768/1440px. Final results belong to
+   the creational release evidence; the earlier passing run is pre-fix evidence.
+
+### 6. Preventative Measures
+Validate the size of nested content, not only the viewport. Pair scalar fidelity
+checks with screenshots and text-geometry checks. A page that does not overflow
+can still have unreadable labels; retain complete normal-size text alternatives.

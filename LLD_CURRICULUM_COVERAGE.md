@@ -2,11 +2,11 @@
 
 Audited: 2026-10-23, with source corrections from #167, KV runtime ordering from
 #168, and the OOP lesson deliveries below. This is the Phase 0 source and
-delivery-gap audit, **not a completed curriculum**. Updated 2026-11-19: there are twenty-seven published lessons
-and 42 undelivered topics. The canonical IDs, publication status, grouping and
+delivery-gap audit, **not a completed curriculum**. Updated 2026-11-30: there are thirty-two published lessons
+and 37 undelivered topics. The canonical IDs, publication status, grouping and
 prerequisite graph live in `frontend/src/learning/curriculum.js`.
 
-All twenty-seven published lessons also include source-curated class models with
+All thirty-two published lessons also include source-curated class models with
 selectable typed connectors and complete text alternatives. This foundational
 view does not substitute for the dedicated UML lessons and their delivery gates.
 
@@ -75,11 +75,11 @@ view does not substitute for the dedicated UML lessons and their delivery gates.
 
 | Topic ID and title | Learning outcome | Prerequisites | Inspected evidence and intended practice | Exercise / assessment | Missing delivery |
 |---|---|---|---|---|---|
-| `singleton` — Singleton | Explain one class-associated instance, initialization and scope without conflating it with a Spring bean definition. | `static-and-instance`, `encapsulation` | [E03](#e03): IdleSessionState.INSTANCE, private constructor and SessionStates.of; this is narrower than saying every service is a GoF Singleton. | Prove repeated registry lookups return the same state object; explain per-class-loader versus per-container scope. | G: tested identity/initialization lesson, alternatives and global-state cautions. |
-| `factory-method` — Factory Method | Identify creator-subclass-controlled product creation and distinguish it from a named factory function or registry. | `inheritance`, `polymorphism`, `interfaces` | [E02](#e02), [E04](#e04) are useful counterexamples: policy/recipe factories are not a verified creator-subclass teaching example. [E23](#e23). | Introduce two creator subclasses with an overridden product-creation operation and justify why a simple factory would not suffice. | G: isolated compiled example, creator/product diagram and explicit factory comparison. |
-| `abstract-factory` — Abstract Factory | Create compatible families of related products through an abstract factory contract. | `factory-method`, `composition` | No verified related-product-family module mapping was established in [E23](#e23); enum strategy registries do not establish this pattern. | Build two product families and test that clients cannot accidentally mix incompatible products. | G: new tested family example, diagram, use/avoid guidance and comparison with Factory Method. |
-| `builder` — Builder | Separate incremental configuration from construction of a valid composed object. | `constructors`, `encapsulation` | [E07](#e07): CacheBuilder builds a sharded cache with optional statistics and is called by CacheLibraryService. Practice `/cachelibrary`. | Configure a cache with and without statistics, reject invalid size/shards, and explain what build owns. | G: focused lesson using real builder behavior, contrasted constructor alternative and exercise. |
-| `prototype` — Prototype | Explain copying through a prototype contract and distinguish shallow copies from independent nested state. | `composition`, `constructors` | [E13](#e13) has detached snapshot copies, but no verified polymorphic Prototype module contract was mapped in [E23](#e23). | Copy a nested model through a prototype API and demonstrate which nested mutations are shared or isolated. | G: new compiled prototype example, copy semantics and explicit distinction from arbitrary snapshot copying. |
+| `singleton` — Singleton | Explain one class-associated instance, initialization and scope without conflating it with a Spring bean definition. | `static-and-instance`, `encapsulation` | [E45](#e45): canonical identity/assembly example, independent defining loaders, bounded concurrent first access and negative external construction; [E03](#e03): actual ATM state descriptor. Practice `/atm`. | Design independent 6/12-attendee room policies, compare identity versus results and justify injection against class-associated lifetime. | Delivered: `/learn/singleton`, verified Java/output/scalar illustration, curated class model, prediction and independent exercise; integrated release evidence remains a separate gate. |
+| `factory-method` — Factory Method | Identify creator-subclass-controlled product creation and distinguish it from a named factory function or registry. | `inheritance`, `polymorphism`, `interfaces` | [E46](#e46): canonical creator-subclass workflow and product implementations; [E02](#e02)/[E04](#e04) are contrasting selection factories, not proof of creator inheritance. | Introduce two creator subclasses with an overridden creation operation; compare a simpler selection factory and test inherited workflow behavior. | Delivered: `/learn/factory-method`, canonical Java/output/scalars, creator/product model, explicit simple-factory comparison and independent assessment; release evidence is separate. |
+| `abstract-factory` — Abstract Factory | Create compatible families of related products through an abstract factory contract. | `factory-method`, `composition` | [E47](#e47): canonical related checkout-product families, compatibility boundaries and factory-driven client; no production family mapping asserted. | Build two related product families, reject a mixed family at the stated boundary and explain compile-time versus runtime guarantees. | Delivered: `/learn/abstract-factory`, related-product model, canonical Java/output/scalars, compatibility limits and independent exercise; release evidence is separate. |
+| `builder` — Builder | Separate incremental configuration from construction of a valid composed object. | `constructors`, `encapsulation` | [E48](#e48): canonical incremental export plan and validation/snapshot contract; [E07](#e07): actual CacheBuilder, bounded to inspected behavior. Practice `/cachelibrary`. | Configure a valid independently built object, reject invalid values, check reuse/alias behavior and defend a constructor alternative. | Delivered: `/learn/builder`, canonical Java/output/scalars, class model, constructor comparison and independent exercise; release evidence is separate. |
+| `prototype` — Prototype | Explain copying through a prototype contract and distinguish shallow copies from independent nested state. | `composition`, `constructors` | [E49](#e49): canonical polymorphic card copying, shallow aliasing and independent nested state; [E13](#e13) remains a snapshot-copy contrast, not a claimed Prototype implementation. | Copy nested state through a polymorphic contract; demonstrate shared versus independent mutation and state the copy-depth/ownership limits. | Delivered: `/learn/prototype`, canonical Java/output/scalars, curated model, distinct prediction and independent exercise; release evidence is separate. |
 
 ## Structural patterns
 
@@ -1013,6 +1013,82 @@ checks full text, retained vertices and scoped notation. Uber's actual transitio
 map is bounded comparison evidence; it is not this reservation model or a proof
 of all UML semantics. Parent browser/combined/release review is a separate gate.
 
+<a id="e45"></a>
+### E45 — Singleton identity and dependency-managed lifetime
+
+The [lesson](frontend/src/learning/lessons/singleton.js) and
+[curated model](frontend/src/learning/class-models/singleton.js) bind to
+[SharedPrintFees](frontend/src/learning/examples/singleton/SharedPrintFees.java),
+ordinary configured policies and injected consumers. The
+[Java suite](backend/src/test/java/com/lld/learning/SingletonLessonExampleTest.java)
+checks independent fees/rejections, equal values without identity, isolated defining
+loaders, bounded concurrent first access, negative external construction, exact
+output and all recorded scalars. It separately checks the actual ATM descriptor's
+identity and transition set. Private construction is an ordinary access boundary,
+not a reflection security guarantee; initialization safety is separate from mutable
+operational safety. Spring scope is compared as per bean definition/container.
+The [frontend suite](frontend/src/__tests__/singletonLesson.test.jsx) verifies
+canonical bindings, feedback, recorded values and typed text/pair views.
+
+<a id="e46"></a>
+### E46 — Factory Method creator-controlled creation
+
+The [lesson](frontend/src/learning/lessons/factory-method.js),
+[class model](frontend/src/learning/class-models/factory-method.js) and
+[canonical Java](frontend/src/learning/examples/factorymethod/) give an inherited
+export workflow an overridden creation operation. The separate simple selection
+factory is a contrasting alternative. A method named factory or an EnumMap registry
+alone does not establish creator-subclass-controlled construction. The
+[Java suite](backend/src/test/java/com/lld/learning/FactoryMethodLessonExampleTest.java)
+executes the exact displayed sources and independently checks the workflow, product
+contracts, output and recorded states. Keep production selection factories labelled
+as comparisons rather than retrofitting inheritance into working modules.
+
+<a id="e47"></a>
+### E47 — Abstract Factory related product families
+
+The [lesson](frontend/src/learning/lessons/abstract-factory.js),
+[class model](frontend/src/learning/class-models/abstract-factory.js) and
+[canonical Java](frontend/src/learning/examples/abstractfactory/) supply related
+checkout products through a family factory. Compatibility guarantees must be read
+at the actual construction/client boundary: a shared interface alone does not
+make mixing different families impossible. The
+[Java suite](backend/src/test/java/com/lld/learning/AbstractFactoryLessonExampleTest.java)
+checks the displayed contracts, distinct family behavior, rejection boundaries,
+console output and scalar fixtures. No production related-family mapping is
+asserted where the audit established only strategy selection. Compare this design
+with Factory Method and a simple factory, including when their added structure
+would be unnecessary.
+
+<a id="e48"></a>
+### E48 — Builder configuration and construction boundaries
+
+The [lesson](frontend/src/learning/lessons/builder.js),
+[class model](frontend/src/learning/class-models/builder.js) and
+[ExportPlan](frontend/src/learning/examples/builder/ExportPlan.java) separate a
+mutable draft from validated products, with a direct-constructor alternative.
+Local setter rejection, complete-product validation, reuse and snapshot depth
+have explicit contracts. The
+[Java suite](backend/src/test/java/com/lld/learning/BuilderLessonExampleTest.java)
+checks the displayed sources and fixtures plus bounded actual CacheBuilder/service
+behavior. Do not infer that a mutable cache has the same immutability contract as
+an ExportPlan, or that copied listener membership deep-copies callback objects.
+
+<a id="e49"></a>
+### E49 — Prototype polymorphic copying and alias limits
+
+The [lesson](frontend/src/learning/lessons/prototype.js),
+[class model](frontend/src/learning/class-models/prototype.js) and
+[canonical card family](frontend/src/learning/examples/prototype/) define copying
+through a common protocol. Assignment, shallow copying and independent nested
+state are distinct. The
+[Java suite](backend/src/test/java/com/lld/learning/PrototypeLessonExampleTest.java)
+checks polymorphic concrete-kind preservation, root/nested independence, mutation
+in both directions, invalid changes, output and recorded scalars. The supported
+owned shape is bounded; no arbitrary cyclic graph, resource, persistence identity
+or concurrent snapshot guarantee follows from the pattern name. Parking snapshots
+are a bounded contrast, not a claimed production Prototype implementation.
+
 ## Authoritative semantic references
 
 These references constrain future teaching; they are not evidence that its lesson
@@ -1037,5 +1113,5 @@ were manually inspected and the relevant Java suites remain required validation.
 
 When publishing a lesson, update its matrix row and manifest status together, add
 compile-tested examples and explained assessments, and verify actual practice links.
-Preserve the five proposed-addition labels. The remaining 45 topic deliveries,
+Preserve the five proposed-addition labels. The remaining 37 topic deliveries,
 curriculum integration/release gates, and separate 60-module UX review remain open.
