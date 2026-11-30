@@ -1,0 +1,5 @@
+plain receipt 800 | plain label x2
+[receipt 800] | [label x2]
+IllegalStateException: incompatible checkout kit
+IllegalArgumentException: totalCents must be 0..10000
+plain receipt 0 | plain label x4

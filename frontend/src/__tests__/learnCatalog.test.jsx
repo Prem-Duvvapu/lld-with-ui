@@ -50,11 +50,11 @@ afterEach(cleanup);
 describe('Learning catalog discovery', () => {
   it('starts with published lessons in prerequisite order and a clearly named start action', () => {
     renderCatalog();
-    expect(screen.getByRole('button', { name: 'Available lessons (27)' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Available lessons (32)' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Full roadmap (69)' })).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByRole('link', { name: 'Start learning →' })).toHaveAttribute('href', '/learn/how-to-learn-lld');
-    expect(screen.getByText(/0 of 27 available lessons marked reviewed/)).toBeVisible();
-    expectCount(27);
+    expect(screen.getByText(/0 of 32 available lessons marked reviewed/)).toBeVisible();
+    expectCount(32);
     expect(cardTitles()).toEqual(PUBLISHED_LESSONS.map(lesson => lesson.title));
     for (const lesson of PUBLISHED_LESSONS) {
       const card = screen.getByRole('article', { name: lesson.title });
@@ -93,7 +93,7 @@ describe('Learning catalog discovery', () => {
     expect(search).toHaveValue('');
     expect(screen.getByRole('combobox', { name: 'Review status' })).toHaveValue('all');
     expect(screen.getByRole('checkbox', { name: 'Bookmarked only' })).not.toBeChecked();
-    expectCount(27);
+    expectCount(32);
   });
 
   it('searches section metadata and lesson outcomes as well as titles', () => {
@@ -119,18 +119,18 @@ describe('Learning catalog discovery', () => {
   });
 
   it('offers a planned pattern search result in an explicitly labelled roadmap without a lesson link', () => {
-    const router = renderCatalog('/learn?section=creational');
-    change('Search lessons', 'Singleton');
+    const router = renderCatalog('/learn?section=structural');
+    change('Search lessons', 'Adapter');
     expectCount(0);
     fireEvent.click(screen.getByRole('button', { name: 'View matching roadmap topics' }));
     expect(screen.getByRole('button', { name: 'Full roadmap (69)' })).toHaveAttribute('aria-pressed', 'true');
     expect(new URLSearchParams(router.state.location.search).get('view')).toBe('roadmap');
-    expect(new URLSearchParams(router.state.location.search).get('q')).toBe('Singleton');
-    expect(new URLSearchParams(router.state.location.search).get('section')).toBe('creational');
-    expect(screen.getByRole('combobox', { name: 'Section' })).toHaveValue('creational');
-    expect(screen.getByText('Singleton', { exact: true })).toBeVisible();
-    expect(screen.queryByRole('link', { name: 'Singleton', exact: true })).not.toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('0 available lessons · 1 planned topics · Creational patterns');
+    expect(new URLSearchParams(router.state.location.search).get('q')).toBe('Adapter');
+    expect(new URLSearchParams(router.state.location.search).get('section')).toBe('structural');
+    expect(screen.getByRole('combobox', { name: 'Section' })).toHaveValue('structural');
+    expect(screen.getByText('Adapter', { exact: true })).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Adapter', exact: true })).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('0 available lessons · 1 planned topics · Structural patterns');
     expect(screen.getAllByText(/planned.*not published/i).length).toBeGreaterThan(0);
     expect(loadLesson).not.toHaveBeenCalled();
   });
@@ -141,21 +141,31 @@ describe('Learning catalog discovery', () => {
     clear.focus();
     fireEvent.click(clear);
     expect(screen.getByRole('searchbox', { name: 'Search lessons' })).toHaveFocus();
-    expectCount(27);
+    expectCount(32);
   });
 
   it('preserves a selected roadmap section on switching views and lets Clear recover the empty available view', () => {
-    const router = renderCatalog('/learn?view=roadmap&section=creational');
-    fireEvent.click(screen.getByRole('button', { name: 'Available lessons (27)' }));
-    expect(screen.getByRole('combobox', { name: 'Section' })).toHaveValue('creational');
+    const router = renderCatalog('/learn?view=roadmap&section=structural');
+    fireEvent.click(screen.getByRole('button', { name: 'Available lessons (32)' }));
+    expect(screen.getByRole('combobox', { name: 'Section' })).toHaveValue('structural');
     expectCount(0);
     expect(screen.queryAllByRole('article')).toHaveLength(0);
-    expect(new URLSearchParams(router.state.location.search).get('section')).toBe('creational');
+    expect(new URLSearchParams(router.state.location.search).get('section')).toBe('structural');
     expect(new URLSearchParams(router.state.location.search).has('view')).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Clear lesson filters' }));
     expect(screen.getByRole('combobox', { name: 'Section' })).toHaveValue('');
-    expectCount(27);
+    expectCount(32);
     expect(router.state.location.search).toBe('');
+  });
+
+  it('offers all five creational lessons as real links without importing their content', () => {
+    renderCatalog('/learn?section=creational');
+    expect(cardTitles()).toEqual(['Singleton', 'Factory Method', 'Abstract Factory', 'Builder', 'Prototype']);
+    expectCount(5);
+    for (const lesson of PUBLISHED_LESSONS.filter(entry => entry.group === 'creational'))
+      expect(screen.getByRole('link', { name: lesson.title, exact: true })).toHaveAttribute('href', `/learn/${lesson.id}`);
+    expect(screen.queryByText(/planned.*not published/i)).not.toBeInTheDocument();
+    expect(loadLesson).not.toHaveBeenCalled();
   });
 
   it('shows all five principles as published and searches SOLID without importing content', () => {
@@ -222,7 +232,7 @@ describe('Learning catalog continuity', () => {
     expect(new URLSearchParams(router.state.location.search).get('q')).toBe('interfaces');
     fireEvent.click(screen.getByRole('button', { name: 'Clear lesson filters' }));
     expect(router.state.location.search).toBe('');
-    expectCount(27);
+    expectCount(32);
     await act(() => router.navigate(-1));
     await screen.findByRole('heading', { name: 'Before catalog' });
   });
@@ -313,7 +323,7 @@ describe('Learning catalog continuity', () => {
     const resume = screen.getByRole('link', { name: 'Continue learning →' });
     expect(resume).toHaveAttribute('href', '/learn/interfaces');
     expect(screen.getAllByText('Interfaces', { exact: true }).length).toBeGreaterThan(1);
-    expect(screen.getByText(/27 of 27 available lessons marked reviewed/)).toBeVisible();
+    expect(screen.getByText(/32 of 32 available lessons marked reviewed/)).toBeVisible();
     expect(screen.queryByRole('link', { name: /Next unreviewed/ })).not.toBeInTheDocument();
     expect(cardTitles()).toHaveLength(PUBLISHED_LESSONS.length);
     expect(screen.queryByText(/69 of 69|curriculum complete|mastered all/i)).not.toBeInTheDocument();

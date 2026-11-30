@@ -1,0 +1,122 @@
+[
+  {
+    "title": "Inherited text workflow",
+    "explanation": "The ExportJob reference holds a TextExportJob. The inherited export validates and strips the title, invokes the overridden createDocument, then renders the TextDocument and adds the ready suffix.",
+    "items": [
+      {
+        "label": "text export",
+        "typeLabel": "Export result",
+        "fields": [
+          {
+            "name": "title",
+            "value": " Ada "
+          },
+          {
+            "name": "result",
+            "value": "validated -> text: Ada -> ready"
+          },
+          {
+            "name": "rejection",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Same workflow, different creator",
+    "explanation": "BracketExportJob overrides only creation. The same inherited validation and suffix surround the BracketDocument result.",
+    "items": [
+      {
+        "label": "bracket export",
+        "typeLabel": "Export result",
+        "fields": [
+          {
+            "name": "title",
+            "value": " Ada "
+          },
+          {
+            "name": "result",
+            "value": "validated -> [Ada] -> ready"
+          },
+          {
+            "name": "rejection",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Reject before product creation",
+    "explanation": "A blank title fails the common guard before the hook runs. No document is created and no export result is returned.",
+    "items": [
+      {
+        "label": "blank text export",
+        "typeLabel": "Export result",
+        "fields": [
+          {
+            "name": "title",
+            "value": "  "
+          },
+          {
+            "name": "result",
+            "value": null
+          },
+          {
+            "name": "rejection",
+            "value": "IllegalArgumentException: title must be nonblank"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Reuse the creator after rejection",
+    "explanation": "The original text creator exports Lin. There is no stored failure flag, file write, payment or retry state.",
+    "items": [
+      {
+        "label": "text recovery",
+        "typeLabel": "Export result",
+        "fields": [
+          {
+            "name": "title",
+            "value": "Lin"
+          },
+          {
+            "name": "result",
+            "value": "validated -> text: Lin -> ready"
+          },
+          {
+            "name": "rejection",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "A simple factory comparison",
+    "explanation": "SimpleDocumentFactory selects by a string and returns a product. Calling that product directly gives [Ada]; it does not invoke the inherited ExportJob workflow.",
+    "items": [
+      {
+        "label": "simple factory product",
+        "typeLabel": "Document result",
+        "fields": [
+          {
+            "name": "title",
+            "value": "Ada"
+          },
+          {
+            "name": "result",
+            "value": "[Ada]"
+          },
+          {
+            "name": "rejection",
+            "value": null
+          }
+        ]
+      }
+    ]
+  }
+]

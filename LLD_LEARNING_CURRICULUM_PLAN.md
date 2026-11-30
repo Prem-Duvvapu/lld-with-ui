@@ -1,14 +1,14 @@
 # LLD Learning Curriculum Plan
 
-Saved: 2026-10-17. Updated: 2026-11-20. Status: coverage audit and twenty-seven
-lessons implemented: How to Learn LLD, all fifteen individual OOP/relationship
-concepts, their connected capstone, all five dedicated UML lessons and all five
-principles lessons. All twenty-seven have source-curated class models. Phase 2
-and Phase 3 content/assessment/local visual review are complete; whole-curriculum
-release and the independent module UX audit remain open. The remaining 42 topic
-deliveries are 23 patterns, 18 concurrency topics and the interview lesson.
-Local evidence is recorded below; CI/merge and real-network production delivery
-remain distinct release gates documented in the release PR.
+Saved: 2026-10-17. Updated: 2026-11-30. Status: 32 lessons implemented in the
+current integration: How to Learn LLD, all fifteen OOP/relationship concepts,
+the connected capstone, all five dedicated UML lessons, all five principles
+lessons and all five creational patterns. Each has a source-curated class model.
+Phases 2/3 content and local review are complete. Phase 4 has five of 23 patterns;
+18 patterns, 18 concurrency topics and the interview lesson remain (37 topics).
+Whole-curriculum integration/release and the independent 60-module UX audit remain
+open. Application source status, combined validation and production release are
+distinct gates; see the current release evidence below and in the release PR.
 
 This plan covers the requested learning curriculum inside `lld-with-ui`. It is
 separate from the existing 60-module implementation roadmap and the UI/UX work
@@ -196,16 +196,22 @@ for the remaining topics is still open; an audited gap is not a published lesson
   five principles lessons are implemented, with canonical Java, distinct assessment,
   source-curated class models and complete text alternatives. Combined local
   semantic/visual evidence is recorded below. Whole-curriculum release, later
-  content phases and the separate module UX audit remain open.
-- [ ] **Phase 4 — Patterns:** deliver all 23 in small reviewed batches, including
-  comparisons, tradeoffs, verified code, and exercises.
+  content phases and the separate module UX audit remain open. This checkbox
+  covers the individual lessons; the recurring-domain UML exercise is still an
+  explicit Phase 7 integration requirement.
+- [ ] **Phase 4 — Patterns:** the five creational patterns are implemented;
+  18 structural/behavioral patterns remain. Continue small reviewed batches with
+  comparisons, tradeoffs, verified code and independent exercises. Creational
+  combined validation/browser/release evidence is recorded separately.
 - [ ] **Phase 5 — Concurrency:** deliver foundations, primitives, challenges,
   and patterns, with accurately labeled illustrations and safe Java experiments.
 - [ ] **Phase 6 — Interview preparation:** deliver the framework, worked example,
   guided and independent mocks, timing, and self-assessment rubric.
 - [ ] **Phase 7 — Integration and release:** verify complete topic coverage,
   practice links, navigation, accessibility, mobile usability, performance,
-  persistence behavior, and regression safety across existing routes.
+  persistence behavior, and regression safety across existing routes. Complete
+  the recurring-domain UML comparison/assessment across all five views; individual
+  diagram lessons and isolated examples do not close this requirement.
 
 Estimate remaining effort after the reference lesson establishes the real content
 and implementation cost. Do not publish empty topic pages as completed lessons.
@@ -694,3 +700,56 @@ release PR and handoff; repository/CI timeout defaults remain unchanged. CI/merg
 and production resource review are separate release gates. Phase 4 begins with
 patterns; 42 topic deliveries, later integration/release and the 60-module audit
 remain open.
+
+
+## Creational batch integration — 2026-11-30
+
+All five creational lessons are implemented with canonical Java, exact console
+output, recorded scalar states, source-curated class models and complete text
+alternatives. Each has independent prediction feedback, transfer practice and a
+rubric; none merely asks learners to rename the sample classes. The guided tail
+continues Singleton → Factory Method → Abstract Factory → Builder → Prototype.
+Adapter remains an honestly labelled planned topic; prerequisites and proposed
+addition labels retain their canonical graph/grouping.
+
+The batch contrasts class-associated identity with ordinary injected lifetime;
+creator-subclass Factory Method with a selection registry; related-product
+Abstract Factory with a single product choice; incremental Builder with a direct
+constructor; and Prototype with aliases, shallow copies and detached snapshots.
+Positive module claims stay bounded to the actual ATM state descriptor and cache
+builder. Parking strategy selection and snapshot copying are comparisons, not
+invented positive factory/prototype mappings. No production API or business policy
+was added just to manufacture a pattern example.
+
+Author-focused Java checks pass 81 cases across the five exact-source suites;
+27 focused frontend cases pass. Independent source/content review and compiler
+probes found no semantic blocker; the CRLF fixture portability correction is
+recorded in RCA-140. Parent combined regression, visual/browser review and release
+results are recorded in the handoff and release PR. Evidence folder:
+`/home/prem/validation/lld-creational/`. No application servers were started.
+
+Thirty-seven topic deliveries remain: 18 structural/behavioral patterns, 18
+concurrency lessons and interview preparation. Complete the recurring-domain UML
+comparison across all five views and later curriculum release gates as well as
+the independent 60-module UX audit before declaring the project complete.
+
+
+### Parent creational validation
+
+Maven package passes **3080 tests / 324 suites**; the full frontend rerun passes
+**1152 tests / 81 files**. Lint has zero errors / 14 pre-existing warnings; the
+final build passes budgets at 313838-byte entry / 44703-byte largest non-entry.
+The initial full frontend run had five 5s timeout failures under concurrent host
+load (1147 passed); it is retained as failed evidence. The clean full run uses
+`npx vitest run --maxWorkers=1 --testTimeout=30000`; no assertions or CI defaults
+were changed.
+
+Final frozen-build browser review passes **872 checks / eight light/dark
+×320/390/768/1440 contexts**. It covers all recorded fields and source/output,
+short-label geometry, visible normal-size class text, typed relationship pairs,
+keyboard/fullscreen focus, separate notes/bookmarks/review marks, guided return,
+filtered catalog focus and planned-Adapter recovery. Native screenshots were
+inspected; RCA-141 records the card-width layout correction. The earlier 872-check
+run is pre-fix evidence and is not used as proof of the corrected layout. Local
+interception is distinct from deployed resource/MIME verification. Production
+and normal CI evidence belong to the release PR; the project is not complete.

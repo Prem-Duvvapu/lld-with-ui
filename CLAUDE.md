@@ -16,7 +16,7 @@ Run everything through WSL (`wsl <command>`) — the repo lives on a Windows dri
 
 ```bash
 # Backend (Java 17 / Maven, run from backend/)
-mvn test                                  # latest validated: 2999 tests, 319 suites
+mvn test                                  # latest validated: 3081 tests, 324 suites
 mvn test -Dtest=SplitwiseServiceTest      # one class
 mvn test -Dtest='SplitwiseServiceTest#someTestMethod'            # one method
 mvn test -Dtest='com.lld.config.*Test'    # one package's suites
@@ -24,7 +24,7 @@ mvn package                               # -> target/lld-all-0.0.1-SNAPSHOT.jar
 mvn -o -q compile                         # fast syntax check, no tests
 
 # Frontend (Node 20 / Vite, run from frontend/)
-npx vitest run                            # latest validated: 1056 tests, 73 files
+npx vitest run                            # latest validated: 1152 tests, 81 files
 npx vitest run src/__tests__/routing.test.js          # one file
 npx vitest run -t "<substring of test name>"           # one test by name
 npm run build                             # entry chunk must stay under 500 kB (CI gates this)
@@ -118,11 +118,11 @@ manifest; an audit row is not a published lesson. The coverage test also guards
 the corrected ATM/KV teaching contracts and shrinkable shared pattern-card grid.
 
 `/learn` and `/learn/:lessonId` are lazy routes backed by the canonical publication
-manifest in `src/learning/curriculum.js`. Twenty-seven lessons are implemented: How to
+manifest in `src/learning/curriculum.js`. Thirty-two lessons are implemented: How to
 Learn LLD plus all fifteen OOP/relationship concepts (including the four proposed
 supplemental fundamentals), followed by their connected OOP capstone, the
-five dedicated UML lessons and DRY, YAGNI and KISS Principles plus connected SOLID Pictures and Code lessons. The remaining 42 topics are planned. All
-twenty-seven lessons have source-curated class models with selectable typed connectors
+five dedicated UML lessons and DRY, YAGNI and KISS Principles plus connected SOLID Pictures and Code lessons and all five creational patterns. The remaining 37 topics are planned. All
+thirty-two lessons have source-curated class models with selectable typed connectors
 and complete text alternatives; Phase 2 content/assessment/local visual review is
 complete. All five dedicated UML lessons are implemented; later integration/release gates
 remain open. `OopOverviewExampleTest` compiles the
@@ -150,6 +150,8 @@ SOLID Pictures and Code share seven canonical `solid/` Java files, `solid-output
 
 
 The dedicated Sequence, Activity and State Machine lessons use canonical `sequence/`, `activity/` and `statemachine/` Java, verified output/scalars and their own curated class models. `SequenceDiagramLessonExampleTest`, `ActivityDiagramLessonExampleTest` and `StateMachineDiagramLessonExampleTest` check the displayed sources. Lazy diagram kinds `sequence`, `activity` and `state-machine` preserve complete normal-size text and all authored lifelines/nodes under selection. Sequence rejection is a normally returned value, not an exception; separate flow buttons are not an alt frame. Activity decisions/merges are not fork/join synchronization. State-machine time is explicit logical-minute input: only accepted commands advance lastMinute, so rejected confirm(22) can still be followed by valid confirm(13) after accepted minute12; cancel(22) and expire(22) can share an outcome. Final completion retains readable Java outcomes, not object destruction or JVM thread states. Keep internal inspection distinct from external renewal and preserve checked-overflow/rejection state. The provenance guard supports records while checking declaration-kind agreement. Next-planned hints use the first ready planned topic in canonical order, not a slice after the last published topic. Later curriculum and whole-module release/audit gates remain open.
+
+The creational batch adds canonical Singleton identity/lifetime, creator-subclass Factory Method, related-product Abstract Factory, validated incremental Builder and polymorphic Prototype copying. Keep simple selection factories distinct, copy-depth and compatibility limits explicit, and actual module practice bounded. Guided order ends at Prototype, with Adapter explicitly planned; 18 patterns, 18 concurrency topics and the interview lesson remain.
 
 `useLessonProgress` owns the separate `lld-lessons-v1` key. Resume writes must read
 the current storage before merging, and notes are bounded at 2000 characters. Do not

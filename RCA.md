@@ -9317,6 +9317,190 @@ Test the final-page hint after noncontiguous publication batches. Do not infer
 course delivery priority from only the current topic's catalog position. Retain
 honest planned labels and the canonical prerequisite/cycle consistency checks.
 
+## RCA-139: Merge-sort worker proof depended on scheduler timing
+
+### 1. Overview & Severity
+
+Low severity: an existing concurrency proof could reject a correct parallel merge
+sort and block CI. This is isolated test maintenance; production sorting, recorder
+ordering and pool lifecycle are unchanged.
+
+### 2. Symptoms & Error Logs
+
+PR #194's first backend CI attempt reportedly failed
+`ParallelMergeSorterConcurrencyTest.parallelSortUsesMoreThanOneRealThread` on
+iteration 3 because only `ForkJoinPool-...-worker-1` appeared (pool identifier
+abbreviated). The 2999-test local suite, push check and rerun passed. Those passes
+did not remove the scheduling assumption.
+
+### 3. Root Cause
+
+Each of five 512-element sorts used threshold 4 and parallelism 8, then required
+multiple observed workers. `right.fork()` makes work available for stealing, but
+does not require another worker to steal a short task before the current worker
+finishes it. Repetition and configured parallelism do not guarantee distribution.
+The production callback order matters: `right.fork()` occurs before `FORK_RIGHT`,
+so the forked right task may enter its recorder callback before the root does.
+
+### 4. Diagnostic Commands
+
+Run the focused tests from the worktree root:
+
+```bash
+mvn -f backend/pom.xml -Dtest=ParallelMergeSorterConcurrencyTest,ParallelMergeSorterTest,MergeSortServiceTest test
+mvn -f backend/pom.xml -Dtest=ParallelMergeSorterConcurrencyTest,ParallelMergeSorterTest,MergeSortServiceTest -DargLine=-XX:ActiveProcessorCount=1 surefire:test
+mvn -f backend/pom.xml '-Dtest=ParallelMergeSorterConcurrencyTest#parallelSortUsesMoreThanOneRealThread' surefire:test
+```
+
+The `surefire:test` commands execute already compiled tests. The last command is
+also the red-counterexample entry point after temporarily compiling the test with
+parallelism 1. Full Maven validation must instead use the `backend/` working
+directory because the canonical lesson tests resolve `../frontend` from there.
+
+### 5. Step-by-Step Resolution
+
+1. Replace the scheduler assumption with a two-party `CountDownLatch` in the real
+   recorder: the root's `FORK_RIGHT` callback and the root's forked right half's
+   `PARTITION` callback must both arrive. Either arrival order is supported. Waiting
+   occurs after releasing the trace monitor, with a five-second bound.
+2. Capture the actual `ForkJoinWorkerThread` objects, require distinct identities
+   in the same pool, and require the right worker's `MERGE_COMPLETE` for that entire
+   right half. Preserve the five seeded arrays, reference-sort comparison,
+   multi-thread trace assertion and separate fork-event test; also pin input
+   immutability and the root fork event.
+3. Release both latch parties in `finally`, then require pool termination within
+   five seconds after success or recorder failure. Add a one-worker negative
+   control: the same proof must raise `RunExecutionException` rooted in the
+   rendezvous assertion, and its pool must still terminate. Check the full cause
+   chain because ForkJoin can wrap the recorder's assertion.
+4. Run the focused Maven test phase and four further scoped Surefire executions:
+   all five runs pass 23 tests each (115 test executions, including 25 coordinated
+   parallel sorts and five negative-control lifecycle checks). Runs 3 and 5 use
+   `-XX:ActiveProcessorCount=1`; no test timeout or CI default is increased.
+5. For an explicit red counterexample, temporarily change only the test's
+   parallelism constant from 8 to 1, compile that test with `javac --release 17`
+   using the classpath recorded by Surefire, and execute the positive test method.
+   It fails in 5.425 seconds with `RunExecutionException` caused by the rendezvous
+   assertion (one test, one error). The harness restores both source and compiled
+   test in `finally`; all four subsequent scoped runs are green. Production source
+   is untouched throughout this counterexample.
+6. Complete sequential full validation on this branch's original main baseline
+   (27 published lessons). From `backend/`, `mvn -B package` passes all 3000 tests
+   across 319 suites and packages the JAR on the one unchanged full rerun (1:54).
+   From `frontend/`, `npx vitest run --maxWorkers=1 --testTimeout=30000` passes
+   1108 tests across 76 files; the 30-second CLI allowance is for this loaded host,
+   with repository/CI defaults unchanged. `npm run lint` passes with zero errors
+   and 14 existing warnings. `npm run build` passes; both CI chunk budgets pass:
+   entry 313,838 / 512,000 bytes and largest non-entry 44,703 / 256,000 bytes.
+7. Preserve the first full Maven attempt: 3000 tests, one failure, zero errors
+   (3:55). The unchanged KV test
+   `KvStoreSimulationLifecycleTest.ttlReadabilityIsReportedByJavaSeparatelyFromRetainedMappings`
+   expected zero readable entries but observed one at line 200. Surefire reports
+   0.013 seconds for that method, although its verified compiled implementation
+   calls `Thread.sleep(1100)`. The failure is an assertion, not an interruption;
+   repository tests contain no static Thread/System mocks. WSL kernel logs verify
+   backward clock jumps, but their causal connection to this specific failure is
+   unproven. The unchanged rerun's TTL method passes in 1.104 seconds. This single
+   rerun validates the branch; the underlying KV TTL timing issue is **not fixed**.
+   KV source/tests remain untouched and their follow-up is a separate concern.
+   Keep the first log, XML/text reports, full report archive and clock/bytecode
+   diagnostics alongside the successful rerun archive; do not use repeated reruns
+   as the fix. Later integration with newer main requires its own backend check
+   and evidence that the frontend matches the already validated release tree.
+
+Validation logs and the temporary red/green harness are stored in
+`/home/prem/validation/lld-merge-sort-worker-proof/`. No production files or CI
+configuration are changed.
+
+### 6. Preventative Measures
+
+Coordinate the exact real-work event that a concurrency proof requires; do not
+infer worker participation from array size, pool size, sleeps or successful
+reruns. Never block recorder callbacks while holding a shared trace lock. Keep
+bounded waits, release gates on failure, verify worker termination, and retain
+negative controls so a sequential implementation cannot satisfy the proof.
+Repeated focused runs check the fix; deterministic coordination is the fix.
+
+## RCA-140: Factory lesson output checks depended on checkout line endings
+
+### 1. Overview & Severity
+Low-severity cross-platform test portability defect found in pre-release peer
+review. Expected console fixtures could use CRLF after checkout while the helper
+normalized actual process output to LF. The examples' behavior was unchanged.
+
+### 2. Symptoms & Error Logs
+The draft Factory Method assertion read its output fixture without normalization
+and compared it with LF-normalized Java output. With core.autocrlf enabled and
+only shell scripts explicitly pinned to LF in .gitattributes, equivalent Windows
+text could fail equality. A controlled external CRLF fixture reproduces the old
+comparison failure; normalizing both sides passes, retaining the trailing newline.
+See `/home/prem/validation/lld-creational/crlf-regression.txt`.
+
+### 3. Root Cause
+The helper normalized actual output but the expected side initially assumed an
+LF working tree. Git's normalized object content does not guarantee LF checkout
+bytes on every supported machine.
+
+### 4. Diagnostic Commands
+Inspect `git config --get core.autocrlf`, `.gitattributes` and the exact-output
+assertions in FactoryMethodLessonExampleTest/AbstractFactoryLessonExampleTest.
+Create an external CRLF copy of each canonical output fixture; compare raw bytes
+with LF output, then compare after replacing only CRLF pairs with LF. Run
+`cd backend && mvn -Dtest=FactoryMethodLessonExampleTest,AbstractFactoryLessonExampleTest test`.
+
+### 5. Step-by-Step Resolution
+1. Normalize CRLF to LF on the expected fixture as well as the process output.
+2. Apply the same exact-output contract to both factory lesson suites before
+   integration. Do not trim whitespace, omit lines, or accept arbitrary output.
+3. Verify controlled CRLF copies fail the former comparison and pass the corrected
+   one, with trailing newlines intact. Author-focused Java checks pass 21 Factory
+   Method and 26 Abstract Factory cases; the combined suite remains a release gate.
+4. Preserve canonical Java, output text, snapshots and behavioral assertions.
+
+### 6. Preventative Measures
+State line-ending normalization on both sides of console-output checks. Preserve
+significant spaces and final-newline checks; portability is not a reason to trim
+or weaken semantic comparisons. Do not mutate canonical fixtures during concurrent
+validation; use external copies for the checkout-format counterexample.
+
+## RCA-141: Narrow desktop illustration cards split short field labels
+
+### 1. Overview & Severity
+Moderate lesson readability issue found in actual pre-release desktop screenshots.
+The recorded values were correct but short field names broke across lines inside
+three-column illustrations, reducing comprehension.
+
+### 2. Symptoms & Error Logs
+The dark desktop Prototype snapshot displayed runtimeType as runtimeTyp/e and
+originalScore as originalSco/re. The page had no horizontal overflow, so the
+existing overflow and exact-text checks passed. Mobile stacking already worked.
+The pre-fix images are retained outside Git under the creational evidence folder.
+
+### 3. Root Cause
+Field rows used two fractional columns. Stacking was controlled only by a 480px
+viewport media query, even though a desktop illustration can contain several
+narrow cards. Viewport width did not describe the actual space available to a row.
+
+### 4. Diagnostic Commands
+Build the frontend, run the frozen-build creational browser review, and inspect
+the three-card Prototype snapshot at 1440px. Use a DOM Range over each short
+unbroken field label to count rendered text rectangles, rather than relying on
+textContent or page overflow alone. Keep the canonical Java/fixtures unchanged.
+
+### 5. Step-by-Step Resolution
+1. Give each illustration card a named inline-size container.
+2. Stack the label above its value when that card's content width is at most 300px;
+   retain the existing mobile fallback and wider-card layout.
+3. Preserve pre-wrap on recorded values and natural wrapping for genuinely long text.
+4. Add browser geometry assertions for short labels in every recorded step and
+   explicitly check normal-size class transcripts are visible and readable.
+5. Rebuild and review both themes at 320/390/768/1440px. Final results belong to
+   the creational release evidence; the earlier passing run is pre-fix evidence.
+
+### 6. Preventative Measures
+Validate the size of nested content, not only the viewport. Pair scalar fidelity
+checks with screenshots and text-geometry checks. A page that does not overflow
+can still have unreadable labels; retain complete normal-size text alternatives.
 
 ## RCA-142: KV TTL tests assumed elapsed delay guaranteed wall-clock expiry
 
