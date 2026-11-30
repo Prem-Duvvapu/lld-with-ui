@@ -1,0 +1,142 @@
+[
+  {
+    "title": "Request one plain family",
+    "explanation": "Checkout asks its injected PlainKitFactory for both abstract product roles, checks their family tags, then renders the receipt and label.",
+    "items": [
+      {
+        "label": "plain checkout",
+        "typeLabel": "Checkout result",
+        "fields": [
+          {
+            "name": "totalCents",
+            "value": 800
+          },
+          {
+            "name": "itemCount",
+            "value": 2
+          },
+          {
+            "name": "result",
+            "value": "plain receipt 800 | plain label x2"
+          },
+          {
+            "name": "rejection",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Exchange the whole family",
+    "explanation": "A different Checkout receives BoxedKitFactory. Neither the Checkout source nor its render algorithm changes; both products now use the boxed style.",
+    "items": [
+      {
+        "label": "boxed checkout",
+        "typeLabel": "Checkout result",
+        "fields": [
+          {
+            "name": "totalCents",
+            "value": 800
+          },
+          {
+            "name": "itemCount",
+            "value": 2
+          },
+          {
+            "name": "result",
+            "value": "[receipt 800] | [label x2]"
+          },
+          {
+            "name": "rejection",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "A mixed factory compiles, then fails",
+    "explanation": "The deliberately mixed implementation returns a PLAIN receipt and BOXED label. Java accepts these return types; Checkout rejects the unequal tags before calling either render method.",
+    "items": [
+      {
+        "label": "mixed checkout",
+        "typeLabel": "Checkout result",
+        "fields": [
+          {
+            "name": "totalCents",
+            "value": 800
+          },
+          {
+            "name": "itemCount",
+            "value": 2
+          },
+          {
+            "name": "result",
+            "value": null
+          },
+          {
+            "name": "rejection",
+            "value": "IllegalStateException: incompatible checkout kit"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Validate inputs before asking the factory",
+    "explanation": "Both inputs are invalid. The total guard wins before product creation or item-count validation, preserving the specified rejection precedence.",
+    "items": [
+      {
+        "label": "invalid plain checkout",
+        "typeLabel": "Checkout result",
+        "fields": [
+          {
+            "name": "totalCents",
+            "value": -1
+          },
+          {
+            "name": "itemCount",
+            "value": 0
+          },
+          {
+            "name": "result",
+            "value": null
+          },
+          {
+            "name": "rejection",
+            "value": "IllegalArgumentException: totalCents must be 0..10000"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Valid boundaries after rejection",
+    "explanation": "The same plain client still accepts a zero-cent total and four items. This is formatted output only: no money is charged and no order is stored.",
+    "items": [
+      {
+        "label": "plain recovery",
+        "typeLabel": "Checkout result",
+        "fields": [
+          {
+            "name": "totalCents",
+            "value": 0
+          },
+          {
+            "name": "itemCount",
+            "value": 4
+          },
+          {
+            "name": "result",
+            "value": "plain receipt 0 | plain label x4"
+          },
+          {
+            "name": "rejection",
+            "value": null
+          }
+        ]
+      }
+    ]
+  }
+]

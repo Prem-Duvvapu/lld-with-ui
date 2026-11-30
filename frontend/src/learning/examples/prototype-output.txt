@@ -1,0 +1,14 @@
+original: Notice color=blue border=2
+alias same root: true
+shallow same root: false
+shallow same style: true
+copy same style: false
+original after edit: Edited color=red border=4
+shallow after edit: Notice color=red border=4
+copy after edit: Notice color=blue border=2
+original final: Edited color=red border=6
+shallow final: Notice color=red border=6
+copy final: Personal color=green border=2
+dispatch: TextCard title=Edited sameRoot=false
+dispatch: ScoreCard title=Points sameRoot=false
+scores: original=7 copy=8

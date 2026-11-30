@@ -6,6 +6,36 @@ module-construction plan; its zero remaining modules does not mean the UI work i
 
 ## Verified progress
 
+- Creational integration in progress (2026-11-30): candidate publication is **32
+  lessons / 37 planned** after all five creational patterns. Singleton, Builder and
+  Prototype and the factory pair have canonical Java/output/scalars, curated class
+  models and distinct assessment/exercises. All five are integrated. Author checks
+  pass 81 Java cases and 27 frontend cases; parent combined checks remain separate.
+  The manifest, catalog/journey/storage tests and coverage E45–E49 preserve
+  prerequisite order and mark Adapter as planned. No claim of live delivery follows
+  from this source status. Maven package passes 3080 Java tests / 324 suites. Final frozen-build review
+  passes 872 checks / eight light/dark ×320/390/768/1440 contexts, including short
+  label geometry and readable complete transcripts. Native screenshots were
+  inspected separately; RCA-141 records the narrow-card fix. Lint passes with
+  zero errors / 14 existing warnings; build budgets are 313838-byte entry and
+  44703-byte largest non-entry chunk. The full frontend rerun passes 1152 tests / 81 files. The first default-5s
+  run ended with five timing-only failures (1147 passed); the clean full rerun
+  uses one worker and a 30s CLI allowance, with repository/CI defaults unchanged.
+  Actual CI/merge and production delivery remain separate release gates. Parent artifacts: `/home/prem/validation/lld-creational/`.
+  Eighteen patterns, 18 concurrency topics and interview content remain; the
+  recurring-domain comparison across all five UML views also remains an explicit
+  integration/assessment gate. The 60-module UX audit is separate and remains open.
+
+- UML release checkpoint: [PR #194](https://github.com/Prem-Duvvapu/lld-with-ui/pull/194)
+  merged as `351b50c` after all seven checks were green. Normal CI passed 2999
+  backend and 1108 frontend tests. Vercel deployment 7933862343 and backend
+  deployment 7933858503 succeeded. Real-network production review passed 316
+  checks across four light/dark mobile/desktop contexts, including correct JS/CSS
+  resource MIME types (200 or matching previous 304). Main was clean at resume.
+  The first PR backend attempt failed an unchanged merge-sort worker-count
+  assertion; its full rerun passed without source/settings changes. A separate
+  test-maintenance branch is now addressing that scheduler dependence (RCA-139).
+
 - Current UML completion integration (2026-11-20): **27 lessons / 42 planned**.
   Sequence, Activity and State Machine lessons each include canonical Java,
   exact output/recorded scalars, their own class model, a lazy primary diagram,

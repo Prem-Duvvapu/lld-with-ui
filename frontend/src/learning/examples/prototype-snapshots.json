@@ -1,0 +1,258 @@
+[
+  {
+    "title": "Assignment retains one root",
+    "explanation": "alias and original name the same TextCard. No copying has happened.",
+    "items": [
+      {
+        "label": "original",
+        "typeLabel": "TextCard",
+        "fields": [
+          {
+            "name": "title",
+            "value": "Notice"
+          },
+          {
+            "name": "color",
+            "value": "blue"
+          },
+          {
+            "name": "borderWidth",
+            "value": 2
+          }
+        ],
+        "references": [
+          "original",
+          "alias"
+        ]
+      },
+      {
+        "label": "assignment",
+        "typeLabel": "Identity comparison",
+        "fields": [
+          {
+            "name": "sameRoot",
+            "value": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Copy depth is visible in identity",
+    "explanation": "shallow is a new root sharing Style. independent is a new root with a different Style, before any edit exposes the difference.",
+    "items": [
+      {
+        "label": "shallow comparison",
+        "typeLabel": "Identity comparison",
+        "fields": [
+          {
+            "name": "sameRoot",
+            "value": false
+          },
+          {
+            "name": "sameStyle",
+            "value": true
+          }
+        ]
+      },
+      {
+        "label": "independent comparison",
+        "typeLabel": "Identity comparison",
+        "fields": [
+          {
+            "name": "sameRoot",
+            "value": false
+          },
+          {
+            "name": "sameStyle",
+            "value": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Edit source through an alias",
+    "explanation": "Renaming through alias affects original. The source style edit reaches shallow, but independent retains its initial values.",
+    "items": [
+      {
+        "label": "original",
+        "typeLabel": "TextCard",
+        "fields": [
+          {
+            "name": "title",
+            "value": "Edited"
+          },
+          {
+            "name": "color",
+            "value": "red"
+          },
+          {
+            "name": "borderWidth",
+            "value": 4
+          }
+        ],
+        "references": [
+          "original",
+          "alias"
+        ]
+      },
+      {
+        "label": "shallow",
+        "typeLabel": "TextCard",
+        "fields": [
+          {
+            "name": "title",
+            "value": "Notice"
+          },
+          {
+            "name": "color",
+            "value": "red"
+          },
+          {
+            "name": "borderWidth",
+            "value": 4
+          }
+        ]
+      },
+      {
+        "label": "independent",
+        "typeLabel": "TextCard",
+        "fields": [
+          {
+            "name": "title",
+            "value": "Notice"
+          },
+          {
+            "name": "color",
+            "value": "blue"
+          },
+          {
+            "name": "borderWidth",
+            "value": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Edit each copy",
+    "explanation": "Changing shallow width reaches original. Renaming and recoloring independent affects only its own root and Style.",
+    "items": [
+      {
+        "label": "original",
+        "typeLabel": "TextCard",
+        "fields": [
+          {
+            "name": "title",
+            "value": "Edited"
+          },
+          {
+            "name": "color",
+            "value": "red"
+          },
+          {
+            "name": "borderWidth",
+            "value": 6
+          }
+        ],
+        "references": [
+          "original",
+          "alias"
+        ]
+      },
+      {
+        "label": "shallow",
+        "typeLabel": "TextCard",
+        "fields": [
+          {
+            "name": "title",
+            "value": "Notice"
+          },
+          {
+            "name": "color",
+            "value": "red"
+          },
+          {
+            "name": "borderWidth",
+            "value": 6
+          }
+        ]
+      },
+      {
+        "label": "independent",
+        "typeLabel": "TextCard",
+        "fields": [
+          {
+            "name": "title",
+            "value": "Personal"
+          },
+          {
+            "name": "color",
+            "value": "green"
+          },
+          {
+            "name": "borderWidth",
+            "value": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "One client, two concrete copy operations",
+    "explanation": "duplicate invokes Card.copy for both kinds. The score copy can increment independently; copying does not start any external activity.",
+    "items": [
+      {
+        "label": "text dispatch",
+        "typeLabel": "Copy result",
+        "fields": [
+          {
+            "name": "runtimeType",
+            "value": "TextCard"
+          },
+          {
+            "name": "title",
+            "value": "Edited"
+          },
+          {
+            "name": "sameRoot",
+            "value": false
+          }
+        ]
+      },
+      {
+        "label": "score dispatch",
+        "typeLabel": "Copy result",
+        "fields": [
+          {
+            "name": "runtimeType",
+            "value": "ScoreCard"
+          },
+          {
+            "name": "title",
+            "value": "Points"
+          },
+          {
+            "name": "sameRoot",
+            "value": false
+          }
+        ]
+      },
+      {
+        "label": "scores",
+        "typeLabel": "Score values",
+        "fields": [
+          {
+            "name": "originalScore",
+            "value": 7
+          },
+          {
+            "name": "copiedScore",
+            "value": 8
+          }
+        ]
+      }
+    ]
+  }
+]
