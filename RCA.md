@@ -8,6 +8,7 @@ A centralized engineering log documenting issues, root cause analyses, diagnosti
 
 | RCA # | Date | Component / Domain | Issue Summary | Status |
 |---|---|---|---|---|
+| [RCA-139](#rca-139-merge-sort-worker-proof-depended-on-scheduler-timing) | 2026-11-30 | Backend / Test Reliability | Short forked tasks could finish on one worker despite configured parallelism | Bounded real-worker rendezvous and failure cleanup |
 | [RCA-128](#rca-128-live-atm-transition-focus-could-overwrite-a-newer-focus-choice) | 2026-10-28 | ATM / CI Validation | Deferred focus overwrote a newer control choice; form presence was not readiness | Pre-paint focus handoff plus strict readiness/focus regression |
 | [RCA-127](#rca-127-class-model-viewer-skipped-a-heading-level) | 2026-10-28 | Learning / Accessibility | A fixed viewer h4 followed a class-model h2 | Contextual native heading level; module h4 default retained |
 | [RCA-126](#rca-126-atm-sandbox-snapshots-and-request-burst-reported-stale-results) | 2026-10-28 | ATM / Sandbox State | Mutable unlocked snapshots and first-response selection hid final state; HTTP success was counted as approval | Coherent detached reads, selected-session checks and explicit UI recovery implemented |
@@ -9316,3 +9317,89 @@ readiness guides the hint; it does not lock access or assert learner mastery.
 Test the final-page hint after noncontiguous publication batches. Do not infer
 course delivery priority from only the current topic's catalog position. Retain
 honest planned labels and the canonical prerequisite/cycle consistency checks.
+
+
+---
+
+## RCA-139: Merge-sort worker proof depended on scheduler timing
+
+### 1. Overview & Severity
+
+Low severity: an existing concurrency proof could reject a correct parallel merge
+sort and block CI. This is isolated test maintenance; production sorting, recorder
+ordering and pool lifecycle are unchanged.
+
+### 2. Symptoms & Error Logs
+
+PR #194's first backend CI attempt reportedly failed
+`ParallelMergeSorterConcurrencyTest.parallelSortUsesMoreThanOneRealThread` on
+iteration 3 because only `ForkJoinPool-...-worker-1` appeared (pool identifier
+abbreviated). The 2999-test local suite, push check and rerun passed. Those passes
+did not remove the scheduling assumption.
+
+### 3. Root Cause
+
+Each of five 512-element sorts used threshold 4 and parallelism 8, then required
+multiple observed workers. `right.fork()` makes work available for stealing, but
+does not require another worker to steal a short task before the current worker
+finishes it. Repetition and configured parallelism do not guarantee distribution.
+The production callback order matters: `right.fork()` occurs before `FORK_RIGHT`,
+so the forked right task may enter its recorder callback before the root does.
+
+### 4. Diagnostic Commands
+
+Run the focused tests from the worktree root:
+
+```bash
+mvn -f backend/pom.xml -Dtest=ParallelMergeSorterConcurrencyTest,ParallelMergeSorterTest,MergeSortServiceTest test
+mvn -f backend/pom.xml -Dtest=ParallelMergeSorterConcurrencyTest,ParallelMergeSorterTest,MergeSortServiceTest -DargLine=-XX:ActiveProcessorCount=1 surefire:test
+mvn -f backend/pom.xml '-Dtest=ParallelMergeSorterConcurrencyTest#parallelSortUsesMoreThanOneRealThread' surefire:test
+```
+
+The `surefire:test` commands execute already compiled tests. The last command is
+also the red-counterexample entry point after temporarily compiling the test with
+parallelism 1. Full Maven validation must instead use the `backend/` working
+directory because the canonical lesson tests resolve `../frontend` from there.
+
+### 5. Step-by-Step Resolution
+
+1. Replace the scheduler assumption with a two-party `CountDownLatch` in the real
+   recorder: the root's `FORK_RIGHT` callback and the root's forked right half's
+   `PARTITION` callback must both arrive. Either arrival order is supported. Waiting
+   occurs after releasing the trace monitor, with a five-second bound.
+2. Capture the actual `ForkJoinWorkerThread` objects, require distinct identities
+   in the same pool, and require the right worker's `MERGE_COMPLETE` for that entire
+   right half. Preserve the five seeded arrays, reference-sort comparison,
+   multi-thread trace assertion and separate fork-event test; also pin input
+   immutability and the root fork event.
+3. Release both latch parties in `finally`, then require pool termination within
+   five seconds after success or recorder failure. Add a one-worker negative
+   control: the same proof must raise `RunExecutionException` rooted in the
+   rendezvous assertion, and its pool must still terminate. Check the full cause
+   chain because ForkJoin can wrap the recorder's assertion.
+4. Run the focused Maven test phase and four further scoped Surefire executions:
+   all five runs pass 23 tests each (115 test executions, including 25 coordinated
+   parallel sorts and five negative-control lifecycle checks). Runs 3 and 5 use
+   `-XX:ActiveProcessorCount=1`; no test timeout or CI default is increased.
+5. For an explicit red counterexample, temporarily change only the test's
+   parallelism constant from 8 to 1, compile that test with `javac --release 17`
+   using the classpath recorded by Surefire, and execute the positive test method.
+   It fails in 5.425 seconds with `RunExecutionException` caused by the rendezvous
+   assertion (one test, one error). The harness restores both source and compiled
+   test in `finally`; all four subsequent scoped runs are green. Production source
+   is untouched throughout this counterexample.
+6. Full branch validation is deferred until the parent releases the loaded host;
+   it remains a separate prerequisite to preparing the maintenance PR.
+
+Validation logs and the temporary red/green harness are stored in
+`/home/prem/validation/lld-merge-sort-worker-proof/`. No production files or CI
+configuration are changed.
+
+### 6. Preventative Measures
+
+Coordinate the exact real-work event that a concurrency proof requires; do not
+infer worker participation from array size, pool size, sleeps or successful
+reruns. Never block recorder callbacks while holding a shared trace lock. Keep
+bounded waits, release gates on failure, verify worker termination, and retain
+negative controls so a sequential implementation cannot satisfy the proof.
+Repeated focused runs check the fix; deterministic coordination is the fix.
