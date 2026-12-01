@@ -1,0 +1,5 @@
+plain=Decision[accepted=false, reason=too heavy, visited=[weight]]
+weight=Decision[accepted=false, reason=too heavy, visited=[weight]]
+fragile=Decision[accepted=false, reason=fragile exceeds 500g, visited=[weight, fragile]]
+prepaid=Decision[accepted=false, reason=prepayment required, visited=[weight, fragile, prepaid]]
+accepted=Decision[accepted=true, reason=null, visited=[weight, fragile, prepaid]]
