@@ -9883,3 +9883,59 @@ Pair every successful resource acquisition with finally cleanup. Test both
 pre-acquisition rejection and post-acquisition failure so cleanup cannot inflate
 capacity. Check real recovery behavior as well as counters, preserve exception
 contracts, and join every test-owned worker without relying on daemon exit.
+
+## RCA-150: Failed thread-pool workers retained lifecycle bookkeeping
+
+### 1. Overview & Severity
+High thread-pool lifecycle defect. An unchecked task failure could leave a dead
+worker registered, preventing reliable shutdown completion. Related termination
+and finished-attempt accounting gaps were reproduced separately before fixing.
+
+### 2. Symptoms & Error Logs
+The original focused cleanup suite failed all ten checks. After adding only
+Worker's finally cleanup, three focused accounting checks still failed: an empty
+worker set could report termination while pending work remained, and a failed
+CALLER_RUNS execution was absent from the finished count. Red and green reports
+remain in `/home/prem/validation/thread-pool-cleanup-*`.
+
+### 3. Root Cause
+Worker.run called workerTerminated only after its normal loop. runTask's finally
+marked a task COMPLETED and incremented completedCount, then allowed an unchecked
+failure to escape; that skipped worker deregistration. Termination checked the
+worker set without also checking the pending queue. Caller-runs updated completion
+only after a normal return, unlike worker executions. The UI called this count
+Completed without explaining that it included failed worker attempts, and ignored
+the already-reported terminated flag when displaying lifecycle status.
+
+### 4. Diagnostic Commands
+Read threadpool/model/{Worker,CustomThreadPool,TaskStatus,PoolStats}.java and run
+from backend:
+`mvn -q -Dtest=WorkerCleanupTest,CustomThreadPoolTest,RejectionPolicyTest,ThreadPoolRepositoryTest,ThreadPoolServiceTest,ThreadPoolConcurrencyTest,ThreadPoolControllerIntegrationTest test`.
+The focused author run used the shared validation flock. Independently compile
+changed classes and run bounded error/queue/caller-run contract probes.
+
+### 5. Step-by-Step Resolution
+1. Reproduce actual worker failure, exception identity, skipped bookkeeping and
+   shutdown behavior with owned workers joined in every test's finally cleanup.
+2. Put worker deregistration in the run method's outer finally, exactly once.
+   RuntimeException/Error still propagate; do not silently replace or retry work.
+3. Require both an empty registered-worker set and an empty pending queue before
+   declaring termination. If no worker survives, graceful shutdown remains
+   incomplete until explicit shutdownNow rejects and returns pending work.
+4. Count caller-run executions in finally as well. Document COMPLETED and
+   completedCount as ended attempts, including failures, rather than successes.
+5. Label live/sandbox counts Finished attempts, explain exceptions, and render
+   Terminated before Shutting Down using the backend flag. Align design prose.
+6. Final focused backend verification passes 49 checks across seven suites;
+   independent peer probes found no introduced blocker. The UI regression passes
+   one check covering running, waiting and terminated pools and honest counts.
+   Scoped ESLint is clean; combined regression/release checks remain separate.
+
+### 6. Preventative Measures
+Guard worker-registration ownership with finally, test unchecked failures and
+shutdown together, and verify pending-work disposition rather than worker counts
+alone. Distinguish execution ending from task success. Preserve explicit limits:
+there is no automatic replacement; termination tracks registered workers/queue,
+not an already-running submitting caller; returned pending Runnables are caller
+owned and this raw-Runnable API does not promise Future cancellation. Separate
+simReset/core-zero limitations were observed outside this change and remain open.

@@ -95,6 +95,7 @@ function AppTab() {
           {banner.poolId}: task "{banner.taskName}" → {banner.outcome.replace(/_/g, ' ')}
         </div>
       )}
+      <p>Finished attempts include executions that ended with an exception. This is not a success count.</p>
       <div className="tp-pools">
         {pools.map((p) => (
           <div key={p.poolId} className="tp-card">
@@ -102,9 +103,9 @@ function AppTab() {
             <span className="policy">{p.rejectionPolicy.replace(/_/g, ' ')}</span>
             <div className="tp-row"><span>Workers</span><b>{p.currentWorkerCount} (core {p.corePoolSize} / max {p.maxPoolSize})</b></div>
             <div className="tp-row"><span>Queue</span><b>{p.queueSize} / {p.queueCapacity}</b></div>
-            <div className="tp-row"><span>Submitted / Completed</span><b>{p.submittedCount} / {p.completedCount}</b></div>
+            <div className="tp-row"><span>Submitted / Finished attempts</span><b>{p.submittedCount} / {p.completedCount}</b></div>
             <div className="tp-row"><span>Rejected / Caller-Run</span><b>{p.rejectedCount} / {p.callerRunCount}</b></div>
-            <div className="tp-row"><span>Status</span><b>{p.shuttingDown ? 'Shutting Down' : 'Running'}</b></div>
+            <div className="tp-row"><span>Status</span><b>{p.terminated ? 'Terminated' : p.shuttingDown ? 'Shutting Down' : 'Running'}</b></div>
             <button className="tp-btn" disabled={p.shuttingDown} onClick={() => handleSubmit(p.poolId)}>Submit Task</button>
             <button className="tp-btn danger" disabled={p.shuttingDown} onClick={() => handleShutdown(p.poolId)}>Shutdown</button>
           </div>
@@ -153,6 +154,7 @@ function SimulationTab() {
         ))}
       </div>
       <SimulationControls steps={STEPS} playback={playback} />
+      <p>Finished attempts include executions that ended with an exception. This is not a success count.</p>
 
       <div className="tp-stage">
         <div className="tp-workers">
@@ -170,7 +172,7 @@ function SimulationTab() {
         <div className="tp-hud">
           <div className="tp-hud-tile"><div className="val">{workerCount}/{maxPoolSize}</div><div className="lbl">Workers</div></div>
           <div className="tp-hud-tile"><div className="val">{queueSize}/{queueCapacity}</div><div className="lbl">Queue</div></div>
-          <div className="tp-hud-tile"><div className="val">{stats?.completedCount ?? 0}</div><div className="lbl">Completed</div></div>
+          <div className="tp-hud-tile"><div className="val">{stats?.completedCount ?? 0}</div><div className="lbl">Finished attempts</div></div>
           <div className="tp-hud-tile"><div className="val">{stats?.rejectedCount ?? 0}</div><div className="lbl">Rejected</div></div>
         </div>
       </div>
