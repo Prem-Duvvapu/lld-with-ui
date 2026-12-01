@@ -1,0 +1,14 @@
+plain total = 30
+leaf = 20
+nested = 60
+Lesson
+  Read (20 min)
+  Practice
+    Code (30 min)
+      review   (10 min)
+repeated group = 100
+after shared edit = 110
+rejected = cycle is not allowed
+after rejection = 110
+empty = 0
+overflow = ArithmeticException

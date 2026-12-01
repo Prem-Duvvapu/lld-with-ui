@@ -1,0 +1,182 @@
+[
+  {
+    "title": "Start with one leaf and plain arithmetic",
+    "explanation": "Read is a leaf queried through WorkItem. Two fixed durations need only addition; no group is required for the plain 30-minute alternative.",
+    "items": [
+      {
+        "label": "read",
+        "typeLabel": "Task",
+        "fields": [
+          {
+            "name": "minutes",
+            "value": 20
+          },
+          {
+            "name": "outline",
+            "value": "Read (20 min)"
+          }
+        ]
+      },
+      {
+        "label": "flat alternative",
+        "typeLabel": "Arithmetic result",
+        "fields": [
+          {
+            "name": "minutes",
+            "value": 30
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "A group delegates recursively",
+    "explanation": "Lesson contains Read and Practice; Practice contains Code and a whitespace-preserving review task. The indented outline shows every nested occurrence.",
+    "items": [
+      {
+        "label": "lesson",
+        "typeLabel": "TaskGroup",
+        "fields": [
+          {
+            "name": "minutes",
+            "value": 60
+          },
+          {
+            "name": "childCount",
+            "value": 2
+          },
+          {
+            "name": "outline",
+            "value": "Lesson\n  Read (20 min)\n  Practice\n    Code (30 min)\n      review   (10 min)"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Repeat one group reference",
+    "explanation": "The second Practice position is the very same group object. Both occurrences contribute 40 minutes. This is a DAG displayed as a tree of occurrences, not exclusive ownership.",
+    "items": [
+      {
+        "label": "lesson",
+        "typeLabel": "TaskGroup",
+        "fields": [
+          {
+            "name": "minutes",
+            "value": 100
+          },
+          {
+            "name": "childCount",
+            "value": 3
+          },
+          {
+            "name": "samePractice",
+            "value": true
+          },
+          {
+            "name": "outline",
+            "value": "Lesson\n  Read (20 min)\n  Practice\n    Code (30 min)\n      review   (10 min)\n  Practice\n    Code (30 min)\n      review   (10 min)"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "A shared child remains live",
+    "explanation": "Adding Discuss to Practice changes both paths to that shared group. A children() result freezes membership only; it does not deep-copy the contained nodes.",
+    "items": [
+      {
+        "label": "lesson",
+        "typeLabel": "TaskGroup",
+        "fields": [
+          {
+            "name": "minutes",
+            "value": 110
+          },
+          {
+            "name": "childCount",
+            "value": 3
+          },
+          {
+            "name": "outline",
+            "value": "Lesson\n  Read (20 min)\n  Practice\n    Code (30 min)\n      review   (10 min)\n    Discuss (5 min)\n  Practice\n    Code (30 min)\n      review   (10 min)\n    Discuss (5 min)"
+          }
+        ]
+      },
+      {
+        "label": "practice",
+        "typeLabel": "TaskGroup",
+        "fields": [
+          {
+            "name": "minutes",
+            "value": 45
+          },
+          {
+            "name": "childCount",
+            "value": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Reject cycles and expose arithmetic limits",
+    "explanation": "Linking Practice back to Lesson, or Lesson to itself, rejects before mutation. An empty group totals zero. Summing MAX_VALUE and one throws without removing either child.",
+    "items": [
+      {
+        "label": "cycle guard",
+        "typeLabel": "Rejected edits",
+        "fields": [
+          {
+            "name": "ancestorRejection",
+            "value": "cycle is not allowed"
+          },
+          {
+            "name": "selfRejection",
+            "value": "cycle is not allowed"
+          },
+          {
+            "name": "lessonMinutes",
+            "value": 110
+          },
+          {
+            "name": "practiceChildCount",
+            "value": 3
+          },
+          {
+            "name": "lessonChildCount",
+            "value": 3
+          }
+        ]
+      },
+      {
+        "label": "empty",
+        "typeLabel": "TaskGroup",
+        "fields": [
+          {
+            "name": "minutes",
+            "value": 0
+          },
+          {
+            "name": "outline",
+            "value": "Empty"
+          }
+        ]
+      },
+      {
+        "label": "huge",
+        "typeLabel": "Query result",
+        "fields": [
+          {
+            "name": "overflow",
+            "value": "ArithmeticException"
+          },
+          {
+            "name": "childCount",
+            "value": 2
+          }
+        ]
+      }
+    ]
+  }
+]
