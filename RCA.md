@@ -9634,3 +9634,47 @@ Check teaching and coding-context claims against executable source and focused
 behavioral probes. Distinguish evaluation from structural descriptions, and
 avoid inferring purity or concurrency guarantees for arbitrary custom children
 from the built-in immutable condition implementations.
+
+
+## RCA-144: Fractional lesson field columns split readable desktop labels
+
+### 1. Overview & Severity
+Moderate readability issue in the shared recorded-object view. The new Facade
+lesson exposed a short field name splitting across lines in a desktop card.
+
+### 2. Symptoms & Error Logs
+The frozen-build browser review failed at 1440px for remainingAtBooking. A DOM
+Range measured two lines in a 154px label column inside a 381px card. The card
+and page did not overflow. Pre-fix screenshot and geometry are preserved in
+/home/prem/validation/lld-structural-browser/before-label-fix-facade.png and
+diagnose-label.log; exact Java scalar values were correct.
+
+### 3. Root Cause
+RCA-141 stacked fields in cards with at most 300px content width. Wider cards
+still used independent fractional columns for each row. The resulting label
+track could be narrower than a short label even above that container threshold.
+A viewport/container threshold alone does not account for intrinsic text width.
+
+### 4. Diagnostic Commands
+Build the frontend, visit the frozen Facade route at 1440px, select the fifth
+recorded step and inspect each dt with Range.getClientRects. Compare the same
+step in the final frozen bundle. Scripts and logs are retained outside Git in
+/home/prem/validation/lld-structural-browser/; no application server is started.
+
+### 5. Step-by-Step Resolution
+1. Give each card's definition list shared columns: fit-content(60%) for labels
+   and minmax(0, 1fr) for values. Flatten only the generic field wrapper for that
+   desktop grid, retaining the actual dl/dt/dd semantics and named scalar text.
+2. Keep the existing narrow-card/mobile stacked pairs and significant-value
+   whitespace. Let genuinely long labels wrap and allow values to shrink safely.
+3. Confirm remainingAtBooking occupies one line in the same 381px card, with
+   aligned values across rows. Inspect the final screenshot directly.
+4. Rebuild and check all five creational plus seven structural lesson routes,
+   recorded values, short-label geometry, normal-size transcripts and keyboard
+   navigation in both themes at 320/390/768/1440px. Release evidence distinguishes
+   the superseded fractional and interim layouts from the final grid bundle.
+
+### 6. Preventative Measures
+Validate text geometry as well as page overflow. Use shared intrinsic column
+sizing for aligned field lists, retain stacked small-card layouts and complete
+text alternatives, and review existing lessons when shared illustration CSS changes.
