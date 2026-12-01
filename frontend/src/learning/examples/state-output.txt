@@ -1,0 +1,6 @@
+plain phase=SCHEDULED
+scheduled phase=SCHEDULED, title=[  Map room  ]
+rejected=edit rejected in SCHEDULED
+unchanged phase=SCHEDULED, title=[  Map room  ]
+edited phase=DRAFT, title=[Evening map]
+published phase=PUBLISHED, title=[Evening map]
