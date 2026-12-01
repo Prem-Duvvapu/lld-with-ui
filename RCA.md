@@ -9501,3 +9501,45 @@ textContent or page overflow alone. Keep the canonical Java/fixtures unchanged.
 Validate the size of nested content, not only the viewport. Pair scalar fidelity
 checks with screenshots and text-geometry checks. A page that does not overflow
 can still have unreadable labels; retain complete normal-size text alternatives.
+
+
+## RCA-143: Feature Flag context contradicted actual AND short-circuit behavior
+
+### 1. Overview & Severity
+Moderate documentation accuracy defect found while reviewing the Composite
+lesson against the actual Feature Flag implementation. The coding context
+incorrectly claimed AndCondition never short-circuits.
+
+### 2. Symptoms & Error Logs
+AGENTS.md described ConditionTest coverage as including "AndCondition never
+short-circuits". AndCondition.evaluate returns false as soon as a child fails;
+ConditionTest already describes AND short-circuiting in its nested-tree case.
+The new lesson's independent counting probes also confirm the early return.
+There was no production failure or failed CI assertion for this documentation bug.
+
+### 3. Root Cause
+A hand-maintained test summary conflated evaluation with full structural
+description. evaluate can skip later children; describe deliberately includes
+all configured children. The summary was not checked against those methods.
+
+### 4. Diagnostic Commands
+Read backend/src/main/java/com/lld/featureflag/condition/AndCondition.java and
+OrCondition.java, ConditionTest, and CompositeLessonExampleTest's
+actualAndOrShortCircuitButDescribeIncludesEveryConfiguredNode. Search AGENTS.md
+and CLAUDE.md for AndCondition and short-circuit claims. Focused author Java
+checks pass; the parent integration suite remains a separate release gate.
+
+### 5. Step-by-Step Resolution
+1. Verify the actual evaluate early-return paths and separate describe traversal.
+2. Use independent child call counters in the Composite lesson's production
+   mapping checks to prove AND stops at false and OR stops at true, while
+   describe visits every configured node and preserves input membership copies.
+3. Correct the existing ConditionTest summary to describe its actual matching,
+   nested evaluation and immutability coverage without attributing new call-count
+   checks to that older suite. No production behavior changes.
+
+### 6. Preventative Measures
+Check teaching and coding-context claims against executable source and focused
+behavioral probes. Distinguish evaluation from structural descriptions, and
+avoid inferring purity or concurrency guarantees for arbitrary custom children
+from the built-in immutable condition implementations.

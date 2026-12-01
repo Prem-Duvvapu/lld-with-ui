@@ -1480,7 +1480,7 @@ Brand-new module (portfolio position #50). Package `com.lld.featureflag`.
   and reports whether it survived cleanly — the same guarantee `FeatureFlagConcurrencyTest` proves
   with an assertion, here as a visible demo.
 - Tests (5 files): `ConditionTest` (every leaf/composite condition in isolation, including
-  short-circuit and "AndCondition never short-circuits" behavior), `ConditionTreeBuilderTest`
+  leaf matching, nested AND/OR/NOT evaluation and immutable child membership), `ConditionTreeBuilderTest`
   (every rule node type, every rejection), `FeatureFlagRepositoryTest`, `FeatureFlagServiceTest`,
   `FeatureFlagConcurrencyTest` (200 rounds of concurrent evaluate/updateRules never throw; 250
   rounds proving no torn-generation read — this is the test that caught a genuine in-place-mutation
