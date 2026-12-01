@@ -2,6 +2,11 @@ package com.lld.learning.examples.bridge;
 
 public final class BridgeDemo {
     public static void main(String[] args) {
+        // Plain solution for one known-valid shape in one format.
+        int x = 2, y = 3, radius = 4;
+        String plain = "circle at (" + x + "," + y + "), radius=" + radius;
+        System.out.println("plain: " + plain);
+
         Renderer text = new TextRenderer();
         Renderer svg = new SvgRenderer();
         Circle circleText = new Circle(text, 2, 3, 4);

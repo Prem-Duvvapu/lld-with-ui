@@ -1,8 +1,18 @@
 [
   {
-    "title": "Circle with text",
-    "explanation": "Circle supplies radius and inherited position to the retained TextRenderer. The returned text does not draw to a screen.",
+    "title": "Plain text, then Circle with text",
+    "explanation": "The plain one-off string and Circle plus TextRenderer return the same geometry text. The direct expression is sufficient for this known-valid single shape and format; the retained implementor becomes useful when both dimensions vary.",
     "items": [
+      {
+        "label": "plain call",
+        "typeLabel": "Direct result",
+        "fields": [
+          {
+            "name": "draw",
+            "value": "circle at (2,3), radius=4"
+          }
+        ]
+      },
       {
         "label": "circleText",
         "typeLabel": "Circle",

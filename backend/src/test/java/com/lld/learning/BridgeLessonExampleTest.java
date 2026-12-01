@@ -239,7 +239,9 @@ class BridgeLessonExampleTest {
                 var ct=new Circle(text,2,3,4); var cs=new Circle(svg,2,3,4);
                 var rt=new Rectangle(text,5,6,7,8); var rs=new Rectangle(svg,5,6,7,8);
                 var steps=new ArrayList<List<Map<String,Object>>>();
-                steps.add(List.of(shape("circleText",ct,text,svg)));
+                int x=2,y=3,radius=4;
+                String plain="circle at ("+x+","+y+"), radius="+radius;
+                steps.add(List.of(item("plain call","Direct result","draw",plain),shape("circleText",ct,text,svg)));
                 steps.add(List.of(shape("circleSvg",cs,text,svg)));
                 steps.add(List.of(shape("rectangleText",rt,text,svg)));
                 steps.add(List.of(shape("rectangleSvg",rs,text,svg)));
