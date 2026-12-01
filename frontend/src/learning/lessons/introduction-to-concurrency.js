@@ -89,7 +89,7 @@ export default {
     "A recorded browser step replays checked Java observations. It cannot interrupt a JVM, choose a real winner or prove a natural schedule."
   ],
   "module": {
-    "path": "/parking",
+    "path": "/parking-lot",
     "title": "Inspect Parking claim and exit boundaries",
     "text": "E13 provides a bounded application comparison: ParkingLotRepository.occupySpot holds spotLock across strategy search and claim, while completeExit holds ticketLock across the open-ticket check and paid mutation. ParkingLotConcurrencyTest coordinates real contenders and asserts one winner. These are distinct guarded invariants; neither this Capacity monitor nor that evidence establishes a single transaction across every spot and ticket operation. The standalone example changes no live or sandbox state.",
     "sources": [

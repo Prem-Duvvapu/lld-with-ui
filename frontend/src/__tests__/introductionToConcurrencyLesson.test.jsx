@@ -122,7 +122,7 @@ describe('Introduction to Concurrency vertical slice without publication assumpt
     for (const section of lesson.explanation) expect(screen.getByRole('heading', { name: section.title })).toBeVisible();
     expect(await screen.findByRole('heading', { name: lesson.classModel.title, level: 2 })).toBeVisible();
     expect(screen.getByText(lesson.module.text)).toBeVisible();
-    expect(screen.getByRole('link', { name: `${lesson.module.title} →` })).toHaveAttribute('href', lesson.module.path);
+    expect(screen.getByRole('link', { name: `${lesson.module.title} →` })).toHaveAttribute('href', '/parking-lot');
     fireEvent.click(screen.getByText('Inspect the verified module source', { selector: 'summary' }));
     for (const source of lesson.module.sources) {
       expect(fs.existsSync(path.resolve(directory, '../../..', source))).toBe(true);
