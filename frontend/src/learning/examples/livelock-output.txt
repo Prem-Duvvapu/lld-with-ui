@@ -1,0 +1,5 @@
+serial completions=2
+controlled rounds=4; attempts=8
+releases without work=8; progress=0
+priority completions=2
+all stopped=true
