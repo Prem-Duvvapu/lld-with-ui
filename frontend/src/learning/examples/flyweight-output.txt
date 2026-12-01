@@ -1,0 +1,7 @@
+shared=true, pool=1
+A@0,0 Mono:12:false
+B@10,0 Mono:12:false
+moved=A@20,5 Mono:12:false
+bold shares=false, pool=2
+rejected=size must be 1..72, pool=2
+other pool same=false, equal=true

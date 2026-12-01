@@ -1,0 +1,208 @@
+[
+  {
+    "title": "Share equal intrinsic keys",
+    "explanation": "Equal font values from different String objects select one canonical style in this pool.",
+    "items": [
+      {
+        "label": "sharing",
+        "typeLabel": "Identity comparison",
+        "fields": [
+          {
+            "name": "sameStyle",
+            "value": true
+          },
+          {
+            "name": "poolSize",
+            "value": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Keep each placement external",
+    "explanation": "A and B share font, size and weight but retain separate glyph and position values.",
+    "items": [
+      {
+        "label": "first",
+        "typeLabel": "PositionedGlyph",
+        "fields": [
+          {
+            "name": "glyph",
+            "value": "A"
+          },
+          {
+            "name": "x",
+            "value": 0
+          },
+          {
+            "name": "y",
+            "value": 0
+          },
+          {
+            "name": "font",
+            "value": "Mono"
+          },
+          {
+            "name": "size",
+            "value": 12
+          },
+          {
+            "name": "bold",
+            "value": false
+          }
+        ]
+      },
+      {
+        "label": "second",
+        "typeLabel": "PositionedGlyph",
+        "fields": [
+          {
+            "name": "glyph",
+            "value": "B"
+          },
+          {
+            "name": "x",
+            "value": 10
+          },
+          {
+            "name": "y",
+            "value": 0
+          },
+          {
+            "name": "font",
+            "value": "Mono"
+          },
+          {
+            "name": "size",
+            "value": 12
+          },
+          {
+            "name": "bold",
+            "value": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Move by replacing context",
+    "explanation": "A new occurrence reuses the first style at a new position. The old occurrence stays at the origin.",
+    "items": [
+      {
+        "label": "moved",
+        "typeLabel": "PositionedGlyph",
+        "fields": [
+          {
+            "name": "glyph",
+            "value": "A"
+          },
+          {
+            "name": "x",
+            "value": 20
+          },
+          {
+            "name": "y",
+            "value": 5
+          },
+          {
+            "name": "font",
+            "value": "Mono"
+          },
+          {
+            "name": "size",
+            "value": 12
+          },
+          {
+            "name": "bold",
+            "value": false
+          }
+        ]
+      },
+      {
+        "label": "first",
+        "typeLabel": "PositionedGlyph",
+        "fields": [
+          {
+            "name": "glyph",
+            "value": "A"
+          },
+          {
+            "name": "x",
+            "value": 0
+          },
+          {
+            "name": "y",
+            "value": 0
+          },
+          {
+            "name": "font",
+            "value": "Mono"
+          },
+          {
+            "name": "size",
+            "value": 12
+          },
+          {
+            "name": "bold",
+            "value": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Retain every intrinsic key dimension",
+    "explanation": "Changing bold selects a different style; invalid size zero rejects before pool insertion.",
+    "items": [
+      {
+        "label": "bold style",
+        "typeLabel": "Pool result",
+        "fields": [
+          {
+            "name": "sameAsFirst",
+            "value": false
+          },
+          {
+            "name": "poolSize",
+            "value": 2
+          }
+        ]
+      },
+      {
+        "label": "invalid style",
+        "typeLabel": "Pool result",
+        "fields": [
+          {
+            "name": "message",
+            "value": "size must be 1..72"
+          },
+          {
+            "name": "poolSize",
+            "value": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Bound identity to one pool",
+    "explanation": "A different document pool creates another equal style. Equality of values does not imply shared object identity.",
+    "items": [
+      {
+        "label": "other pool",
+        "typeLabel": "Identity comparison",
+        "fields": [
+          {
+            "name": "sameStyle",
+            "value": false
+          },
+          {
+            "name": "equalValue",
+            "value": true
+          }
+        ]
+      }
+    ]
+  }
+]
