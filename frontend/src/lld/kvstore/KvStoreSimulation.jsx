@@ -10,7 +10,7 @@ const STEPS = [
   { title: 'Write the example value', detail: 'SET demo-key to your chosen value. Java assigns the version and records the command.' },
   { title: 'Read the value back', detail: 'GET demo-key and inspect the confirmed server value. This step performs a real read.' },
   { title: 'Rebuild from the in-memory log', detail: 'Clear sandbox mappings and replay retained commands. Neither the map nor this log survives a process restart.' },
-  { title: 'Observe real TTL expiry', detail: 'Java sets a separate key with a one-second TTL, waits on the server and checks readability. An expired mapping may remain physically stored.' },
+  { title: 'Check TTL readability', detail: 'Java sets a separate key with a one-second TTL, waits on the server and reports whether it is readable. Waiting does not guarantee expiry when the server clock changes.' },
   { title: 'Race the selected CAS workers', detail: 'Real Java threads attempt the same expected version. Inspect their returned outcomes; playback does not schedule JVM threads.' },
   { title: 'Read the final snapshot', detail: 'Refresh mappings, commands, events and the recorded race summary from Java.' },
 ];

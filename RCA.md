@@ -9547,8 +9547,10 @@ The KV run passes 149 tests; the final template-only check passes eight after
 adding a regression for expiry reached during lookup. Latest reports total 150
 tests across 11 KV suites with no failures, errors or skips. Output is retained
 in `/home/prem/validation/kv-ttl-focused.log`, `kv-ttl-template.log` and the
-worktree's `backend/target/surefire-reports/`. Full-project suites and release
-coordination remain separate gates; neither was run for this bounded change.
+worktree's `backend/target/surefire-reports/`. Parent integration subsequently passes all 3098 backend tests across 326 suites
+and Maven package. Browser evidence uses actual controlled-Java MockMvc
+responses, with no application server started; production deployment is a
+separate release gate.
 
 ### 5. Step-by-Step Resolution
 1. Give the repository an injectable Java `Clock`; its public no-argument
@@ -9575,6 +9577,12 @@ coordination remain separate gates; neither was run for this bounded change.
 6. Run all focused KV tests, including the existing lock/concurrency, real HTTP
    validation and replay suites. Verify default Spring construction without
    Clock/Delay beans in a plain application context; no server is started.
+7. Align the curriculum evidence guard with the Clock-accepting read overload.
+   Browser review exposed the step title "Observe real TTL expiry" even when
+   Java truthfully reported TTL_STILL_ALIVE. Rename it "Check TTL readability",
+   explain both outcomes, and verify both counts, row labels and actual events
+   in dedicated frontend tests. Preserve server-owned readability even with a
+   deliberately different browser clock.
 
 ### 6. Preventative Measures
 Use controlled absolute clocks and interruptible delay seams for deterministic

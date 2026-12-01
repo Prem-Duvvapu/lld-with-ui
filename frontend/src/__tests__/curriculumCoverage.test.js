@@ -31,8 +31,8 @@ describe('Curriculum evidence audit', () => {
     expect(read('backend/src/main/java/com/lld/atm/model/Transaction.java')).not.toMatch(/\bexecute\s*\(/);
     expect(read('backend/src/main/java/com/lld/kvstore/template/KvReadTemplate.java')).toMatch(/public final T read\(/);
     const repository = read('backend/src/main/java/com/lld/kvstore/repository/KvStoreRepository.java');
-    expect(repository).toContain('new GetOperation().read(store, key)');
-    expect(repository).toContain('new PeekOperation().read(store, key)');
+    expect(repository).toContain('new GetOperation().read(store, key, clock)');
+    expect(repository).toContain('new PeekOperation().read(store, key, clock)');
   });
 
   it('does not teach per-key atomic compute as a lock-free progress guarantee', () => {
