@@ -9718,3 +9718,41 @@ validation folder and inspect its screenshots; no application server is started.
 Scope generic control-label rules by their role or override intentional note
 layouts explicitly. Inspect real writing areas, not only overflow and text
 presence; DOM-only form tests do not prove a usable input width.
+
+
+## RCA-146: Shared state-machine legend described only the original reservation
+
+### 1. Overview & Severity
+Moderate teaching-accuracy defect exposed while building the recurring-domain UML
+review. Reusing the viewer for a different lifecycle displayed unrelated policies.
+
+### 2. Symptoms & Error Logs
+LessonStateMachineDiagram hardcoded DRAFT, HELD, inspect, renew and logical-minute
+expiry in its Diagram legend. A request/approve/cancel model would still display
+those names even though its actual nodes and transitions did not contain them.
+The original lesson remained correct; reuse revealed the hidden coupling.
+
+### 3. Root Cause
+The reusable renderer owned both generic notation and the first lesson's authored
+semantics. Model-specific text was not part of the model, so changing the model
+could not replace that legend.
+
+### 4. Diagnostic Commands
+Inspect the renderer's legend and the original state-machine-diagram model.
+Run stateMachineLegend.test.jsx with stateMachineDiagramLesson.test.jsx through
+Vitest. The independent approval renderer fixture has different names and no
+reservation clock, making leaked text observable.
+
+### 5. Step-by-Step Resolution
+1. Move all three original reservation paragraphs unchanged into its model.legend.
+2. Render an authored legend when supplied; otherwise use domain-neutral notation
+   and refer readers to that model's guards, transitions and source definitions.
+3. Validate an optional legend as a nonempty array of nonblank strings.
+4. Verify the original wording, a second domain's neutral fallback, custom-legend
+   replacement on rerender, retained selection geometry and malformed data.
+   All 29 dedicated/existing checks pass. No Java or domain policy changes.
+
+### 6. Preventative Measures
+Keep domain-specific teaching claims with their authored model. Exercise shared
+viewers with at least two materially different domains; correct geometry and a
+single original model do not prove reusable semantic presentation.

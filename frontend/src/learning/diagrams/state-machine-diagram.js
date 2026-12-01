@@ -5,6 +5,11 @@ export default {
   kind: 'state-machine',
   title: 'One reservation: events, guards and termination',
   summary: 'A single sequential reservation starts in DRAFT. HELD can be inspected internally or renewed by an external self-transition. Confirmation or cancellation completes this one-region lifecycle; the Java object retains its outcome and remains readable.',
+  legend: [
+    "Rounded rectangles are states. The solid initial circle points to DRAFT. A bullseye is the final state of this single region; its completion ends this lifecycle, while the Java object remains readable.",
+    "Arrows point source → target. Labels use event [guard] / effect. The renew loop is external: exit, effect, entry. inspect is internal text inside HELD: no exit or entry. HELD’s entry/exit effects are shown separately.",
+    "Initial and completion arrows have no trigger label. Fixed logical minutes are explicit Java inputs; expiry is a command, not a timer. All guard definitions and source paths appear in the text explanation."
+],
   width: 1200,
   height: 1080,
   nodes: [
