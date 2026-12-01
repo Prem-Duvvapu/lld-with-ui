@@ -59,6 +59,25 @@ import mementoLesson from '../learning/lessons/memento';
 import chainOfResponsibilityLesson from '../learning/lessons/chain-of-responsibility';
 import interpreterLesson from '../learning/lessons/interpreter';
 
+import concurrencyLesson0 from '../learning/lessons/introduction-to-concurrency';
+import concurrencyLesson1 from '../learning/lessons/concurrency-vs-parallelism';
+import concurrencyLesson2 from '../learning/lessons/processes-vs-threads';
+import concurrencyLesson3 from '../learning/lessons/thread-lifecycle';
+import concurrencyLesson4 from '../learning/lessons/race-conditions';
+import concurrencyLesson5 from '../learning/lessons/mutex';
+import concurrencyLesson6 from '../learning/lessons/semaphores';
+import concurrencyLesson7 from '../learning/lessons/condition-variables';
+import concurrencyLesson8 from '../learning/lessons/locking-granularity';
+import concurrencyLesson9 from '../learning/lessons/reentrant-locks';
+import concurrencyLesson10 from '../learning/lessons/deadlock';
+import concurrencyLesson11 from '../learning/lessons/livelock';
+import concurrencyLesson12 from '../learning/lessons/timed-locking';
+import concurrencyLesson13 from '../learning/lessons/compare-and-swap';
+import concurrencyLesson14 from '../learning/lessons/signaling';
+import concurrencyLesson15 from '../learning/lessons/producer-consumer';
+import concurrencyLesson16 from '../learning/lessons/thread-pool-pattern';
+import concurrencyLesson17 from '../learning/lessons/reader-writer';
+
 vi.mock('../learning/lessonLoader', () => ({ loadLesson: vi.fn() }));
 
 function renderLearning(path = '/learn') {
@@ -88,13 +107,31 @@ beforeEach(() => {
     adapter: adapterLesson, bridge: bridgeLesson, composite: compositeLesson, decorator: decoratorLesson,
     facade: facadeLesson, flyweight: flyweightLesson, proxy: proxyLesson,
     'iterator': iteratorLesson, 'observer': observerLesson, 'strategy': strategyLesson, 'command': commandLesson, 'state': stateLesson, 'template-method': templateMethodLesson, 'visitor': visitorLesson, 'mediator': mediatorLesson, 'memento': mementoLesson, 'chain-of-responsibility': chainOfResponsibilityLesson, 'interpreter': interpreterLesson,
+    'introduction-to-concurrency': concurrencyLesson0,
+    'concurrency-vs-parallelism': concurrencyLesson1,
+    'processes-vs-threads': concurrencyLesson2,
+    'thread-lifecycle': concurrencyLesson3,
+    'race-conditions': concurrencyLesson4,
+    'mutex': concurrencyLesson5,
+    'semaphores': concurrencyLesson6,
+    'condition-variables': concurrencyLesson7,
+    'locking-granularity': concurrencyLesson8,
+    'reentrant-locks': concurrencyLesson9,
+    'deadlock': concurrencyLesson10,
+    'livelock': concurrencyLesson11,
+    'timed-locking': concurrencyLesson12,
+    'compare-and-swap': concurrencyLesson13,
+    'signaling': concurrencyLesson14,
+    'producer-consumer': concurrencyLesson15,
+    'thread-pool-pattern': concurrencyLesson16,
+    'reader-writer': concurrencyLesson17,
   }[id]));
 });
 
 describe('Published curriculum learning journey', () => {
-  it('distinguishes the available lesson from planned topics and filters search accessibly', () => {
+  it('distinguishes published concurrency lessons from the planned interview and filters accessibly', () => {
     renderLearning();
-    expect(screen.getByRole('button', { name: 'Available lessons (50)' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Available lessons (68)' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('link', { name: 'Classes and Objects', exact: true })).toHaveAttribute('href', '/learn/classes-and-objects');
     expect(screen.getByRole('link', { name: 'Enums', exact: true })).toHaveAttribute('href', '/learn/enums');
     expect(screen.getByRole('link', { name: 'Interfaces', exact: true })).toHaveAttribute('href', '/learn/interfaces');
@@ -109,11 +146,8 @@ describe('Published curriculum learning journey', () => {
     expect(screen.getByRole('link', { name: 'SOLID Principles with Code', exact: true })).toHaveAttribute('href', '/learn/solid-code');
     fireEvent.change(screen.getByRole('combobox', { name: 'Section' }), { target: { value: 'concurrency-basics' } });
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search lessons' }), { target: { value: 'Introduction to Concurrency' } });
-    expect(screen.getByRole('status')).toHaveTextContent('0 available lessons');
-    fireEvent.click(screen.getByRole('button', { name: 'View matching roadmap topics' }));
-    expect(screen.getByText('Introduction to Concurrency', { exact: true })).toBeVisible();
-    expect(screen.queryByRole('link', { name: 'Introduction to Concurrency', exact: true })).not.toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('0 available lessons · 1 planned topics · Concurrency 101');
+    expect(screen.getByRole('status')).toHaveTextContent('1 available lessons');
+    expect(screen.getByRole('link', { name: 'Introduction to Concurrency', exact: true })).toHaveAttribute('href', '/learn/introduction-to-concurrency');
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'no-match' } });
     fireEvent.click(screen.getByRole('button', { name: 'Clear lesson filters' }));
     expect(screen.getByRole('searchbox')).toHaveValue('');
@@ -546,8 +580,7 @@ describe('Published curriculum learning journey', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Mark lesson reviewed' }));
     }
     if (stages.at(-1)[0] === 'interpreter') {
-      expect(screen.getByText('Next planned concept: Introduction to Concurrency. It is not published yet.')).toBeInTheDocument();
-      expect(screen.queryByRole('link', { name: /^Next:/ })).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Next: Introduction to Concurrency →' })).toHaveAttribute('href', '/learn/introduction-to-concurrency');
     }
     for (const [, title] of stages.slice(0, -1).reverse()) {
       fireEvent.click(screen.getByRole('link', { name: `← ${title}` }));
@@ -558,6 +591,34 @@ describe('Published curriculum learning journey', () => {
     for (const [id, title] of stages) expect(saved[id]).toMatchObject({ notes: `${title} independent reasoning`, reviewed: true, bookmarked: true });
   });
 
+  it.each([["interpreter", ["introduction-to-concurrency", "concurrency-vs-parallelism", "processes-vs-threads", "thread-lifecycle", "race-conditions"]], ["race-conditions", ["mutex", "semaphores", "condition-variables", "locking-granularity", "reentrant-locks"]], ["reentrant-locks", ["deadlock", "livelock", "timed-locking", "compare-and-swap"]], ["compare-and-swap", ["signaling", "producer-consumer", "thread-pool-pattern", "reader-writer"]]])('continues the integrated concurrency journey from %s with separate progress', async (start, stages) => {
+    renderLearning('/learn/' + start);
+    await screen.findByRole('heading', { name: LESSONS.find(entry => entry.id === start).title, level: 1 });
+    for (const id of stages) {
+      const metadata = LESSONS.find(entry => entry.id === id);
+      fireEvent.click(screen.getByRole('link', { name: 'Next: ' + metadata.title + ' →' }));
+      await waitFor(() => expect(screen.getByRole('heading', { name: metadata.title, level: 1 })).toHaveFocus());
+      expect(screen.getByRole('textbox', { name: 'Your explanation' })).toHaveValue('');
+      const prerequisites = within(screen.getByRole('navigation', { name: 'Prerequisite lessons' }));
+      expect(prerequisites.getAllByRole('link').map(link => link.getAttribute('href'))).toEqual(metadata.prerequisites.map(prerequisite => '/learn/' + prerequisite));
+      fireEvent.change(screen.getByRole('textbox', { name: 'Your explanation' }), { target: { value: id + ' reasoning' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Mark lesson reviewed' }));
+    }
+    if (stages.at(-1) === 'reader-writer') {
+      expect(screen.queryByRole('link', { name: /^Next:/ })).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Back to lessons and roadmap →' })).toHaveAttribute('href', '/learn');
+      expect(screen.getByText('Next planned concept: How to Answer a LLD Interview Problem. It is not published yet.')).toBeInTheDocument();
+    }
+    for (const id of stages.slice(0, -1).reverse()) {
+      const title = LESSONS.find(entry => entry.id === id).title;
+      fireEvent.click(screen.getByRole('link', { name: '← ' + title }));
+      await screen.findByRole('heading', { name: title, level: 1 });
+      expect(screen.getByRole('textbox', { name: 'Your explanation' })).toHaveValue(id + ' reasoning');
+    }
+    const saved = JSON.parse(localStorage.getItem(LESSON_STORAGE_KEY)).lessons;
+    for (const id of stages) expect(saved[id]).toMatchObject({ notes: id + ' reasoning', reviewed: true });
+  });
+
   it('persists notes, bookmark, resume and review independently from module progress', async () => {
     localStorage.setItem('lld-progress-v1', JSON.stringify({ parking: 123 }));
     await openLesson();
@@ -565,7 +626,7 @@ describe('Published curriculum learning journey', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Bookmark lesson' }));
     fireEvent.click(screen.getByRole('button', { name: 'Mark lesson reviewed' }));
     fireEvent.click(screen.getByRole('link', { name: '← All lessons' }));
-    expect(screen.getByText(/1 of 50 available lessons marked reviewed/)).toBeInTheDocument();
+    expect(screen.getByText(/1 of 68 available lessons marked reviewed/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Bookmarked only' }));
     expect(screen.getByRole('status')).toHaveTextContent('1 available lessons');
     fireEvent.click(screen.getByRole('link', { name: 'Continue learning →' }));
@@ -576,13 +637,13 @@ describe('Published curriculum learning journey', () => {
     expect(JSON.parse(localStorage.getItem(LESSON_STORAGE_KEY)).lastLessonId).toBe('classes-and-objects');
   });
 
-  it.each(['/learn/introduction-to-concurrency', '/learn/not-a-lesson'])('renders an honest recovery page for %s without loading content', path => {
+  it.each(['/learn/answering-lld-interviews', '/learn/not-a-lesson'])('renders an honest recovery page for %s without loading content', path => {
     renderLearning(path);
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Mark lesson/ })).not.toBeInTheDocument();
     expect(loadLesson).not.toHaveBeenCalled();
-    if (path === '/learn/introduction-to-concurrency') {
-      expect(screen.getByRole('heading', { name: 'Introduction to Concurrency', level: 1 })).toBeInTheDocument();
+    if (path === '/learn/answering-lld-interviews') {
+      expect(screen.getByRole('heading', { name: 'How to Answer a LLD Interview Problem', level: 1 })).toBeInTheDocument();
       expect(screen.getByText(/This topic is planned, not published/)).toBeInTheDocument();
       expect(screen.getByRole('link', { name: 'Start with How to Learn LLD →' })).toHaveAttribute('href', '/learn/how-to-learn-lld');
     }
@@ -616,11 +677,12 @@ describe('Published curriculum learning journey', () => {
   });
 
   it('bounds and validates stored lesson data and ignores unpublished completion marks', async () => {
-    localStorage.setItem(LESSON_STORAGE_KEY, JSON.stringify({ lastLessonId: 'introduction-to-concurrency', lessons: { 'introduction-to-concurrency': { reviewed: true }, iterator: { reviewed: true, notes: 'Valid published Iterator notes' }, adapter: { reviewed: true, notes: 'Valid published Adapter notes' }, 'solid-pictures': { reviewed: true, notes: 'Valid published SOLID Pictures notes' }, 'solid-code': { bookmarked: true, notes: 'Valid published SOLID Code notes' }, yagni: { reviewed: true, notes: 'Valid published YAGNI notes' }, kiss: { bookmarked: true, notes: 'Valid published KISS notes' }, dry: { reviewed: true, notes: 'Valid published DRY notes' }, 'classes-and-objects': { notes: 'x'.repeat(3000), reviewed: 'true', bookmarked: true } } }));
+    localStorage.setItem(LESSON_STORAGE_KEY, JSON.stringify({ lastLessonId: 'answering-lld-interviews', lessons: { 'answering-lld-interviews': { reviewed: true }, 'introduction-to-concurrency': { reviewed: true, notes: 'Retain concurrency notes' }, iterator: { reviewed: true, notes: 'Valid published Iterator notes' }, adapter: { reviewed: true, notes: 'Valid published Adapter notes' }, 'solid-pictures': { reviewed: true, notes: 'Valid published SOLID Pictures notes' }, 'solid-code': { bookmarked: true, notes: 'Valid published SOLID Code notes' }, yagni: { reviewed: true, notes: 'Valid published YAGNI notes' }, kiss: { bookmarked: true, notes: 'Valid published KISS notes' }, dry: { reviewed: true, notes: 'Valid published DRY notes' }, 'classes-and-objects': { notes: 'x'.repeat(3000), reviewed: 'true', bookmarked: true } } }));
     await openLesson();
     expect(screen.getByRole('textbox', { name: 'Your explanation' }).value).toHaveLength(2000);
     expect(screen.getByRole('button', { name: 'Mark lesson reviewed' })).toHaveAttribute('aria-pressed', 'false');
-    await waitFor(() => expect(JSON.parse(localStorage.getItem(LESSON_STORAGE_KEY)).lessons['introduction-to-concurrency']).toBeUndefined());
+    await waitFor(() => expect(JSON.parse(localStorage.getItem(LESSON_STORAGE_KEY)).lessons['answering-lld-interviews']).toBeUndefined());
+    expect(JSON.parse(localStorage.getItem(LESSON_STORAGE_KEY)).lessons['introduction-to-concurrency']).toMatchObject({ reviewed: true, notes: 'Retain concurrency notes' });
     expect(JSON.parse(localStorage.getItem(LESSON_STORAGE_KEY)).lessons.iterator).toMatchObject({ reviewed: true, notes: 'Valid published Iterator notes' });
     expect(JSON.parse(localStorage.getItem(LESSON_STORAGE_KEY)).lessons.adapter).toMatchObject({ reviewed: true, notes: 'Valid published Adapter notes' });
     expect(JSON.parse(localStorage.getItem(LESSON_STORAGE_KEY)).lessons['solid-pictures']).toMatchObject({ reviewed: true, notes: 'Valid published SOLID Pictures notes' });
