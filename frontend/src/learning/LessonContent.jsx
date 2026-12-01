@@ -8,6 +8,7 @@ import { lessonDiagramLabel } from './lessonDiagramKinds';
 
 const LessonDiagram = lazy(() => import('./LessonDiagram'));
 const LessonClassModel = lazy(() => import('./LessonClassModel'));
+const InterviewPractice = lazy(() => import('./InterviewPractice'));
 
 function CodeBlock({ title, children }) {
   return (
@@ -144,6 +145,9 @@ export default function LessonContent({ lesson, metadata }) {
         <p className="learn-muted" id="lesson-notes-help">{(saved.notes || '').length} / 2000 characters. Saved in this browser only. Do not enter personal or sensitive information. Notes are not graded or sent to a Java runner.</p>
         <details className="learn-disclosure"><summary>Self-check rubric</summary><ul>{lesson.rubric.map(point => <li key={point}>{point}</li>)}</ul></details>
       </section>
+      {lesson.interviewPractice && <Suspense fallback={<p role="status">Loading interview practice…</p>}>
+        <InterviewPractice key={lesson.id} model={lesson.interviewPractice} />
+      </Suspense>}
       <section aria-labelledby="pitfalls-title">
         <h2 id="pitfalls-title">Mistakes and limits</h2>
         <ul>{lesson.pitfalls.map(point => <li key={point}>{point}</li>)}</ul>

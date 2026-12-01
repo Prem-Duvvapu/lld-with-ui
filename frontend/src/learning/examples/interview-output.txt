@@ -1,0 +1,5 @@
+plain entry then exit: available=1, fee=25
+entry: id=1, active=1, available=0
+full rejected=true, preview fee=25, active=1
+exit: closed=true, available=1, completed=1
+duplicate rejected=true, next id=2, active=1
