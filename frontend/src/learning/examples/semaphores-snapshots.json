@@ -1,0 +1,122 @@
+[
+  {
+    "title": "Sequential baseline",
+    "explanation": "Two operations run sequentially; no admission primitive is needed for this baseline.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Permit observation",
+        "fields": [
+          {
+            "name": "plainCompleted",
+            "value": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Hold both permits",
+    "explanation": "Two real workers have acquired admission and wait on the departure latch. Neither has completed.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Permit observation",
+        "fields": [
+          {
+            "name": "admitted",
+            "value": 2
+          },
+          {
+            "name": "available",
+            "value": 0
+          },
+          {
+            "name": "completed",
+            "value": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Reject an interrupted acquisition",
+    "explanation": "A pre-interrupted third worker never enters its task and owes no release. Both admitted tasks remain held.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Permit observation",
+        "fields": [
+          {
+            "name": "interrupted",
+            "value": true
+          },
+          {
+            "name": "taskCalls",
+            "value": 0
+          },
+          {
+            "name": "available",
+            "value": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Release admitted work",
+    "explanation": "The controller opens the latch, joins all workers and reads the restored permit count.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Permit observation",
+        "fields": [
+          {
+            "name": "completed",
+            "value": 2
+          },
+          {
+            "name": "available",
+            "value": 2
+          },
+          {
+            "name": "allStopped",
+            "value": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Separate permits from ownership",
+    "explanation": "Task failure still restores admission. Raw Semaphore permits have no recursive owner; another thread can release, and unbalanced release can exceed the initial supply.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Permit observation",
+        "fields": [
+          {
+            "name": "taskFailed",
+            "value": true
+          },
+          {
+            "name": "available",
+            "value": 2
+          },
+          {
+            "name": "sameThreadReacquired",
+            "value": false
+          },
+          {
+            "name": "acquiredAfterOtherRelease",
+            "value": true
+          },
+          {
+            "name": "rawOverReleased",
+            "value": 2
+          }
+        ]
+      }
+    ]
+  }
+]
