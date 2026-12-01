@@ -1,11 +1,13 @@
 # LLD Learning Curriculum Plan
 
-Saved: 2026-10-17. Updated: 2026-11-30. Status: 32 lessons implemented in the
+Saved: 2026-10-17. Updated: 2026-12-01. Status: 39 lessons implemented in the
 current integration: How to Learn LLD, all fifteen OOP/relationship concepts,
 the connected capstone, all five dedicated UML lessons, all five principles
-lessons and all five creational patterns. Each has a source-curated class model.
-Phases 2/3 content and local review are complete. Phase 4 has five of 23 patterns;
-18 patterns, 18 concurrency topics and the interview lesson remain (37 topics).
+lessons, all five creational patterns and all seven structural patterns. Each has
+a source-curated class model. Phases 2/3 content and local review are complete.
+Phase 4 has twelve of 23 patterns; all 11 behavioral patterns and cross-pattern
+comparison/application work remain open. The 11 behavioral patterns, 18 concurrency
+topics and interview lesson account for 30 planned topics.
 Whole-curriculum integration/release and the independent 60-module UX audit remain
 open. Application source status, combined validation and production release are
 distinct gates; see the current release evidence below and in the release PR.
@@ -199,10 +201,12 @@ for the remaining topics is still open; an audited gap is not a published lesson
   content phases and the separate module UX audit remain open. This checkbox
   covers the individual lessons; the recurring-domain UML exercise is still an
   explicit Phase 7 integration requirement.
-- [ ] **Phase 4 — Patterns:** the five creational patterns are implemented;
-  18 structural/behavioral patterns remain. Continue small reviewed batches with
-  comparisons, tradeoffs, verified code and independent exercises. Creational
-  combined validation/browser/release evidence is recorded separately.
+- [ ] **Phase 4 — Patterns:** the five creational and seven structural patterns
+  are implemented; all 11 behavioral patterns remain. Continue small reviewed
+  batches with comparisons, tradeoffs, verified code and independent exercises.
+  Cross-pattern comparison/application assessment remains open. Structural combined
+  regression, browser and release gates are still parent-owned; creational release
+  evidence does not validate the structural batch.
 - [ ] **Phase 5 — Concurrency:** deliver foundations, primitives, challenges,
   and patterns, with accurately labeled illustrations and safe Java experiments.
 - [ ] **Phase 6 — Interview preparation:** deliver the framework, worked example,
@@ -753,3 +757,42 @@ inspected; RCA-141 records the card-width layout correction. The earlier 872-che
 run is pre-fix evidence and is not used as proof of the corrected layout. Local
 interception is distinct from deployed resource/MIME verification. Production
 and normal CI evidence belong to the release PR; the project is not complete.
+
+
+## Structural batch publication — 2026-12-01
+
+The canonical manifest publishes seven structural lessons, bringing the inventory
+to **39 published / 30 planned topics**, with all 69 stable IDs and five
+proposed-addition labels retained. The guided tail continues Prototype → Adapter
+→ Bridge → Composite → Decorator → Facade → Flyweight → Proxy. Iterator is the
+next ready planned topic, with an honest planned page rather than an empty lesson.
+Catalog grouping and canonical prerequisites remain unchanged.
+
+Each new lesson has canonical Java, exact output and named-scalar fixtures,
+a source-curated typed class model with complete text alternatives, prediction
+feedback and an independent exercise/rubric. The manifest owns reading/practice
+estimates: Adapter, Bridge, Decorator and Proxy 35–45 minutes; Composite 40–50;
+Facade and Flyweight 30–40. These are guidance, not measured completion times.
+
+Coverage entries E50–E56 record actual contracts and limits. Adapter translates an
+incompatible pager API; Bridge exercises two dimensions and bounded extensions;
+Composite states occurrence counting, shared edits and cycle/overflow behavior;
+Decorator makes wrapper order and cent arithmetic explicit. Facade retains
+subsystem-owned invariants rather than promising a transaction. Flyweight bounds
+identity to a strongly retaining local pool, and Proxy separates refusal,
+acquisition failure, explicit retry and delegate-read failure. Positive module
+claims are bounded to actual Feature Flag, Coffee and Parking behavior; Adapter,
+Bridge, Flyweight and Proxy retain the no-positive-production-mapping limit.
+
+This publication change updates manifest, catalog/journey and coverage guards.
+Focused global validation is recorded with its commit handoff. Author checks and
+peer source/compiler review are separate from combined parent regression, frozen
+browser/accessibility review, production resource verification and release. None
+of those later gates is claimed complete by the publication metadata.
+
+Phase 4 remains open for all **11 behavioral patterns** and cross-pattern
+comparison/application assessment. The **18 concurrency topics** and **interview
+lesson** account for the other 19 planned deliveries. Recurring-domain comparison
+across all five UML views, later integration/release gates and the independent
+60-module UX audit remain open. The earlier dated checkpoints above retain their
+historical counts and release evidence; they do not close these current gaps.

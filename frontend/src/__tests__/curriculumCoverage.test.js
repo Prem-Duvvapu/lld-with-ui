@@ -100,6 +100,28 @@ describe('Curriculum evidence audit', () => {
     }
   });
 
+  it('records all seven structural deliveries while keeping Phase 4 and release gates open', () => {
+    const structural = ['adapter', 'bridge', 'composite', 'decorator', 'facade', 'flyweight', 'proxy'];
+    const coverage = rows();
+    for (const id of structural) {
+      const row = coverage.find(entry => entry[0].startsWith(`\`${id}\``));
+      expect(row[5]).toContain(`Delivered: \`/learn/${id}\``);
+      expect(row[5]).toContain('combined browser/release gates remain open');
+    }
+    expect(coverage.filter(row => row[5].startsWith('Delivered'))).toHaveLength(39);
+    expect(coverage.filter(row => row[5].startsWith('G:'))).toHaveLength(30);
+    const audit = read('LLD_CURRICULUM_COVERAGE.md');
+    for (const evidence of ['e50', 'e51', 'e52', 'e53', 'e54', 'e55', 'e56'])
+      expect(audit).toContain(`<a id="${evidence}"></a>`);
+    const plan = read('LLD_LEARNING_CURRICULUM_PLAN.md').replace(/\s+/g, ' ');
+    expect(plan).toContain('39 published / 30 planned topics');
+    expect(plan).toContain('- [ ] **Phase 4 — Patterns:**');
+    expect(plan).toContain('all **11 behavioral patterns**');
+    expect(plan).toContain('cross-pattern comparison/application assessment');
+    expect(plan).toContain('**18 concurrency topics**');
+    expect(plan).toContain('**interview lesson**');
+  });
+
   it('distinguishes real singleton state instances and rule interpretation from labels alone', () => {
     const singleton = read('backend/src/main/java/com/lld/atm/state/IdleSessionState.java');
     expect(singleton).toContain('public static final IdleSessionState INSTANCE = new IdleSessionState()');
@@ -112,7 +134,7 @@ describe('Curriculum evidence audit', () => {
 
   it('does not confuse unknown teaching coverage with completed topics or different concurrency contracts', () => {
     const audit = read('LLD_CURRICULUM_COVERAGE.md').replace(/\s+/g, ' ');
-    expect(audit).toContain('thirty-two published lessons and 37 undelivered topics');
+    expect(audit).toContain('thirty-nine published lessons and 30 undelivered topics');
     expect(audit).toContain('not a claim of repository-wide absence');
     expect(audit).toContain('not a timed lock acquisition');
     expect(audit).toContain('not JVM thread states');

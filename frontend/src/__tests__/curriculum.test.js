@@ -30,16 +30,30 @@ describe('Curriculum inventory and publication contract', () => {
   it('publishes content only when a matching lazy-loaded file exists', async () => {
     const files = Object.keys(import.meta.glob('../learning/lessons/*.js'));
     expect(files.sort()).toEqual(PUBLISHED_LESSONS.map(entry => `../learning/lessons/${entry.id}.js`).sort());
-    expect(PUBLISHED_LESSONS).toHaveLength(32);
-    expect(LESSONS.filter(entry => entry.status === 'planned')).toHaveLength(37);
-    expect(PUBLISHED_LESSONS.map(entry => entry.id)).toEqual(['how-to-learn-lld', 'classes-and-objects', 'constructors', 'access-modifiers', 'enums', 'interfaces', 'encapsulation', 'abstraction', 'inheritance', 'polymorphism', 'overloading-and-overriding', 'static-and-instance', 'association', 'aggregation', 'composition', 'dependency', 'oop-overview', 'class-diagram', 'use-case-diagram', 'dry', 'yagni', 'kiss', 'solid-pictures', 'solid-code', 'sequence-diagram', 'activity-diagram', 'state-machine-diagram', 'singleton', 'factory-method', 'abstract-factory', 'builder', 'prototype']);
+    expect(PUBLISHED_LESSONS).toHaveLength(39);
+    expect(LESSONS.filter(entry => entry.status === 'planned')).toHaveLength(30);
+    expect(PUBLISHED_LESSONS.map(entry => entry.id)).toEqual(['how-to-learn-lld', 'classes-and-objects', 'constructors', 'access-modifiers', 'enums', 'interfaces', 'encapsulation', 'abstraction', 'inheritance', 'polymorphism', 'overloading-and-overriding', 'static-and-instance', 'association', 'aggregation', 'composition', 'dependency', 'oop-overview', 'class-diagram', 'use-case-diagram', 'dry', 'yagni', 'kiss', 'solid-pictures', 'solid-code', 'sequence-diagram', 'activity-diagram', 'state-machine-diagram', 'singleton', 'factory-method', 'abstract-factory', 'builder', 'prototype', 'adapter', 'bridge', 'composite', 'decorator', 'facade', 'flyweight', 'proxy']);
     expect((await loadLesson(PUBLISHED_LESSONS[0].id)).id).toBe('how-to-learn-lld');
     expect(lesson.quiz.options.filter(option => option.correct)).toHaveLength(1);
     expect((await loadLesson('classes-and-objects')).id).toBe('classes-and-objects');
     expect((await loadLesson('enums')).id).toBe('enums');
     expect((await loadLesson('interfaces')).id).toBe('interfaces');
-    for (const id of ['abstraction', 'inheritance', 'polymorphism', 'association', 'aggregation', 'composition', 'dependency', 'overloading-and-overriding', 'static-and-instance', 'dry', 'yagni', 'kiss', 'solid-pictures', 'solid-code', 'sequence-diagram', 'activity-diagram', 'state-machine-diagram', 'singleton', 'factory-method', 'abstract-factory', 'builder', 'prototype']) expect((await loadLesson(id)).id).toBe(id);
-    await expect(loadLesson('adapter')).rejects.toThrow('no published content');
+    for (const id of ['abstraction', 'inheritance', 'polymorphism', 'association', 'aggregation', 'composition', 'dependency', 'overloading-and-overriding', 'static-and-instance', 'dry', 'yagni', 'kiss', 'solid-pictures', 'solid-code', 'sequence-diagram', 'activity-diagram', 'state-machine-diagram', 'singleton', 'factory-method', 'abstract-factory', 'builder', 'prototype', 'adapter', 'bridge', 'composite', 'decorator', 'facade', 'flyweight', 'proxy']) expect((await loadLesson(id)).id).toBe(id);
+    await expect(loadLesson('iterator')).rejects.toThrow('no published content');
+  });
+
+  it('publishes the structural tail with reading estimates and leaves Iterator on the roadmap', () => {
+    const structural = ['adapter', 'bridge', 'composite', 'decorator', 'facade', 'flyweight', 'proxy'];
+    expect(PUBLISHED_LESSONS.slice(-8).map(entry => entry.id)).toEqual(['prototype', ...structural]);
+    expect(LESSONS.filter(entry => entry.group === 'structural').map(entry => entry.id)).toEqual(structural);
+    expect(structural.map(id => findLesson(id).duration)).toEqual([
+      '35–45 minutes', '35–45 minutes', '40–50 minutes', '35–45 minutes',
+      '30–40 minutes', '30–40 minutes', '35–45 minutes',
+    ]);
+    expect(LESSONS.find(entry => entry.status === 'planned'
+      && entry.prerequisites.every(id => findLesson(id).status === 'published')).id).toBe('iterator');
+    expect(findLesson('iterator')).toMatchObject({ status: 'planned', duration: undefined });
+    expect(LESSONS.filter(entry => entry.group === 'behavioral').every(entry => entry.status === 'planned')).toBe(true);
   });
 
   it('uses the actual Java files and pins output and visual data to the Java contract tests', () => {
