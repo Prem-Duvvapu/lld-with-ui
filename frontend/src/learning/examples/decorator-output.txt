@@ -1,0 +1,6 @@
+plain: base = 1000 cents
+fee then off: base -> fee(200) -> off(20%) = 960 cents
+off then fee: base -> off(20%) -> fee(200) = 1000 cents
+two fees: base -> fee(200) -> fee(200) = 1400 cents
+rejected: percent must be 0..100
+base retained: base = 1000 cents
