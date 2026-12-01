@@ -18,6 +18,10 @@ import org.springframework.http.converter.json.MappingJackson2HttpMessageConvert
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -33,7 +37,7 @@ class KvStoreRequestValidationTest {
 
     @BeforeEach
     void setUp() {
-        repository = new KvStoreRepository();
+        repository = new KvStoreRepository(Clock.fixed(Instant.ofEpochMilli(1_700_000_000_000L), ZoneOffset.UTC));
         service = new KvStoreService(repository);
         service.set("key", "seed", null);
         service.simSet("key", "sandbox seed", null);
@@ -127,12 +131,11 @@ class KvStoreRequestValidationTest {
 
     @Test
     void positiveTtlUsesSecondsAndCasRetainsTheRecordedExpiry() throws Exception {
-        long earliest = System.currentTimeMillis() + 60_000;
         String body = http.perform(put("/api/kvstore/timed").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"value\":\"timed\",\"ttlSeconds\":60}"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         long expiry = json.readTree(body).get("expiresAtEpoch").asLong();
-        assertTrue(expiry >= earliest && expiry <= System.currentTimeMillis() + 60_000);
+        assertEquals(1_700_000_060_000L, expiry);
         http.perform(post("/api/kvstore/timed/cas").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"expectedVersion\":1,\"newValue\":\"changed\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.expiresAtEpoch").value(expiry));

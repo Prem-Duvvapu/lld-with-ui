@@ -11,6 +11,7 @@ import com.lld.kvstore.template.GetOperation;
 import com.lld.kvstore.template.PeekOperation;
 import org.springframework.stereotype.Repository;
 
+import java.time.Clock;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.List;
@@ -28,9 +29,15 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
 @Repository
 public class KvStoreRepository {
 
+    private final Clock clock;
     private final ConcurrentHashMap<String, KvEntry> store = new ConcurrentHashMap<>();
     private final WriteAheadLog wal = new WriteAheadLog();
     private final ReentrantReadWriteLock lifecycle = new ReentrantReadWriteLock(true);
+
+    public KvStoreRepository() { this(Clock.systemUTC()); }
+
+    /** Absolute wall-clock expiry; an injected clock does not change the expiry policy. */
+    public KvStoreRepository(Clock clock) { this.clock = java.util.Objects.requireNonNull(clock); }
 
     public KvEntry set(String key, String value, Long ttlMillis) {
         lifecycle.readLock().lock();
@@ -50,7 +57,7 @@ public class KvStoreRepository {
     public KvEntry get(String key) {
         lifecycle.readLock().lock();
         try {
-            return copy(new GetOperation().read(store, key));
+            return copy(new GetOperation().read(store, key, clock));
         } finally {
             lifecycle.readLock().unlock();
         }
@@ -59,7 +66,7 @@ public class KvStoreRepository {
     public Optional<KvEntry> peek(String key) {
         lifecycle.readLock().lock();
         try {
-            return new PeekOperation().read(store, key).map(KvStoreRepository::copy);
+            return new PeekOperation().read(store, key, clock).map(KvStoreRepository::copy);
         } finally {
             lifecycle.readLock().unlock();
         }
@@ -160,14 +167,14 @@ public class KvStoreRepository {
     }
 
     private boolean isExpired(KvEntry entry) {
-        return entry.getExpiresAtEpoch() != null && System.currentTimeMillis() >= entry.getExpiresAtEpoch();
+        return entry.getExpiresAtEpoch() != null && clock.millis() >= entry.getExpiresAtEpoch();
     }
 
-    private static Long expiryFromNow(Long ttlMillis) {
+    private Long expiryFromNow(Long ttlMillis) {
         if (ttlMillis == null) return null;
         if (ttlMillis < 1) throw new InvalidKvRequestException("TTL must be positive milliseconds, or null for no expiry");
         try {
-            return Math.addExact(System.currentTimeMillis(), ttlMillis);
+            return Math.addExact(clock.millis(), ttlMillis);
         } catch (ArithmeticException overflow) {
             throw new InvalidKvRequestException("TTL is too large to represent an expiry timestamp");
         }

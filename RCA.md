@@ -9502,6 +9502,97 @@ Validate the size of nested content, not only the viewport. Pair scalar fidelity
 checks with screenshots and text-geometry checks. A page that does not overflow
 can still have unreadable labels; retain complete normal-size text alternatives.
 
+## RCA-142: KV TTL tests assumed elapsed delay guaranteed wall-clock expiry
+
+### 1. Overview & Severity
+Moderate test-reliability defect in the KV store's TTL checks. Tests depended on
+host time advancing past an absolute expiry after a delay. Production already
+reported either `TTL_EXPIRED` or `TTL_STILL_ALIVE` from the actual Java read;
+that honest behavior and the real production delay are preserved.
+
+### 2. Symptoms & Error Logs
+An unchanged full backend run failed
+`KvStoreSimulationLifecycleTest.ttlReadabilityIsReportedByJavaSeparatelyFromRetainedMappings:200`
+with `expected: <0> but was: <1>` for readable entries. Surefire reported 0.013s
+for that case despite the compiled experiment containing `Thread.sleep(1100)`.
+A separate unchanged run passed. Prior diagnostics are retained at
+`/home/prem/validation/lld-merge-sort-worker-proof/kv-ttl-diagnostics.log` and
+include WSL journal messages `Time jumped backwards, rotating.` Neither the
+reported duration nor those journal messages prove the clock behavior during
+the specific failed experiment. This change does not claim that exact incident
+has been causally reproduced or diagnosed as a WSL/JVM defect.
+
+### 3. Root Cause
+The verified defect is the test assumption: sleeping for 1100ms does not imply
+that absolute wall-clock time is at or beyond a timestamp recorded 1000ms after
+SET. A stalled/backward-adjusted wall clock can truthfully leave the key readable.
+The repository, read template and simulation previously read host time directly,
+so tests could not independently control expiry observations and waiting.
+A 10ms sleep for a 1ms repository TTL and a bounding assertion around HTTP TTL
+creation also depended on host-clock behavior. No Thread/System static mocks
+were found in the prior diagnostics. The exact cause of the original run's
+clock observations remains unproven.
+
+### 4. Diagnostic Commands
+Read `KvStoreRepository`, `KvReadTemplate`, `KvStoreSimulation`, `KvStoreService`
+and the KV tests; inspect the existing diagnostics above without repeating the
+WSL investigation. From the native WSL worktree's `backend` directory run:
+
+```bash
+mvn -q '-Dtest=KvStore*Test,CommandTest,KvReadTemplateTest' test
+mvn -q -Dtest=KvReadTemplateTest test
+```
+
+The KV run passes 149 tests; the final template-only check passes eight after
+adding a regression for expiry reached during lookup. Latest reports total 150
+tests across 11 KV suites with no failures, errors or skips. Output is retained
+in `/home/prem/validation/kv-ttl-focused.log`, `kv-ttl-template.log` and the
+worktree's `backend/target/surefire-reports/`. Parent integration subsequently passes all 3098 backend tests across 326 suites
+and Maven package. Browser evidence uses actual controlled-Java MockMvc
+responses, with no application server started; production deployment is a
+separate release gate.
+
+### 5. Step-by-Step Resolution
+1. Give the repository an injectable Java `Clock`; its public no-argument
+   constructor still uses the system wall clock. GET/PEEK share the read
+   template's overload accepting a clock; CAS checks that same clock
+   inside its existing atomic compute. Checked expiry arithmetic is unchanged.
+2. Give the package-private simulation a clock and interruptible delay seam.
+   Its default constructor still uses the system clock/local zone and
+   `Thread::sleep`, requesting the original real 1100ms experiment delay.
+   Snapshots and event timestamps use the same simulation clock. The Spring
+   service constructor still creates its own isolated default sandbox.
+3. Replace the two unconditional expiry-demo assertions with controlled-clock
+   cases for forward, stalled and backward observations, including exactly one
+   millisecond before expiry, equality and after expiry. Replace the repository
+   TTL sleep and HTTP time-window assertion with exact controlled timestamps.
+4. Prove retained/readable counts, expired-key classification, GET/PEEK/CAS
+   agreement, no mutation/WAL append on expired CAS rejection, preserved expiry
+   on CAS/replay, and readability after a backward adjustment. Check the exact
+   maximum representable expiry and unchanged state on overflow/nonpositive TTL.
+5. Interrupt a latch-controlled delay to prove retained seed/WAL, interruption
+   reporting, absence of false expiry/success, operation-gate release and usable
+   reset. Prove live operations proceed while the sandbox experiment is held,
+   and that sandbox time, replay and reset cannot mutate live mappings/WAL.
+6. Run all focused KV tests, including the existing lock/concurrency, real HTTP
+   validation and replay suites. Verify default Spring construction without
+   Clock/Delay beans in a plain application context; no server is started.
+7. Align the curriculum evidence guard with the Clock-accepting read overload.
+   Browser review exposed the step title "Observe real TTL expiry" even when
+   Java truthfully reported TTL_STILL_ALIVE. Rename it "Check TTL readability",
+   explain both outcomes, and verify both counts, row labels and actual events
+   in dedicated frontend tests. Preserve server-owned readability even with a
+   deliberately different browser clock.
+
+### 6. Preventative Measures
+Use controlled absolute clocks and interruptible delay seams for deterministic
+TTL assertions. Keep production TTL based on its recorded wall-clock expiry;
+never substitute monotonic time or force expiration to make tests pass. A delay
+is an experiment, not a guarantee that wall time advanced. Preserve both runtime
+outcomes and distinguish a past read's event from a later snapshot if host time
+changes between observations. Existing concurrency timeout bounds coordinate
+threads; they are not TTL expiry waits. No frontend scheduling, HTTP testing
+parameters, persistence changes or unrelated module clocks are introduced.
 
 ## RCA-143: Feature Flag context contradicted actual AND short-circuit behavior
 

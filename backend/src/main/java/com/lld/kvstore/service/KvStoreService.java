@@ -4,6 +4,7 @@ import com.lld.kvstore.exception.InvalidKvRequestException;
 import com.lld.kvstore.model.KvEntry;
 import com.lld.kvstore.model.SimEvent;
 import com.lld.kvstore.repository.KvStoreRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -14,10 +15,16 @@ import java.util.Map;
 public class KvStoreService {
     public static final int MAX_RACE_WORKERS = 32;
     private final KvStoreRepository repository;
-    private final KvStoreSimulation simulation = new KvStoreSimulation();
+    private final KvStoreSimulation simulation;
 
+    @Autowired
     public KvStoreService(KvStoreRepository repository) {
+        this(repository, new KvStoreSimulation());
+    }
+
+    KvStoreService(KvStoreRepository repository, KvStoreSimulation simulation) {
         this.repository = repository;
+        this.simulation = simulation;
         initSimState();
     }
 
