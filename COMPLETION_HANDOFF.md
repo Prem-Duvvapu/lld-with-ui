@@ -6,6 +6,30 @@ module-construction plan; its zero remaining modules does not mean the UI work i
 
 ## Verified progress
 
+- KV controlled-clock integration (2026-12-01): GET/PEEK observe the repository
+  clock after lookup; CAS checks that clock under its existing atomic operation.
+  Package-private simulation clock/delay seams keep system time and the real
+  1100ms wait as production defaults. Exact-boundary, forward/stalled/backward,
+  replay/CAS, overflow, interruption, isolation and default Spring checks pass.
+  The walkthrough now says **Check TTL readability**, preserving both actual
+  Java outcomes. The curriculum evidence guard follows the Clock overload.
+  Full Maven package passes **3098 tests /326 suites**; the final full frontend
+  run passes **1154 tests /81 files** with one worker and a 30s CLI allowance.
+  An earlier unchanged Singleton async-heading check exceeded its default
+  readiness wait under host load (1151 passed, one failed); the complete final
+  run passes without changing that test or repository/CI defaults. Interrupted
+  runs and original failures remain preserved; they are not counted as passes.
+  Lint has zero errors /14 existing warnings. Build budgets pass at 313838-byte
+  entry /44703-byte largest non-entry. Final browser review passes **96 checks
+  /16 contexts** (light/dark ×320/390/768/1280 ×expired/still-alive), using actual
+  controlled-Java MockMvc responses, a frozen production build and a deliberately
+  different browser clock. Screenshots were inspected. This is intercepted
+  real-service evidence, not live HTTP E2E. No application servers were started.
+  RCA-142 records the verified test/UI assumption defect; the historical WSL
+  incident's exact cause remains unproven. PR/CI/deployment are separate gates.
+  Evidence: `/home/prem/validation/kv-ttl-*` and
+  `/home/prem/validation/lld-kv-clock-browser/`.
+
 - Merge-sort worker proof integration (2026-11-30): the concurrency check now
   coordinates actual root/right-task recorder callbacks outside the trace monitor.
   It requires distinct real workers in one pool, a complete right-half merge,
@@ -21,7 +45,10 @@ module-construction plan; its zero remaining modules does not mean the UI work i
   unchanged full rerun and this integrated suite passed. The failed report and
   clock diagnostics are preserved. Backward WSL clock steps are verified, but
   correlation to that failure is unproven; the separate controlled-clock/delay
-  follow-up remains open. CI/merge evidence belongs to the maintenance PR.
+  follow-up is implemented above. [PR #196](https://github.com/Prem-Duvvapu/lld-with-ui/pull/196)
+  merged as `4d07c44` after all seven checks passed; normal CI passes 3081 Java
+  and 1152 frontend tests. Vercel deployment 8186678689 and backend deployment
+  8186675246 report success. The release tree equals the verified feature tree.
 
 - Released creational lessons (2026-11-30): publication is **32 lessons /37
   planned** after all five creational patterns. Singleton, Builder and
