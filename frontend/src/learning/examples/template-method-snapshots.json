@@ -1,0 +1,120 @@
+[
+  {
+    "title": "Direct read first",
+    "explanation": "The plain expression reads a known valid entry and applies the same inclusive expiry rule. A single call may be clearest this way.",
+    "items": [
+      {
+        "label": "plain",
+        "typeLabel": "Direct result",
+        "fields": [
+          {
+            "name": "value",
+            "value": "  north  "
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Required live value",
+    "explanation": "The final algorithm performs lookup, observes 99, then invokes RequireValue.onFound.",
+    "items": [
+      {
+        "label": "required",
+        "typeLabel": "Read result",
+        "fields": [
+          {
+            "name": "value",
+            "value": "  north  "
+          },
+          {
+            "name": "now",
+            "value": 99
+          },
+          {
+            "name": "expiresAt",
+            "value": 100
+          }
+        ],
+        "references": [
+          "required : RequireValue"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Optional live value",
+    "explanation": "The same algorithm invokes another overriding onFound hook. Optional wraps the original exact string.",
+    "items": [
+      {
+        "label": "optional",
+        "typeLabel": "Read result",
+        "fields": [
+          {
+            "name": "present",
+            "value": true
+          },
+          {
+            "name": "value",
+            "value": "  north  "
+          }
+        ],
+        "references": [
+          "optional : OptionalValue"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Expired optional miss",
+    "explanation": "At exactly 100, expiry selects onMissing. The OptionalValue hook returns empty and does not evict the entry.",
+    "items": [
+      {
+        "label": "expired",
+        "typeLabel": "Read result",
+        "fields": [
+          {
+            "name": "present",
+            "value": false
+          },
+          {
+            "name": "value",
+            "value": null
+          },
+          {
+            "name": "entries",
+            "value": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Required miss and retained data",
+    "explanation": "RequireValue throws on the same expired entry. Neither result policy removes or modifies stored data.",
+    "items": [
+      {
+        "label": "rejection",
+        "typeLabel": "Read result",
+        "fields": [
+          {
+            "name": "message",
+            "value": "missing: map"
+          },
+          {
+            "name": "entries",
+            "value": 1
+          },
+          {
+            "name": "expiresAt",
+            "value": 100
+          },
+          {
+            "name": "value",
+            "value": "  north  "
+          }
+        ]
+      }
+    ]
+  }
+]
