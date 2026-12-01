@@ -1,0 +1,7 @@
+before start: NEW, interrupted=false, cleanedUp=true
+bounded runnable loop: RUNNABLE, interrupted=false, cleanedUp=true
+intrinsic monitor: BLOCKED, interrupted=false, cleanedUp=true
+latch await: WAITING, interrupted=true, cleanedUp=true
+timed latch await: TIMED_WAITING, interrupted=true, cleanedUp=true
+AQS lock acquisition: WAITING, interrupted=true, cleanedUp=true
+after join: TERMINATED, interrupted=false, cleanedUp=true

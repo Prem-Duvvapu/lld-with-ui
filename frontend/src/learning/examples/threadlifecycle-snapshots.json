@@ -1,0 +1,158 @@
+[
+  {
+    "title": "Before and after start",
+    "explanation": "Separate owned-thread observations: NEW before start, RUNNABLE in a bounded loop. RUNNABLE does not establish simultaneous CPU execution.",
+    "items": [
+      {
+        "label": "before start",
+        "typeLabel": "StateObservation",
+        "fields": [
+          {
+            "name": "observed",
+            "value": "NEW"
+          },
+          {
+            "name": "interrupted",
+            "value": false
+          },
+          {
+            "name": "cleanedUp",
+            "value": true
+          }
+        ]
+      },
+      {
+        "label": "bounded runnable loop",
+        "typeLabel": "StateObservation",
+        "fields": [
+          {
+            "name": "observed",
+            "value": "RUNNABLE"
+          },
+          {
+            "name": "interrupted",
+            "value": false
+          },
+          {
+            "name": "cleanedUp",
+            "value": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Contend for an intrinsic monitor",
+    "explanation": "The owner holds the monitor until BLOCKED is actually observed. It releases that monitor before joining its contender.",
+    "items": [
+      {
+        "label": "intrinsic monitor",
+        "typeLabel": "StateObservation",
+        "fields": [
+          {
+            "name": "observed",
+            "value": "BLOCKED"
+          },
+          {
+            "name": "interrupted",
+            "value": false
+          },
+          {
+            "name": "cleanedUp",
+            "value": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Wait for another action",
+    "explanation": "An untimed latch await parks the worker in WAITING. The owner interrupts it, and the worker restores interruption before termination.",
+    "items": [
+      {
+        "label": "latch await",
+        "typeLabel": "StateObservation",
+        "fields": [
+          {
+            "name": "observed",
+            "value": "WAITING"
+          },
+          {
+            "name": "interrupted",
+            "value": true
+          },
+          {
+            "name": "cleanedUp",
+            "value": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Use a timed wait",
+    "explanation": "A timed latch await is observed in TIMED_WAITING. Cancellation occurs before timeout; this records no elapsed-time guarantee.",
+    "items": [
+      {
+        "label": "timed latch await",
+        "typeLabel": "StateObservation",
+        "fields": [
+          {
+            "name": "observed",
+            "value": "TIMED_WAITING"
+          },
+          {
+            "name": "interrupted",
+            "value": true
+          },
+          {
+            "name": "cleanedUp",
+            "value": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Distinguish AQS and termination",
+    "explanation": "An interruptible ReentrantLock contender parks in WAITING on this Java 17 runtime. A separate started and joined worker is observed TERMINATED. All owned workers have ended.",
+    "items": [
+      {
+        "label": "AQS lock acquisition",
+        "typeLabel": "StateObservation",
+        "fields": [
+          {
+            "name": "observed",
+            "value": "WAITING"
+          },
+          {
+            "name": "interrupted",
+            "value": true
+          },
+          {
+            "name": "cleanedUp",
+            "value": true
+          }
+        ]
+      },
+      {
+        "label": "after join",
+        "typeLabel": "StateObservation",
+        "fields": [
+          {
+            "name": "observed",
+            "value": "TERMINATED"
+          },
+          {
+            "name": "interrupted",
+            "value": false
+          },
+          {
+            "name": "cleanedUp",
+            "value": true
+          }
+        ]
+      }
+    ]
+  }
+]
