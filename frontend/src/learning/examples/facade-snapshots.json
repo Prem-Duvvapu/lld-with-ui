@@ -1,0 +1,128 @@
+[
+  {
+    "title": "Assemble the plain path",
+    "explanation": "A client directly quotes, reserves and builds a result using its own ledger.",
+    "items": [
+      {
+        "label": "plain",
+        "typeLabel": "VisitPass",
+        "fields": [
+          {
+            "name": "guests",
+            "value": 2
+          },
+          {
+            "name": "quotedCents",
+            "value": 100
+          },
+          {
+            "name": "remainingAtBooking",
+            "value": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Call one cohesive entry point",
+    "explanation": "The facade uses a separate three-seat ledger. It quotes first, then asks the ledger to reserve.",
+    "items": [
+      {
+        "label": "first",
+        "typeLabel": "VisitPass",
+        "fields": [
+          {
+            "name": "guests",
+            "value": 2
+          },
+          {
+            "name": "quotedCents",
+            "value": 100
+          },
+          {
+            "name": "remainingAtBooking",
+            "value": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Reject an oversized reservation",
+    "explanation": "Only one seat remains. The ledger refuses two guests without consuming that seat.",
+    "items": [
+      {
+        "label": "rejection",
+        "typeLabel": "Booking result",
+        "fields": [
+          {
+            "name": "message",
+            "value": "not enough seats"
+          },
+          {
+            "name": "remaining",
+            "value": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Use the last available seat",
+    "explanation": "A later valid booking succeeds after the refusal. No payment was taken.",
+    "items": [
+      {
+        "label": "last",
+        "typeLabel": "VisitPass",
+        "fields": [
+          {
+            "name": "guests",
+            "value": 1
+          },
+          {
+            "name": "quotedCents",
+            "value": 50
+          },
+          {
+            "name": "remainingAtBooking",
+            "value": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Retain a historical result",
+    "explanation": "The first immutable pass keeps its booking-time remaining count; a fresh ledger read is now zero.",
+    "items": [
+      {
+        "label": "first",
+        "typeLabel": "VisitPass",
+        "fields": [
+          {
+            "name": "guests",
+            "value": 2
+          },
+          {
+            "name": "quotedCents",
+            "value": 100
+          },
+          {
+            "name": "remainingAtBooking",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "label": "ledger",
+        "typeLabel": "SeatLedger",
+        "fields": [
+          {
+            "name": "remaining",
+            "value": 0
+          }
+        ]
+      }
+    ]
+  }
+]
