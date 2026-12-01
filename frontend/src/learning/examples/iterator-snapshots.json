@@ -1,0 +1,190 @@
+[
+  {
+    "title": "Plain traversal and a captured cursor",
+    "explanation": "The direct array is sufficient for a fixed local pair. The collection creates old before any later mutation.",
+    "items": [
+      {
+        "label": "plain",
+        "typeLabel": "Indexed traversal",
+        "fields": [
+          {
+            "name": "first",
+            "value": "  Maps  "
+          },
+          {
+            "name": "second",
+            "value": "Locks"
+          }
+        ]
+      },
+      {
+        "label": "shelf",
+        "typeLabel": "ReadingList",
+        "fields": [
+          {
+            "name": "size",
+            "value": 2
+          }
+        ]
+      },
+      {
+        "label": "old",
+        "typeLabel": "TitleIterator",
+        "fields": [
+          {
+            "name": "hasNext",
+            "value": true
+          }
+        ],
+        "references": [
+          "snapshot of shelf at creation"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Peeking does not advance",
+    "explanation": "Two hasNext calls return true; only next consumes the first element, preserving its whitespace.",
+    "items": [
+      {
+        "label": "old",
+        "typeLabel": "TitleIterator",
+        "fields": [
+          {
+            "name": "peek1",
+            "value": true
+          },
+          {
+            "name": "peek2",
+            "value": true
+          },
+          {
+            "name": "first",
+            "value": "  Maps  "
+          },
+          {
+            "name": "hasNext",
+            "value": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Mutate the collection, retain the snapshot",
+    "explanation": "Removing the live first title and adding Queues changes fresh traversal, while old still returns Locks.",
+    "items": [
+      {
+        "label": "shelf",
+        "typeLabel": "ReadingList",
+        "fields": [
+          {
+            "name": "removed",
+            "value": "  Maps  "
+          },
+          {
+            "name": "size",
+            "value": 2
+          }
+        ]
+      },
+      {
+        "label": "old",
+        "typeLabel": "TitleIterator",
+        "fields": [
+          {
+            "name": "next",
+            "value": "Locks"
+          },
+          {
+            "name": "hasNext",
+            "value": false
+          }
+        ]
+      },
+      {
+        "label": "fresh",
+        "typeLabel": "TitleIterator",
+        "fields": [
+          {
+            "name": "first",
+            "value": "Locks"
+          },
+          {
+            "name": "second",
+            "value": "Queues"
+          },
+          {
+            "name": "hasNext",
+            "value": false
+          }
+        ],
+        "references": [
+          "snapshot of shelf after mutation"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Exhaustion is explicit and stable",
+    "explanation": "next on exhausted old throws NoSuchElementException rather than returning null. Repeating it does not advance or revive the cursor.",
+    "items": [
+      {
+        "label": "old",
+        "typeLabel": "TitleIterator",
+        "fields": [
+          {
+            "name": "exception",
+            "value": "NoSuchElementException"
+          },
+          {
+            "name": "message",
+            "value": "reading list exhausted"
+          },
+          {
+            "name": "hasNext",
+            "value": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Read-only traversal is an explicit policy",
+    "explanation": "remove always throws UnsupportedOperationException, even after next. The live collection still has two titles; a new iterator starts independently.",
+    "items": [
+      {
+        "label": "fresh",
+        "typeLabel": "TitleIterator",
+        "fields": [
+          {
+            "name": "exception",
+            "value": "UnsupportedOperationException"
+          },
+          {
+            "name": "message",
+            "value": "snapshot is read-only"
+          },
+          {
+            "name": "hasNext",
+            "value": false
+          }
+        ]
+      },
+      {
+        "label": "shelf",
+        "typeLabel": "ReadingList",
+        "fields": [
+          {
+            "name": "size",
+            "value": 2
+          },
+          {
+            "name": "newFirst",
+            "value": "Locks"
+          }
+        ]
+      }
+    ]
+  }
+]

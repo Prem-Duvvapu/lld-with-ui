@@ -1,0 +1,8 @@
+plain:   Maps   | Locks
+peek: true, true
+first: [  Maps  ]
+old: Locks
+fresh: Locks | Queues
+exhausted: reading list exhausted
+remove: snapshot is read-only
+remaining: false, size=2
