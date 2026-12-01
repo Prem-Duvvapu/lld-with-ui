@@ -1,0 +1,230 @@
+[
+  {
+    "title": "Plain direct calls, then registration",
+    "explanation": "Two direct additions work for fixed sinks. Bulletin allows the publisher to depend only on the observer protocol.",
+    "items": [
+      {
+        "label": "direct",
+        "typeLabel": "Plain sinks",
+        "fields": [
+          {
+            "name": "feed",
+            "value": "[  Open  ]"
+          },
+          {
+            "name": "audit",
+            "value": "[  Open  ]"
+          }
+        ]
+      },
+      {
+        "label": "board",
+        "typeLabel": "Bulletin",
+        "fields": [
+          {
+            "name": "subscribers",
+            "value": 2
+          }
+        ],
+        "references": [
+          "feed : NoticeLog",
+          "audit : NoticeLog"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Identity registration and one publication",
+    "explanation": "Registering the same feed object again returns false. Each registered log receives exactly one callback for this publication.",
+    "items": [
+      {
+        "label": "board",
+        "typeLabel": "Bulletin",
+        "fields": [
+          {
+            "name": "duplicateAdded",
+            "value": false
+          },
+          {
+            "name": "failures",
+            "value": 0
+          },
+          {
+            "name": "subscribers",
+            "value": 2
+          }
+        ]
+      },
+      {
+        "label": "feed",
+        "typeLabel": "NoticeLog",
+        "fields": [
+          {
+            "name": "messages",
+            "value": "[  Open  ]"
+          }
+        ]
+      },
+      {
+        "label": "audit",
+        "typeLabel": "NoticeLog",
+        "fields": [
+          {
+            "name": "messages",
+            "value": "[  Open  ]"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Membership changes wait for the next publication",
+    "explanation": "The first callback removes audit and adds late. The captured recipients still include audit for Change, while late receives nothing yet.",
+    "items": [
+      {
+        "label": "board",
+        "typeLabel": "Bulletin",
+        "fields": [
+          {
+            "name": "failures",
+            "value": 0
+          },
+          {
+            "name": "subscribers",
+            "value": 3
+          }
+        ]
+      },
+      {
+        "label": "feed",
+        "typeLabel": "NoticeLog",
+        "fields": [
+          {
+            "name": "messages",
+            "value": "[  Open  , Change]"
+          }
+        ]
+      },
+      {
+        "label": "audit",
+        "typeLabel": "NoticeLog",
+        "fields": [
+          {
+            "name": "messages",
+            "value": "[  Open  , Change]"
+          }
+        ]
+      },
+      {
+        "label": "late",
+        "typeLabel": "NoticeLog",
+        "fields": [
+          {
+            "name": "messages",
+            "value": "[]"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "The next publication uses current membership",
+    "explanation": "After removing the membership-changing callback, Next reaches feed and late. Audit retains its historical messages.",
+    "items": [
+      {
+        "label": "board",
+        "typeLabel": "Bulletin",
+        "fields": [
+          {
+            "name": "failures",
+            "value": 0
+          },
+          {
+            "name": "subscribers",
+            "value": 2
+          }
+        ]
+      },
+      {
+        "label": "feed",
+        "typeLabel": "NoticeLog",
+        "fields": [
+          {
+            "name": "messages",
+            "value": "[  Open  , Change, Next]"
+          }
+        ]
+      },
+      {
+        "label": "audit",
+        "typeLabel": "NoticeLog",
+        "fields": [
+          {
+            "name": "messages",
+            "value": "[  Open  , Change]"
+          }
+        ]
+      },
+      {
+        "label": "late",
+        "typeLabel": "NoticeLog",
+        "fields": [
+          {
+            "name": "messages",
+            "value": "[Next]"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Reject nested publication and continue outer dispatch",
+    "explanation": "A callback attempts nested publish, which throws IllegalStateException. Outer publish counts that RuntimeException and still delivers Final to both healthy observers. No Nested event is delivered.",
+    "items": [
+      {
+        "label": "board",
+        "typeLabel": "Bulletin",
+        "fields": [
+          {
+            "name": "failures",
+            "value": 1
+          },
+          {
+            "name": "subscribers",
+            "value": 3
+          }
+        ]
+      },
+      {
+        "label": "feed",
+        "typeLabel": "NoticeLog",
+        "fields": [
+          {
+            "name": "messages",
+            "value": "[  Open  , Change, Next, Final]"
+          }
+        ]
+      },
+      {
+        "label": "audit",
+        "typeLabel": "NoticeLog",
+        "fields": [
+          {
+            "name": "messages",
+            "value": "[  Open  , Change]"
+          }
+        ]
+      },
+      {
+        "label": "late",
+        "typeLabel": "NoticeLog",
+        "fields": [
+          {
+            "name": "messages",
+            "value": "[Next, Final]"
+          }
+        ]
+      }
+    ]
+  }
+]
