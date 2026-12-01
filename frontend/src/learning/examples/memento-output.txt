@@ -1,0 +1,5 @@
+plain=[  seed  ] cursor=1
+edited=[  seed  , next] cursor=2 history=1
+undo1=[  seed  , next] cursor=2 history=1
+undo2=[  seed  ] cursor=1 history=0
+rejected=foreign snapshot lines=[  seed  ]
