@@ -2023,7 +2023,7 @@ Package `com.lld.workflow`.
   `setNext`-linking shape as `logging.chain.LogHandler`, `payment.fraud.FraudCheckHandler` and
   `coupon.chain.EligibilityHandler` — a fourth genuine use of this shape. Deliberately
   cumulative: every applicable handler contributes its role (a $7,500 expense needs Manager
-  AND Director AND Finance), unlike coupon's claim-and-stop chain. `ApprovalChainFactoryTest`
+  AND Director AND Finance), unlike coupon's reject-and-stop/pass-and-continue eligibility chain. `ApprovalChainFactoryTest`
   proves thresholds are exclusive (exactly $1,000 needs only Manager) and cumulative (a large
   amount needs all three roles in order).
 - **State machine**: `WorkflowStatus` declares its own legal-next-states in a `Map<WorkflowStatus,

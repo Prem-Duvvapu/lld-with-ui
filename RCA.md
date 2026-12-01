@@ -9756,3 +9756,38 @@ reservation clock, making leaked text observable.
 Keep domain-specific teaching claims with their authored model. Exercise shared
 viewers with at least two materially different domains; correct geometry and a
 single original model do not prove reusable semantic presentation.
+
+
+## RCA-147: Workflow context misclassified Coupon's eligibility chain
+
+### 1. Overview & Severity
+Moderate documentation accuracy defect found during the behavioral Chain of
+Responsibility lesson audit. Workflow context used the wrong stop/continue policy.
+
+### 2. Symptoms & Error Logs
+AGENTS.md contrasted cumulative approval roles with "coupon's claim-and-stop
+chain". EligibilityHandler.check instead returns immediately on a rejection and
+delegates to the next handler when the current rule passes. A passing rule does
+not claim the request and stop remaining eligibility checks.
+
+### 3. Root Cause
+A generic chain-shape comparison was treated as proof that every linked-handler
+chain shares the same acceptance/continuation policy. It did not inspect the
+actual Optional rejection contract.
+
+### 4. Diagnostic Commands
+Read coupon/chain/EligibilityHandler.java, MinCartValueHandler.java and the
+new ChainOfResponsibilityLessonExampleTest's actual Coupon service mapping.
+Search AGENTS.md, CLAUDE.md and README.md for claim-and-stop contrasts.
+
+### 5. Step-by-Step Resolution
+1. Verify rejection returns immediately while an empty Optional delegates.
+2. Confirm focused lesson tests check actual eligibility before redemption and
+   discount effects, not just a similarly named wrapper (10 Java checks pass).
+3. Correct the Workflow context comparison to reject-and-stop/pass-and-continue.
+   Keep its separate cumulative approval description and production code intact.
+
+### 6. Preventative Measures
+Describe request handling, acceptance, rejection and continuation separately.
+Verify each production chain's own contract before comparing it with other
+linked-handler structures; the common shape does not determine stop semantics.
