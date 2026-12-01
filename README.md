@@ -499,7 +499,7 @@ A domain exception never maps to a 5xx — a rule violation is the caller's prob
 ## Testing
 
 ```bash
-cd backend  && mvn test        # 3080 tests across 324 suites
+cd backend  && mvn test        # 3081 tests across 324 suites
 cd frontend && npx vitest run  # 1152 tests across 81 files
 ```
 
