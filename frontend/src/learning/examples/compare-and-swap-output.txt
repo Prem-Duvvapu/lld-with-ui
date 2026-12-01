@@ -1,0 +1,5 @@
+serial expected value=3; volatile value=2
+taken=4; refused=4; remaining=0
+equal reference accepted=false; ABA accepted=true
+stale version rejected=true; revision=2
+all stopped=true
