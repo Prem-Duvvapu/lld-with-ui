@@ -9678,3 +9678,43 @@ step in the final frozen bundle. Scripts and logs are retained outside Git in
 Validate text geometry as well as page overflow. Use shared intrinsic column
 sizing for aligned field lists, retain stacked small-card layouts and complete
 text alternatives, and review existing lessons when shared illustration CSS changes.
+
+
+## RCA-145: Shared quiz label layout squeezed the pattern practice writing field
+
+### 1. Overview & Severity
+Moderate mobile usability issue in the new pattern comparison practice form.
+The writing area was functional but unnecessarily narrow.
+
+### 2. Symptoms & Error Logs
+The first 264 browser interaction checks passed with no horizontal page overflow.
+Native 320px screenshots nevertheless showed the Defend your decision label beside
+the textarea, leaving roughly half the available form width for writing. Before
+images and logs are preserved in /home/prem/validation/lld-pattern-review/before-notes-layout-fix/.
+
+### 3. Root Cause
+The shared .learn-quiz label rule gives all descendant labels a flex layout for
+radio choices. Its specificity overrode the .learn-notes grid layout when the new
+writing label was placed inside that form. Functional and overflow checks did
+not measure the actual usable input width.
+
+### 4. Diagnostic Commands
+Inspect computed display and label/textarea rectangles in the frozen practice
+route at 320px and 1440px. Run the pattern review browser script in the external
+validation folder and inspect its screenshots; no application server is started.
+
+### 5. Step-by-Step Resolution
+1. Give the practice writing label a scoped grid display, retaining the shared
+   radio-choice layout and existing theme tokens.
+2. Keep the label above a full-width textarea at both desktop and mobile sizes.
+3. Add real-browser geometry checks requiring the field to fill the form's
+   content width and its label text to end above the writing area.
+4. Rebuild and rerun both themes at 320/390/768/1440px. Final 264 checks pass,
+   including field geometry, case-specific drafts, real lesson/back continuity,
+   copy selection, bounded inputs and filtered catalog return. The 116 focused
+   integration checks also pass; full release regression remains separate.
+
+### 6. Preventative Measures
+Scope generic control-label rules by their role or override intentional note
+layouts explicitly. Inspect real writing areas, not only overflow and text
+presence; DOM-only form tests do not prove a usable input width.

@@ -35,7 +35,7 @@ export const patternDecisions = [
   },
   {
     id: 'fixed-algorithm', title: 'Preserve lookup and expiry order',
-    problem: 'Two read operations must always look up an entry, observe expiry after lookup, then choose found or missing behavior. Subclasses may customize only the found/missing hooks. The base algorithm must not be overridden. Which boundary expresses this requirement?',
+    problem: 'Two read operations must share one algorithm: look up the entry; if it exists and has an expiry, observe time after lookup; choose found or missing behavior from absence and expiry. Subclasses may customize only the found/missing hooks. The base algorithm must not be overridden. Which boundary expresses this requirement?',
     options: [
       ['template', 'Keep the algorithm final in a base class and override its hooks.', 'This is Template Method. Describe the fixed ordering, allowed hooks and subclass obligations. The actual KV read template is a bounded example; it does not make every inherited method a template.'],
       ['strategy', 'Move the entire read algorithm into interchangeable independent objects.', 'Strategy is useful for independently replaceable algorithms, but it does not express the required invariant base-class workflow by itself. Composition is an alternative when that extension requirement changes.'],
