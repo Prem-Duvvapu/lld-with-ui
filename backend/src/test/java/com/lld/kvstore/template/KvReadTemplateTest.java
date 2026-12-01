@@ -1,5 +1,6 @@
 package com.lld.kvstore.template;
 
+import com.lld.kvstore.MutableClock;
 import com.lld.kvstore.exception.KeyNotFoundException;
 import com.lld.kvstore.model.KvEntry;
 import org.junit.jupiter.api.Test;
@@ -12,6 +13,23 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Proves GetOperation and PeekOperation genuinely diverge on a miss, sharing identical live-entry logic. */
 public class KvReadTemplateTest {
+
+    @Test
+    void aReadThatReachesExpiryDuringLookupCannotReturnTheRetainedValue() {
+        var clock = new MutableClock(10_000);
+        Map<String, KvEntry> state = new HashMap<>() {
+            @Override public KvEntry get(Object key) {
+                clock.set(11_000); // expiry reached while the caller looks up the mapping
+                return super.get(key);
+            }
+        };
+        var retained = new KvEntry("value", 1, 11_000L);
+        state.put("key", retained);
+        assertThrows(KeyNotFoundException.class, () -> new GetOperation().read(state, "key", clock));
+        clock.set(10_000);
+        assertTrue(new PeekOperation().read(state, "key", clock).isEmpty());
+        assertEquals(Map.of("key", retained), state, "both queries leave the expired mapping retained");
+    }
 
     @Test
     void getOperationThrowsOnAMissingKey() {

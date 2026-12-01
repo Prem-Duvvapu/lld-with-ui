@@ -26,6 +26,30 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe('KV shared simulation', () => {
+  it.each([
+    ['TTL_EXPIRED', 1, ['ttl-demo-key'], 'Expired; retained'],
+    ['TTL_STILL_ALIVE', 2, [], 'Readable at capture'],
+  ])('shows the server-reported %s outcome without promising expiry', async (type, readable, expiredKeys, label) => {
+    api.simTtlDemo.mockResolvedValue({
+      ...written,
+      entries: { ...written.entries, 'ttl-demo-key': { value: 'expires-soon', version: 1, expiresAtEpoch: 1792800001000 } },
+      storedEntryCount: 2, readableEntryCount: readable, expiredKeys,
+      wal: ['server SET', 'server TTL SET'], walSize: 2,
+      events: [event, { ...event, id: 2, type, description: `Server observation: ${type}` }], eventCount: 2,
+    });
+    open();
+    for (let step = 1; step <= 5; step++) await advance(step);
+    expect(screen.getByText('Check TTL readability', { exact: true })).toBeVisible();
+    expect(screen.queryByText('Observe real TTL expiry', { exact: true })).not.toBeInTheDocument();
+    const stats = screen.getByRole('region', { name: 'Last confirmed sandbox snapshot' });
+    expect(stats).toHaveTextContent(`Readable entries${readable}`);
+    expect(stats).toHaveTextContent('Retained mappings2');
+    const row = screen.getByRole('row', { name: /"ttl-demo-key"/ });
+    expect(within(row).getByText(label, { exact: true })).toBeVisible();
+    expect(screen.getByRole('region', { name: 'Sandbox event log' })).toHaveTextContent(`Server observation: ${type}`);
+    expect(api.simTtlDemo).toHaveBeenCalledTimes(1);
+  });
+
   it('runs seven acknowledged steps including the final backend read, with the selected configuration', async () => {
     open();
     expect(api.simReset).not.toHaveBeenCalled();

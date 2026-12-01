@@ -191,15 +191,4 @@ class KvStoreSimulationLifecycleTest {
         service.initSimState();
         assertEquals(1, service.getSimEvents().size());
     }
-
-    @Test
-    void ttlReadabilityIsReportedByJavaSeparatelyFromRetainedMappings() throws Exception {
-        var service = new KvStoreService(new KvStoreRepository());
-        var snapshot = service.simTtlExpiryDemo();
-        assertEquals(1, snapshot.get("storedEntryCount"));
-        assertEquals(0, snapshot.get("readableEntryCount"));
-        assertEquals(List.of("ttl-demo-key"), snapshot.get("expiredKeys"));
-        assertTrue(events(snapshot).stream().anyMatch(e -> e.getType().equals("TTL_EXPIRED")));
-        assertEquals(events(snapshot).size(), snapshot.get("eventCount"));
-    }
 }
