@@ -1,0 +1,29 @@
+.uml-review { max-width: 1120px; margin: 0 auto; padding: clamp(16px, 4vw, 40px); color: var(--text-primary); line-height: 1.65; }
+.uml-review > header { margin-bottom: 24px; }
+.uml-review h1 { font-size: clamp(1.7rem, 4vw, 2.6rem); line-height: 1.2; }
+.uml-review h1, .uml-review h2, .uml-review h3, .uml-review h4 { overflow-wrap: anywhere; }
+.uml-review section, .uml-review #uml-views { scroll-margin-top: 24px; min-width: 0; }
+.uml-review nav { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-bottom: 24px; }
+.uml-review a { color: var(--accent); }
+.uml-review-table { overflow: auto; border: 1px solid var(--border-primary); border-radius: 8px; }
+.uml-review table { border-collapse: collapse; width: 100%; min-width: 680px; text-align: left; }
+.uml-review th, .uml-review td { padding: 12px; border-bottom: 1px solid var(--border-primary); vertical-align: top; }
+.uml-review caption { padding: 12px; text-align: left; }
+.uml-review > section { margin: 32px 0; }
+.uml-review fieldset { border: 1px solid var(--border-primary); padding: 16px; border-radius: 8px; }
+.uml-review legend { font-weight: 650; padding: 0 6px; }
+.uml-review form { margin: 24px 0; }
+.uml-review form label { display: flex; align-items: baseline; gap: 10px; margin: 12px 0; cursor: pointer; }
+.uml-review input[type="radio"] { flex-shrink: 0; }
+.uml-review button { border: 1px solid var(--border-primary); background: var(--bg-card); color: var(--text-primary); padding: 10px 16px; border-radius: 8px; cursor: pointer; }
+.uml-review button:focus-visible, .uml-review a:focus-visible, .uml-review textarea:focus-visible, .uml-review [tabindex]:focus-visible, .uml-review summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.uml-review textarea { display: block; width: 100%; box-sizing: border-box; margin: 8px 0; padding: 12px; resize: vertical; font: inherit; background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-primary); border-radius: 8px; }
+.uml-review pre { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; padding: 16px; background: var(--bg-card); border: 1px solid var(--border-primary); border-radius: 8px; }
+.uml-review details { margin: 16px 0; }
+.uml-review summary { cursor: pointer; }
+.uml-review-snapshots { padding-left: 24px; }
+.uml-review-snapshots > li { border-bottom: 1px solid var(--border-primary); padding-bottom: 16px; }
+.uml-review dl { margin: 8px 0 16px; }
+.uml-review dl > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 12px; }
+.uml-review dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 480px) { .uml-review dl > div { grid-template-columns: minmax(0, 1fr); gap: 0; margin-bottom: 8px; } }
