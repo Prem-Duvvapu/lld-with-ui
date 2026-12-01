@@ -7,6 +7,7 @@ export function validateStateMachineModel(model) {
     || !finite(model.width) || model.width <= 0 || !finite(model.height) || model.height <= 0
     || !Array.isArray(model.nodes) || !Array.isArray(model.transitions)
     || !Array.isArray(model.definitions) || !model.definitions.every(text)) fail('missing model data');
+  if (model.legend !== undefined && (!Array.isArray(model.legend) || model.legend.length === 0 || !model.legend.every(text))) fail('invalid legend');
   const nodes = new Map();
   for (const node of model.nodes) {
     if (!text(node.id) || nodes.has(node.id) || !text(node.label) || !text(node.description) || !text(node.source)

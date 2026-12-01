@@ -1,0 +1,8 @@
+plain: 120
+three: 120 / 100
+zero: 0 / 0
+rejected: units must be nonnegative
+overflow: ArithmeticException
+extreme capped: 100
+unknown: IllegalArgumentException
+after rejection: 80 / 80

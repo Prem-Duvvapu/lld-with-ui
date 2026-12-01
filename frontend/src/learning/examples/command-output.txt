@@ -1,0 +1,8 @@
+plain shifted=14
+plain undone=10
+first position=14, history=1
+second position=11, history=2
+rejected=undo newest first
+unchanged position=11, history=2
+undo position=14, history=1
+restored position=10, history=0

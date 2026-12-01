@@ -85,9 +85,11 @@ export default function LessonStateMachineDiagram({ model }) {
       ? <TransitionText edge={selected} nodes={nodes} />
       : <p>Showing all {model.transitions.length} transitions. This is one domain object’s lifecycle; selecting a line does not run Java.</p>}</div>
     <DiagramViewer title={model.title} headingLevel={3} width={model.width} transcript={transcript} legend={<>
-      <p>Rounded rectangles are states. The solid initial circle points to DRAFT. A bullseye is the final state of this single region; its completion ends this lifecycle, while the Java object remains readable.</p>
-      <p>Arrows point source → target. Labels use event [guard] / effect. The renew loop is external: exit, effect, entry. inspect is internal text inside HELD: no exit or entry. HELD’s entry/exit effects are shown separately.</p>
-      <p>Initial and completion arrows have no trigger label. Fixed logical minutes are explicit Java inputs; expiry is a command, not a timer. All guard definitions and source paths appear in the text explanation.</p>
+      {(model.legend || [
+        'Rounded rectangles are states. The solid initial circle marks entry into this lifecycle; the bullseye completes its single region.',
+        'Arrows point source → target. Labels describe event [guard] / effect. Internal behavior, when modeled, stays within its state; an external self-transition exits and re-enters it.',
+        'Read this model’s transition descriptions, guard definitions and source paths for its domain behavior. The viewer does not dispatch commands or imply a timing or object-lifetime policy.',
+      ]).map(line => <p key={line}>{line}</p>)}
     </>}><Canvas model={model} selected={selected} /></DiagramViewer>
   </section>;
 }

@@ -1,0 +1,10 @@
+plain article cents=240
+plain video cents=150
+visitor article cents=240
+visitor video cents=150
+Article[  Guide  ]: 120 words
+Video[Clip]: 30 seconds
+free article cents=0
+rejected: words must be nonnegative
+overflow rejected
+after rejection cents=240

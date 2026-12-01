@@ -1,0 +1,166 @@
+[
+  {
+    "title": "Plain formula before the strategy boundary",
+    "explanation": "A direct multiplication handles the fixed requirement. Selecting the metered strategy preserves its result.",
+    "items": [
+      {
+        "label": "plain",
+        "typeLabel": "Direct formula",
+        "fields": [
+          {
+            "name": "cents",
+            "value": 120
+          }
+        ]
+      },
+      {
+        "label": "metered",
+        "typeLabel": "QuoteDesk",
+        "fields": [
+          {
+            "name": "units",
+            "value": 3
+          },
+          {
+            "name": "cents",
+            "value": 120
+          }
+        ],
+        "references": [
+          "PerUnitTariff(rateCents=40)"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Select a different policy through the same contract",
+    "explanation": "The wiring boundary normalizes capped. QuoteDesk makes the same interface call and the cap changes the result.",
+    "items": [
+      {
+        "label": "capped",
+        "typeLabel": "QuoteDesk",
+        "fields": [
+          {
+            "name": "units",
+            "value": 3
+          },
+          {
+            "name": "cents",
+            "value": 100
+          }
+        ],
+        "references": [
+          "CappedTariff(rateCents=40, capCents=100)"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Zero and invalid inputs share the contract",
+    "explanation": "Both policies quote zero at zero units. Negative units reject without changing either stateless policy.",
+    "items": [
+      {
+        "label": "metered",
+        "typeLabel": "QuoteDesk",
+        "fields": [
+          {
+            "name": "zero",
+            "value": 0
+          },
+          {
+            "name": "rejection",
+            "value": "units must be nonnegative"
+          }
+        ]
+      },
+      {
+        "label": "capped",
+        "typeLabel": "QuoteDesk",
+        "fields": [
+          {
+            "name": "zero",
+            "value": 0
+          },
+          {
+            "name": "rejection",
+            "value": "units must be nonnegative"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Extreme results follow each policy mathematics",
+    "explanation": "Uncapped multiplication overflows long. Capped pricing compares against cap divided by rate before multiplication, so the final exact result remains 100.",
+    "items": [
+      {
+        "label": "metered",
+        "typeLabel": "QuoteDesk",
+        "fields": [
+          {
+            "name": "exception",
+            "value": "ArithmeticException"
+          }
+        ]
+      },
+      {
+        "label": "capped",
+        "typeLabel": "QuoteDesk",
+        "fields": [
+          {
+            "name": "units",
+            "value": "9223372036854775807"
+          },
+          {
+            "name": "cents",
+            "value": 100
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Selection rejection leaves existing contexts usable",
+    "explanation": "Unknown policy free throws at selection. Both previously constructed desks still quote two units as 80; selection does not rewrite a retained strategy.",
+    "items": [
+      {
+        "label": "selection",
+        "typeLabel": "Tariffs",
+        "fields": [
+          {
+            "name": "exception",
+            "value": "IllegalArgumentException"
+          }
+        ]
+      },
+      {
+        "label": "metered",
+        "typeLabel": "QuoteDesk",
+        "fields": [
+          {
+            "name": "units",
+            "value": 2
+          },
+          {
+            "name": "cents",
+            "value": 80
+          }
+        ]
+      },
+      {
+        "label": "capped",
+        "typeLabel": "QuoteDesk",
+        "fields": [
+          {
+            "name": "units",
+            "value": 2
+          },
+          {
+            "name": "cents",
+            "value": 80
+          }
+        ]
+      }
+    ]
+  }
+]

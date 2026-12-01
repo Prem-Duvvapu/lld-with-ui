@@ -118,6 +118,8 @@ export default function Learn() {
         </div>
       </div>
     </section>
+    <section className="learn-callout" aria-labelledby="catalog-pattern-practice"><h2 id="catalog-pattern-practice">Practise choosing a design</h2><p>Compare responsibility boundaries, defend a plain alternative, and transfer your reasoning to an independent design exercise.</p><Link id="catalog-pattern-review" {...linkProps('pattern-review', 'catalog-pattern-review')}>Choose a design you can defend →</Link></section>
+    <section className="learn-callout" aria-labelledby="catalog-uml-practice"><h2 id="catalog-uml-practice">Connect five views of one system</h2><p>Reconcile actors, structure, messages, guards and lifecycle against one Java protocol, then design an independent model.</p><Link id="catalog-uml-review" {...linkProps('uml-review', 'catalog-uml-review')}>Reconcile five UML views →</Link></section>
     <details className="catalog-about"><summary>About this curriculum & your saved progress</summary><p>{PUBLISHED_LESSONS.length} lessons are available now; {LESSONS.length - PUBLISHED_LESSONS.length} topics remain planned. Proposed additions are labelled, including those already published. Concurrency 101 groups the concurrency foundations.</p><p>Notes, bookmarks, and review marks stay in this browser. They do not sync across devices and are separate from module progress and its export. Reading estimates describe the whole lesson, not time remaining.</p><Link to="/learning-path">Put concepts into practice with complete systems →</Link></details>
   </main>;
 }

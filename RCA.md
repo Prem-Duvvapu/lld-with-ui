@@ -9678,3 +9678,161 @@ step in the final frozen bundle. Scripts and logs are retained outside Git in
 Validate text geometry as well as page overflow. Use shared intrinsic column
 sizing for aligned field lists, retain stacked small-card layouts and complete
 text alternatives, and review existing lessons when shared illustration CSS changes.
+
+
+## RCA-145: Shared quiz label layout squeezed the pattern practice writing field
+
+### 1. Overview & Severity
+Moderate mobile usability issue in the new pattern comparison practice form.
+The writing area was functional but unnecessarily narrow.
+
+### 2. Symptoms & Error Logs
+The first 264 browser interaction checks passed with no horizontal page overflow.
+Native 320px screenshots nevertheless showed the Defend your decision label beside
+the textarea, leaving roughly half the available form width for writing. Before
+images and logs are preserved in /home/prem/validation/lld-pattern-review/before-notes-layout-fix/.
+
+### 3. Root Cause
+The shared .learn-quiz label rule gives all descendant labels a flex layout for
+radio choices. Its specificity overrode the .learn-notes grid layout when the new
+writing label was placed inside that form. Functional and overflow checks did
+not measure the actual usable input width.
+
+### 4. Diagnostic Commands
+Inspect computed display and label/textarea rectangles in the frozen practice
+route at 320px and 1440px. Run the pattern review browser script in the external
+validation folder and inspect its screenshots; no application server is started.
+
+### 5. Step-by-Step Resolution
+1. Give the practice writing label a scoped grid display, retaining the shared
+   radio-choice layout and existing theme tokens.
+2. Keep the label above a full-width textarea at both desktop and mobile sizes.
+3. Add real-browser geometry checks requiring the field to fill the form's
+   content width and its label text to end above the writing area.
+4. Rebuild and rerun both themes at 320/390/768/1440px. Final 264 checks pass,
+   including field geometry, case-specific drafts, real lesson/back continuity,
+   copy selection, bounded inputs and filtered catalog return. The 116 focused
+   integration checks also pass; full release regression remains separate.
+
+### 6. Preventative Measures
+Scope generic control-label rules by their role or override intentional note
+layouts explicitly. Inspect real writing areas, not only overflow and text
+presence; DOM-only form tests do not prove a usable input width.
+
+
+## RCA-146: Shared state-machine legend described only the original reservation
+
+### 1. Overview & Severity
+Moderate teaching-accuracy defect exposed while building the recurring-domain UML
+review. Reusing the viewer for a different lifecycle displayed unrelated policies.
+
+### 2. Symptoms & Error Logs
+LessonStateMachineDiagram hardcoded DRAFT, HELD, inspect, renew and logical-minute
+expiry in its Diagram legend. A request/approve/cancel model would still display
+those names even though its actual nodes and transitions did not contain them.
+The original lesson remained correct; reuse revealed the hidden coupling.
+
+### 3. Root Cause
+The reusable renderer owned both generic notation and the first lesson's authored
+semantics. Model-specific text was not part of the model, so changing the model
+could not replace that legend.
+
+### 4. Diagnostic Commands
+Inspect the renderer's legend and the original state-machine-diagram model.
+Run stateMachineLegend.test.jsx with stateMachineDiagramLesson.test.jsx through
+Vitest. The independent approval renderer fixture has different names and no
+reservation clock, making leaked text observable.
+
+### 5. Step-by-Step Resolution
+1. Move all three original reservation paragraphs unchanged into its model.legend.
+2. Render an authored legend when supplied; otherwise use domain-neutral notation
+   and refer readers to that model's guards, transitions and source definitions.
+3. Validate an optional legend as a nonempty array of nonblank strings.
+4. Verify the original wording, a second domain's neutral fallback, custom-legend
+   replacement on rerender, retained selection geometry and malformed data.
+   All 29 dedicated/existing checks pass. No Java or domain policy changes.
+
+### 6. Preventative Measures
+Keep domain-specific teaching claims with their authored model. Exercise shared
+viewers with at least two materially different domains; correct geometry and a
+single original model do not prove reusable semantic presentation.
+
+
+## RCA-147: Workflow context misclassified Coupon's eligibility chain
+
+### 1. Overview & Severity
+Moderate documentation accuracy defect found during the behavioral Chain of
+Responsibility lesson audit. Workflow context used the wrong stop/continue policy.
+
+### 2. Symptoms & Error Logs
+AGENTS.md contrasted cumulative approval roles with "coupon's claim-and-stop
+chain". EligibilityHandler.check instead returns immediately on a rejection and
+delegates to the next handler when the current rule passes. A passing rule does
+not claim the request and stop remaining eligibility checks.
+
+### 3. Root Cause
+A generic chain-shape comparison was treated as proof that every linked-handler
+chain shares the same acceptance/continuation policy. It did not inspect the
+actual Optional rejection contract.
+
+### 4. Diagnostic Commands
+Read coupon/chain/EligibilityHandler.java, MinCartValueHandler.java and the
+new ChainOfResponsibilityLessonExampleTest's actual Coupon service mapping.
+Search AGENTS.md, CLAUDE.md and README.md for claim-and-stop contrasts.
+
+### 5. Step-by-Step Resolution
+1. Verify rejection returns immediately while an empty Optional delegates.
+2. Confirm focused lesson tests check actual eligibility before redemption and
+   discount effects, not just a similarly named wrapper (10 Java checks pass).
+3. Correct the Workflow context comparison to reject-and-stop/pass-and-continue.
+   Keep its separate cumulative approval description and production code intact.
+
+### 6. Preventative Measures
+Describe request handling, acceptance, rejection and continuation separately.
+Verify each production chain's own contract before comparing it with other
+linked-handler structures; the common shape does not determine stop semantics.
+
+
+## RCA-148: Pattern practice prose omitted required construction and request contracts
+
+### 1. Overview & Severity
+Moderate learning-content coherence gaps found by independent peer review before
+release. Working examples and rendering checks alone did not prove complete
+comparison requirements or independently implementable exercises.
+
+### 2. Symptoms & Error Logs
+The initial nine decision cases never contrasted Builder with Factory Method and
+Abstract Factory, despite the coverage plan's explicit supporting-material rule.
+The Chain exercise requested a forbidden-name handler but its stated request had
+no filename. Peer review also found an omitted accepted draft edit in the State
+model summary and the inaccurate phrase inherited private Gate.next.
+
+### 3. Root Cause
+Authored comparison and exercise prose was checked for presence and rendering,
+but not fully reconciled with the requirement list, request schema or exact Java
+member/accepted-event contracts. Correct canonical examples did not validate
+these separate teaching claims.
+
+### 4. Diagnostic Commands
+Compare LLD_CURRICULUM_COVERAGE.md's supporting pattern comparisons with
+patternDecisions.js; inspect the Chain exercise and its request fields. Compare
+the State model summary with DraftState and the Gate association prose with its
+private next declaration. Peer review used plain source reads.
+
+### 5. Step-by-Step Resolution
+1. Add a tenth requirement-driven case for staged construction, explicit Builder
+   validation/reuse/ownership and Factory Method/Abstract Factory/constructor
+   contrasts; retain a justified plain-constructor alternative.
+2. Make the independent Chain extension explicitly add filename, place its gate
+   after media and before authentication, and specify safe/blocked/missing-name
+   outcomes while preserving earlier failure precedence. Align the audit matrix.
+3. State that draft editing is internal and only other unlisted events reject.
+   Describe next as the private field declared in Gate, not an inherited member.
+4. Recheck all ten cases (15 UI checks) and State/Chain rendering/assessment
+   (12 UI checks), preserving canonical Java and fixtures unchanged. Combined
+   browser and release evidence is recorded separately.
+
+### 6. Preventative Measures
+Audit every named comparison and every exercise input/output against its source
+requirement before marking a phase complete. Validate independent tasks as
+implementable contracts, and distinguish object state from Java inherited members.

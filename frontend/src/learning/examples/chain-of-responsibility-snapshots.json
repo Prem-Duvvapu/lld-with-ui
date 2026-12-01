@@ -1,0 +1,122 @@
+[
+  {
+    "title": "An ordered if ladder first",
+    "explanation": "A 1200g fragile unpaid parcel fails the first rule. A small fixed ladder is a valid simpler alternative.",
+    "items": [
+      {
+        "label": "plain",
+        "typeLabel": "Decision",
+        "fields": [
+          {
+            "name": "accepted",
+            "value": false
+          },
+          {
+            "name": "reason",
+            "value": "too heavy"
+          },
+          {
+            "name": "visited",
+            "value": "weight"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "The first gate stops",
+    "explanation": "The same parcel reaches only WeightGate; later handlers do not evaluate it.",
+    "items": [
+      {
+        "label": "result",
+        "typeLabel": "Decision",
+        "fields": [
+          {
+            "name": "accepted",
+            "value": false
+          },
+          {
+            "name": "reason",
+            "value": "too heavy"
+          },
+          {
+            "name": "visited",
+            "value": "weight"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Passing one gate does not accept",
+    "explanation": "700g passes the 1000g weight rule but fails the fragile limit. The unpaid condition is never evaluated.",
+    "items": [
+      {
+        "label": "result",
+        "typeLabel": "Decision",
+        "fields": [
+          {
+            "name": "accepted",
+            "value": false
+          },
+          {
+            "name": "reason",
+            "value": "fragile exceeds 500g"
+          },
+          {
+            "name": "visited",
+            "value": "weight → fragile"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "The last gate can reject",
+    "explanation": "Exactly 500g passes both size rules. PrepaidGate rejects it because it is unpaid.",
+    "items": [
+      {
+        "label": "result",
+        "typeLabel": "Decision",
+        "fields": [
+          {
+            "name": "accepted",
+            "value": false
+          },
+          {
+            "name": "reason",
+            "value": "prepayment required"
+          },
+          {
+            "name": "visited",
+            "value": "weight → fragile → prepaid"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Accept only after the tail passes",
+    "explanation": "A prepaid 500g fragile parcel passes all gates. Null reason denotes success and visited is an immutable historical list.",
+    "items": [
+      {
+        "label": "result",
+        "typeLabel": "Decision",
+        "fields": [
+          {
+            "name": "accepted",
+            "value": true
+          },
+          {
+            "name": "reason",
+            "value": null
+          },
+          {
+            "name": "visited",
+            "value": "weight → fragile → prepaid"
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,6 @@
+plain value=[  north  ]
+required live=[  north  ]
+optional live=[  north  ]
+expired optional=Optional.empty
+required rejected=missing: map
+retained entries=1, expiresAt=100
