@@ -1,0 +1,204 @@
+[
+  {
+    "title": "Circle with text",
+    "explanation": "Circle supplies radius and inherited position to the retained TextRenderer. The returned text does not draw to a screen.",
+    "items": [
+      {
+        "label": "circleText",
+        "typeLabel": "Circle",
+        "fields": [
+          {
+            "name": "x",
+            "value": 2
+          },
+          {
+            "name": "y",
+            "value": 3
+          },
+          {
+            "name": "radius",
+            "value": 4
+          },
+          {
+            "name": "draw",
+            "value": "circle at (2,3), radius=4"
+          }
+        ],
+        "references": [
+          "text : TextRenderer"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Same shape kind, SVG format",
+    "explanation": "A separate Circle uses SvgRenderer with the same geometry. Circle itself contains no format selection.",
+    "items": [
+      {
+        "label": "circleSvg",
+        "typeLabel": "Circle",
+        "fields": [
+          {
+            "name": "x",
+            "value": 2
+          },
+          {
+            "name": "y",
+            "value": 3
+          },
+          {
+            "name": "radius",
+            "value": 4
+          },
+          {
+            "name": "draw",
+            "value": "<circle cx=\"2\" cy=\"3\" r=\"4\" />"
+          }
+        ],
+        "references": [
+          "svg : SvgRenderer"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Rectangle reuses the text implementor",
+    "explanation": "Rectangle extends Shape independently of Circle. It shares the stateless text object with circleText and supplies width and height.",
+    "items": [
+      {
+        "label": "rectangleText",
+        "typeLabel": "Rectangle",
+        "fields": [
+          {
+            "name": "x",
+            "value": 5
+          },
+          {
+            "name": "y",
+            "value": 6
+          },
+          {
+            "name": "width",
+            "value": 7
+          },
+          {
+            "name": "height",
+            "value": 8
+          },
+          {
+            "name": "draw",
+            "value": "rectangle at (5,6), width=7, height=8"
+          }
+        ],
+        "references": [
+          "text : TextRenderer"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Complete the two by two combinations",
+    "explanation": "Rectangle also works with SvgRenderer. Four combinations use two shape variants and two implementor variants, without a class per pairing.",
+    "items": [
+      {
+        "label": "rectangleSvg",
+        "typeLabel": "Rectangle",
+        "fields": [
+          {
+            "name": "x",
+            "value": 5
+          },
+          {
+            "name": "y",
+            "value": 6
+          },
+          {
+            "name": "width",
+            "value": 7
+          },
+          {
+            "name": "height",
+            "value": 8
+          },
+          {
+            "name": "draw",
+            "value": "<rect x=\"5\" y=\"6\" width=\"7\" height=\"8\" />"
+          }
+        ],
+        "references": [
+          "svg : SvgRenderer"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Movement and rejected movement",
+    "explanation": "circleText moves to (9,10). A later move to (20,-1) rejects before either coordinate changes. Sharing text does not share shape positions; rectangleText stays at (5,6).",
+    "items": [
+      {
+        "label": "circleText",
+        "typeLabel": "Circle",
+        "fields": [
+          {
+            "name": "x",
+            "value": 9
+          },
+          {
+            "name": "y",
+            "value": 10
+          },
+          {
+            "name": "radius",
+            "value": 4
+          },
+          {
+            "name": "draw",
+            "value": "circle at (9,10), radius=4"
+          }
+        ],
+        "references": [
+          "text : TextRenderer"
+        ]
+      },
+      {
+        "label": "rectangleText",
+        "typeLabel": "Rectangle",
+        "fields": [
+          {
+            "name": "x",
+            "value": 5
+          },
+          {
+            "name": "y",
+            "value": 6
+          },
+          {
+            "name": "width",
+            "value": 7
+          },
+          {
+            "name": "height",
+            "value": 8
+          },
+          {
+            "name": "draw",
+            "value": "rectangle at (5,6), width=7, height=8"
+          }
+        ],
+        "references": [
+          "text : TextRenderer"
+        ]
+      },
+      {
+        "label": "rejected move",
+        "typeLabel": "Movement result",
+        "fields": [
+          {
+            "name": "rejection",
+            "value": "coordinates must be nonnegative"
+          }
+        ]
+      }
+    ]
+  }
+]
