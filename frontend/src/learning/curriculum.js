@@ -210,11 +210,33 @@ const publications = [
   ['facade', '30–40 minutes'],
   ['flyweight', '30–40 minutes'],
   ['proxy', '35–45 minutes'],
+  ['iterator', '25–35 minutes'],
+  ['observer', '40–50 minutes'],
+  ['strategy', '30–40 minutes'],
+  ['command', '40–50 minutes'],
+  ['state', '40–50 minutes'],
+  ['template-method', '35–45 minutes'],
+  ['visitor', '40–50 minutes'],
+  ['mediator', '35–45 minutes'],
+  ['memento', '35–45 minutes'],
+  ['chain-of-responsibility', '35–45 minutes'],
+  ['interpreter', '40–50 minutes'],
 ];
 const published = new Map(publications);
 
 // Catalog outcomes remain metadata: browsing never imports lesson content.
 const outcomes = {
+  "iterator": "Traverse creation-time snapshots with independent cursors; specify ordering, exhaustion, removal and later-mutation behavior.",
+  "observer": "Publish once to a declared recipient snapshot; distinguish registration, callback failures, nested publication and real production limits.",
+  "strategy": "Select and inject interchangeable policies through one contract; preserve arithmetic and validation while identifying assembly edits.",
+  "command": "Encapsulate receiver operations and successful-command history; enforce LIFO undo and preserve state after rejection.",
+  "state": "Delegate events to lifecycle state objects; enforce legal transitions and compare caller-selected strategies with state-governed behavior.",
+  "template-method": "Keep lookup and expiry ordering fixed while subclasses override found/missing hooks; compare inheritance with injected strategies.",
+  "visitor": "Trace accept/visit double dispatch over a stable element family and add independent operations while explaining new-element costs.",
+  "mediator": "Coordinate colleagues through an explicit event protocol; preserve rejected state and distinguish orchestration, observation and facades.",
+  "memento": "Save and restore opaque owner-bound snapshots; keep caretaker history separate from originator internals and command reversal.",
+  "chain-of-responsibility": "Trace ordered reject-and-stop/pass-and-continue handlers; distinguish fixed traversal from eligibility and later side effects.",
+  "interpreter": "Evaluate a defined Boolean grammar against immutable contexts; explain short-circuiting, missing bindings and bounded production reuse.",
   adapter: 'Translate incompatible arguments and results without changing the client; define validation order and distinguish Adapter from Decorator and Proxy.',
   bridge: 'Vary an abstraction hierarchy and an implementation family independently; test combinations and explain the shared primitive boundary.',
   composite: 'Query leaves and recursive groups through one contract; explain occurrence counting, shared edits, cycle rejection and checked totals.',
