@@ -1,0 +1,5 @@
+{plainReady=true, workerCreated=false}
+{ready=false, passed=false, waitEntered=true}
+{ready=false, passed=false, rechecked=true}
+{ready=true, passed=true, lateArrivalPasses=true}
+{interrupted=true, ready=false, ownedThreadsStopped=true}
