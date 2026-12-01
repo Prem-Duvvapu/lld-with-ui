@@ -1,0 +1,12 @@
+.pattern-review { max-width: 940px; }
+.pattern-case-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 8px; }
+.pattern-case-list button { text-align: left; font-weight: 500; }
+.pattern-case-list button[aria-current='step'] { border: 2px solid var(--accent); font-weight: 700; }
+.pattern-review > section { margin-top: 36px; }
+.pattern-review h2:focus { outline: 3px solid var(--text-primary); outline-offset: 4px; }
+.pattern-case .learn-notes { margin-block: 16px; }
+.pattern-feedback { margin-top: 20px; padding-top: 8px; border-top: 1px solid var(--border-primary); }
+.pattern-case-actions { margin-top: 16px; justify-content: space-between; }
+.pattern-review button:disabled { opacity: .6; cursor: default; }
+.pattern-export { margin-top: 36px; }
+.pattern-export button { margin-top: 12px; }
