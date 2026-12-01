@@ -6,6 +6,22 @@ module-construction plan; its zero remaining modules does not mean the UI work i
 
 ## Verified progress
 
+- Merge freeze checkpoint (2026-12-01): all eighteen existing concurrency lessons
+  are integrated, bringing the manifest to **68 published /1 planned**. Their
+  focused checks pass 157 Java and 104 UI checks; the seven global publication
+  suites pass 241 distinct checks after correcting a new disclosure assertion.
+  Combined full checks and release CI are in progress; no whole-project closure
+  is claimed. PR #199 released all behavioral/practice work as `856c1ef` with
+  both deployments successful and 1264 production browser checks /912 correct-MIME
+  asset responses. PR #200 merged as `0f12225` with all seven checks green,
+  3319 Java /347 suites and 1350 UI /104 files, lint/build/budgets and four UI
+  fixture contexts green. RCA-149/150 record production cleanup; RCA-151 records
+  the teaching executor's queued-Future correction. The incomplete interview WIP
+  is preserved on pushed `feat/learning-interview` at `16130f1`; its external-client
+  bootstrap fails and UI/timer validation is absent, so it remains unpublished.
+  New feature development is frozen at the user's request. The interview,
+  curriculum release gates and 59 remaining module UX signoffs remain open.
+
 - Behavioral and connected-practice integration (2026-12-01): **50 lessons /19 planned**.
   All eleven behavioral patterns join the released five creational and seven
   structural lessons. Ten requirement-driven pattern comparisons and an independent

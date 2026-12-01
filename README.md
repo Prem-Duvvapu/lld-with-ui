@@ -37,7 +37,7 @@ Dashboard visitor totals were not inspected. See `COMPLETION_HANDOFF.md` for evi
 ## Learn LLD concepts
 
 Open **Learn LLD concepts** from the homepage or the system learning path. `/learn`
-has a searchable curriculum catalog and fifty published lessons: the
+has a searchable curriculum catalog and sixty-eight published lessons: the
 **How to Learn LLD** guide, **Classes and Objects**, **Constructors and
 Initialization**, **Access Modifiers**, **Enums**, **Interfaces**,
 **Encapsulation**, **Abstraction**, **Inheritance**, **Polymorphism**,
@@ -73,20 +73,22 @@ It continues Singleton → Factory Method → Abstract Factory → Builder → P
 It then continues Adapter → Bridge → Composite → Decorator → Facade → Flyweight → Proxy.
 It continues Iterator → Observer → Strategy → Command → State → Template Method →
 Visitor → Mediator → Memento → Chain of Responsibility → Interpreter.
-The final page suggests the first ready planned topic, Introduction to Concurrency.
+It then continues through all eighteen concurrency lessons, from Introduction to
+Concurrency through Reader-Writer. The final page suggests the planned interview
+lesson.
 The SOLID pair shares five before/after responsibility pictures, canonical Java,
 verified recorded results and separate assessments. Release evidence and remaining
 gates are tracked in `COMPLETION_HANDOFF.md`. The catalog
 supports available/roadmap views, outcome search, section/review/bookmark filters,
 sorting, direct bookmarks and return navigation. Reading times and outcomes come
-from the curriculum manifest. The other 19 topics remain explicitly planned;
+from the curriculum manifest. The interview lesson remains explicitly planned;
 five proposed additions retain their labels. The capstone follows all fifteen
 individual concepts with linked reviews and an independent modeling exercise.
-All fifty lessons include source-curated class models, selectable typed
+All sixty-eight lessons include source-curated class models, selectable typed
 relationships, zoom/fullscreen controls and readable text alternatives. Phase 2
 content and local visual review are complete; all UML and principles content is
-implemented, along with all 23 design patterns. The 18 concurrency topics,
-interview content and later release/audit gates remain open.
+implemented, along with all 23 design patterns and eighteen concurrency topics.
+Interview content and later release/audit gates remain open.
 
 Practice responsibility choices at `/learn/pattern-review` with ten comparison
 cases and an independent equipment-loan exercise. At `/learn/uml-review`, reconcile
