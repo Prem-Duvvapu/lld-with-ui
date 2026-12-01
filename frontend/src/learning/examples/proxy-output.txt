@@ -1,0 +1,6 @@
+denied=access denied, attempts=0
+before first read attempts=0
+failed=source unavailable, attempts=1
+retry=Audit ready, attempts=2
+missing=unknown report, attempts=2
+again=Audit ready, attempts=2

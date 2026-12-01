@@ -1,0 +1,8 @@
+plain: circle at (2,3), radius=4
+circle at (2,3), radius=4
+<circle cx="2" cy="3" r="4" />
+rectangle at (5,6), width=7, height=8
+<rect x="5" y="6" width="7" height="8" />
+rejected: coordinates must be nonnegative
+moved: circle at (9,10), radius=4
+other: rectangle at (5,6), width=7, height=8

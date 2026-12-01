@@ -1,0 +1,112 @@
+[
+  {
+    "title": "Refuse before creation",
+    "explanation": "A denied proxy rejects a valid report ID without invoking the shared factory.",
+    "items": [
+      {
+        "label": "denied",
+        "typeLabel": "Read result",
+        "fields": [
+          {
+            "name": "message",
+            "value": "access denied"
+          },
+          {
+            "name": "attempts",
+            "value": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Construct the proxy cheaply",
+    "explanation": "The allowed proxy exists, but no read has requested a delegate yet.",
+    "items": [
+      {
+        "label": "allowed proxy",
+        "typeLabel": "Creation state",
+        "fields": [
+          {
+            "name": "attempts",
+            "value": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Keep failed creation retryable",
+    "explanation": "The first explicit read invokes the factory once. Its exception propagates; no delegate is cached.",
+    "items": [
+      {
+        "label": "first read",
+        "typeLabel": "Read result",
+        "fields": [
+          {
+            "name": "message",
+            "value": "source unavailable"
+          },
+          {
+            "name": "attempts",
+            "value": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Retry explicitly and retain the delegate",
+    "explanation": "A later read creates the store successfully and returns its report text.",
+    "items": [
+      {
+        "label": "retry",
+        "typeLabel": "Read result",
+        "fields": [
+          {
+            "name": "text",
+            "value": "Audit ready"
+          },
+          {
+            "name": "attempts",
+            "value": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Retain after a delegate read failure",
+    "explanation": "A missing ID fails inside the cached store. A later valid read reuses that same store without another factory attempt.",
+    "items": [
+      {
+        "label": "missing",
+        "typeLabel": "Read result",
+        "fields": [
+          {
+            "name": "message",
+            "value": "unknown report"
+          },
+          {
+            "name": "attempts",
+            "value": 2
+          }
+        ]
+      },
+      {
+        "label": "again",
+        "typeLabel": "Read result",
+        "fields": [
+          {
+            "name": "text",
+            "value": "Audit ready"
+          },
+          {
+            "name": "attempts",
+            "value": 2
+          }
+        ]
+      }
+    ]
+  }
+]

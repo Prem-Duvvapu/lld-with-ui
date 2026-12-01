@@ -203,11 +203,25 @@ const publications = [
   ['abstract-factory', '40–50 minutes'],
   ['builder', '35–45 minutes'],
   ['prototype', '35–45 minutes'],
+  ['adapter', '35–45 minutes'],
+  ['bridge', '35–45 minutes'],
+  ['composite', '40–50 minutes'],
+  ['decorator', '35–45 minutes'],
+  ['facade', '30–40 minutes'],
+  ['flyweight', '30–40 minutes'],
+  ['proxy', '35–45 minutes'],
 ];
 const published = new Map(publications);
 
 // Catalog outcomes remain metadata: browsing never imports lesson content.
 const outcomes = {
+  adapter: 'Translate incompatible arguments and results without changing the client; define validation order and distinguish Adapter from Decorator and Proxy.',
+  bridge: 'Vary an abstraction hierarchy and an implementation family independently; test combinations and explain the shared primitive boundary.',
+  composite: 'Query leaves and recursive groups through one contract; explain occurrence counting, shared edits, cycle rejection and checked totals.',
+  decorator: 'Compose same-contract wrappers, trace order-sensitive results and retain the base while keeping validation and arithmetic contracts explicit.',
+  facade: 'Simplify a cohesive subsystem workflow while keeping rules, mutation invariants and transaction limits with their actual owners.',
+  flyweight: 'Share immutable intrinsic values while passing per-use context; distinguish identity, equality, key completeness and pool retention costs.',
+  proxy: 'Control same-contract access and lazy acquisition with explicit validation, refusal, retry and delegate-retention policies.',
   singleton: 'Distinguish class-associated identity from equal values, initialization safety and dependency-managed lifetime; justify ordinary injection as an alternative.',
   'factory-method': 'Trace subclass-controlled product creation inside an inherited workflow and distinguish Factory Method from a simple selection factory.',
   'abstract-factory': 'Create related product families through one factory contract, check compatibility boundaries and compare Factory Method and simple factories.',

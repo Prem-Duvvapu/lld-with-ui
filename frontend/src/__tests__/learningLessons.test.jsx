@@ -39,6 +39,13 @@ import factoryMethodLesson from '../learning/lessons/factory-method';
 import abstractFactoryLesson from '../learning/lessons/abstract-factory';
 import builderLesson from '../learning/lessons/builder';
 import prototypeLesson from '../learning/lessons/prototype';
+import adapterLesson from '../learning/lessons/adapter';
+import bridgeLesson from '../learning/lessons/bridge';
+import compositeLesson from '../learning/lessons/composite';
+import decoratorLesson from '../learning/lessons/decorator';
+import facadeLesson from '../learning/lessons/facade';
+import flyweightLesson from '../learning/lessons/flyweight';
+import proxyLesson from '../learning/lessons/proxy';
 
 vi.mock('../learning/lessonLoader', () => ({ loadLesson: vi.fn() }));
 
@@ -66,13 +73,15 @@ beforeEach(() => {
     'how-to-learn-lld': guideLesson, 'oop-overview': capstoneLesson, 'class-diagram': classDiagramLesson, dry: dryLesson, 'use-case-diagram': useCaseLesson, yagni: yagniLesson, kiss: kissLesson,
     'solid-pictures': solidPicturesLesson, 'solid-code': solidCodeLesson, 'sequence-diagram': sequenceLesson, 'activity-diagram': activityLesson, 'state-machine-diagram': stateMachineLesson,
     singleton: singletonLesson, 'factory-method': factoryMethodLesson, 'abstract-factory': abstractFactoryLesson, builder: builderLesson, prototype: prototypeLesson,
+    adapter: adapterLesson, bridge: bridgeLesson, composite: compositeLesson, decorator: decoratorLesson,
+    facade: facadeLesson, flyweight: flyweightLesson, proxy: proxyLesson,
   }[id]));
 });
 
 describe('Published curriculum learning journey', () => {
   it('distinguishes the available lesson from planned topics and filters search accessibly', () => {
     renderLearning();
-    expect(screen.getByRole('button', { name: 'Available lessons (32)' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Available lessons (39)' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('link', { name: 'Classes and Objects', exact: true })).toHaveAttribute('href', '/learn/classes-and-objects');
     expect(screen.getByRole('link', { name: 'Enums', exact: true })).toHaveAttribute('href', '/learn/enums');
     expect(screen.getByRole('link', { name: 'Interfaces', exact: true })).toHaveAttribute('href', '/learn/interfaces');
@@ -85,13 +94,13 @@ describe('Published curriculum learning journey', () => {
     expect(screen.getByRole('status')).toHaveTextContent('2 available lessons');
     expect(screen.getByRole('link', { name: 'SOLID Principles with Pictures', exact: true })).toHaveAttribute('href', '/learn/solid-pictures');
     expect(screen.getByRole('link', { name: 'SOLID Principles with Code', exact: true })).toHaveAttribute('href', '/learn/solid-code');
-    fireEvent.change(screen.getByRole('combobox', { name: 'Section' }), { target: { value: 'structural' } });
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Search lessons' }), { target: { value: 'Adapter' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Section' }), { target: { value: 'behavioral' } });
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search lessons' }), { target: { value: 'Iterator' } });
     expect(screen.getByRole('status')).toHaveTextContent('0 available lessons');
     fireEvent.click(screen.getByRole('button', { name: 'View matching roadmap topics' }));
-    expect(screen.getByText('Adapter', { exact: true })).toBeVisible();
-    expect(screen.queryByRole('link', { name: 'Adapter', exact: true })).not.toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('0 available lessons · 1 planned topics · Structural patterns');
+    expect(screen.getByText('Iterator', { exact: true })).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Iterator', exact: true })).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('0 available lessons · 1 planned topics · Behavioral patterns');
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'no-match' } });
     fireEvent.click(screen.getByRole('button', { name: 'Clear lesson filters' }));
     expect(screen.getByRole('searchbox')).toHaveValue('');
@@ -438,7 +447,7 @@ describe('Published curriculum learning journey', () => {
     for (const [id, title] of stages) expect(saved[id]).toMatchObject({ notes: `${title} separate notes`, reviewed: true, bookmarked: true });
   });
 
-  it('continues through five creational patterns with independent notes and an honest structural roadmap hint', async () => {
+  it('continues through five creational patterns with independent notes and a published structural continuation', async () => {
     renderLearning('/learn/state-machine-diagram');
     await screen.findByRole('heading', { name: 'State Machine Diagram', level: 1 });
     const stages = [
@@ -459,8 +468,8 @@ describe('Published curriculum learning journey', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Mark lesson reviewed' }));
       expect(JSON.parse(localStorage.getItem(LESSON_STORAGE_KEY)).lastLessonId).toBe(id);
     }
-    expect(screen.getByText('Next planned concept: Adapter. It is not published yet.')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /^Next:/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Next: Adapter →' })).toHaveAttribute('href', '/learn/adapter');
+    expect(screen.queryByText(/Next planned concept:/)).not.toBeInTheDocument();
     for (const title of ['Builder', 'Abstract Factory', 'Factory Method', 'Singleton']) {
       fireEvent.click(screen.getByRole('link', { name: `← ${title}` }));
       await screen.findByRole('heading', { name: title, level: 1 });
@@ -470,6 +479,41 @@ describe('Published curriculum learning journey', () => {
     for (const [id, title] of stages) expect(saved[id]).toMatchObject({ notes: `${title} independent notes`, reviewed: true, bookmarked: true });
   });
 
+  it('continues Prototype through all seven structural lessons, preserves notes and stops at planned Iterator', async () => {
+    renderLearning('/learn/prototype');
+    await screen.findByRole('heading', { name: 'Prototype', level: 1 });
+    const stages = [
+      ['adapter', 'Adapter', ['Interfaces', 'Dependency']],
+      ['bridge', 'Bridge', ['Abstraction', 'Composition']],
+      ['composite', 'Composite', ['Interfaces', 'Composition']],
+      ['decorator', 'Decorator', ['Interfaces', 'Composition', 'Polymorphism']],
+      ['facade', 'Facade', ['Dependency']],
+      ['flyweight', 'Flyweight', ['Static vs Instance Members', 'Composition', 'Encapsulation']],
+      ['proxy', 'Proxy', ['Interfaces', 'Composition']],
+    ];
+    for (const [id, title, prerequisites] of stages) {
+      fireEvent.click(screen.getByRole('link', { name: `Next: ${title} →` }));
+      await waitFor(() => expect(screen.getByRole('heading', { name: title, level: 1 })).toHaveFocus());
+      expect(screen.getByRole('textbox', { name: 'Your explanation' })).toHaveValue('');
+      const reviews = within(screen.getByRole('navigation', { name: 'Prerequisite lessons' }));
+      expect(reviews.getAllByRole('link').map(link => link.textContent)).toEqual(prerequisites.map(name => `Review ${name}`));
+      fireEvent.change(screen.getByRole('textbox', { name: 'Your explanation' }), { target: { value: `${title} structural notes` } });
+      fireEvent.click(screen.getByRole('button', { name: 'Bookmark lesson' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Mark lesson reviewed' }));
+      expect(JSON.parse(localStorage.getItem(LESSON_STORAGE_KEY)).lastLessonId).toBe(id);
+    }
+    expect(screen.getByText('Next planned concept: Iterator. It is not published yet.')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Next:/ })).not.toBeInTheDocument();
+    for (const title of ['Flyweight', 'Facade', 'Decorator', 'Composite', 'Bridge', 'Adapter']) {
+      fireEvent.click(screen.getByRole('link', { name: `← ${title}` }));
+      await screen.findByRole('heading', { name: title, level: 1 });
+      expect(screen.getByRole('textbox', { name: 'Your explanation' })).toHaveValue(`${title} structural notes`);
+    }
+    const saved = JSON.parse(localStorage.getItem(LESSON_STORAGE_KEY)).lessons;
+    for (const [id, title] of stages)
+      expect(saved[id]).toMatchObject({ notes: `${title} structural notes`, reviewed: true, bookmarked: true });
+  });
+
   it('persists notes, bookmark, resume and review independently from module progress', async () => {
     localStorage.setItem('lld-progress-v1', JSON.stringify({ parking: 123 }));
     await openLesson();
@@ -477,7 +521,7 @@ describe('Published curriculum learning journey', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Bookmark lesson' }));
     fireEvent.click(screen.getByRole('button', { name: 'Mark lesson reviewed' }));
     fireEvent.click(screen.getByRole('link', { name: '← All lessons' }));
-    expect(screen.getByText(/1 of 32 available lessons marked reviewed/)).toBeInTheDocument();
+    expect(screen.getByText(/1 of 39 available lessons marked reviewed/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Bookmarked only' }));
     expect(screen.getByRole('status')).toHaveTextContent('1 available lessons');
     fireEvent.click(screen.getByRole('link', { name: 'Continue learning →' }));
@@ -488,13 +532,13 @@ describe('Published curriculum learning journey', () => {
     expect(JSON.parse(localStorage.getItem(LESSON_STORAGE_KEY)).lastLessonId).toBe('classes-and-objects');
   });
 
-  it.each(['/learn/adapter', '/learn/not-a-lesson'])('renders an honest recovery page for %s without loading content', path => {
+  it.each(['/learn/iterator', '/learn/not-a-lesson'])('renders an honest recovery page for %s without loading content', path => {
     renderLearning(path);
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Mark lesson/ })).not.toBeInTheDocument();
     expect(loadLesson).not.toHaveBeenCalled();
-    if (path === '/learn/adapter') {
-      expect(screen.getByRole('heading', { name: 'Adapter', level: 1 })).toBeInTheDocument();
+    if (path === '/learn/iterator') {
+      expect(screen.getByRole('heading', { name: 'Iterator', level: 1 })).toBeInTheDocument();
       expect(screen.getByText(/This topic is planned, not published/)).toBeInTheDocument();
       expect(screen.getByRole('link', { name: 'Start with How to Learn LLD →' })).toHaveAttribute('href', '/learn/how-to-learn-lld');
     }
@@ -528,11 +572,12 @@ describe('Published curriculum learning journey', () => {
   });
 
   it('bounds and validates stored lesson data and ignores unpublished completion marks', async () => {
-    localStorage.setItem(LESSON_STORAGE_KEY, JSON.stringify({ lastLessonId: 'adapter', lessons: { 'adapter': { reviewed: true }, 'solid-pictures': { reviewed: true, notes: 'Valid published SOLID Pictures notes' }, 'solid-code': { bookmarked: true, notes: 'Valid published SOLID Code notes' }, yagni: { reviewed: true, notes: 'Valid published YAGNI notes' }, kiss: { bookmarked: true, notes: 'Valid published KISS notes' }, dry: { reviewed: true, notes: 'Valid published DRY notes' }, 'classes-and-objects': { notes: 'x'.repeat(3000), reviewed: 'true', bookmarked: true } } }));
+    localStorage.setItem(LESSON_STORAGE_KEY, JSON.stringify({ lastLessonId: 'iterator', lessons: { iterator: { reviewed: true }, adapter: { reviewed: true, notes: 'Valid published Adapter notes' }, 'solid-pictures': { reviewed: true, notes: 'Valid published SOLID Pictures notes' }, 'solid-code': { bookmarked: true, notes: 'Valid published SOLID Code notes' }, yagni: { reviewed: true, notes: 'Valid published YAGNI notes' }, kiss: { bookmarked: true, notes: 'Valid published KISS notes' }, dry: { reviewed: true, notes: 'Valid published DRY notes' }, 'classes-and-objects': { notes: 'x'.repeat(3000), reviewed: 'true', bookmarked: true } } }));
     await openLesson();
     expect(screen.getByRole('textbox', { name: 'Your explanation' }).value).toHaveLength(2000);
     expect(screen.getByRole('button', { name: 'Mark lesson reviewed' })).toHaveAttribute('aria-pressed', 'false');
-    await waitFor(() => expect(JSON.parse(localStorage.getItem(LESSON_STORAGE_KEY)).lessons['adapter']).toBeUndefined());
+    await waitFor(() => expect(JSON.parse(localStorage.getItem(LESSON_STORAGE_KEY)).lessons.iterator).toBeUndefined());
+    expect(JSON.parse(localStorage.getItem(LESSON_STORAGE_KEY)).lessons.adapter).toMatchObject({ reviewed: true, notes: 'Valid published Adapter notes' });
     expect(JSON.parse(localStorage.getItem(LESSON_STORAGE_KEY)).lessons['solid-pictures']).toMatchObject({ reviewed: true, notes: 'Valid published SOLID Pictures notes' });
     expect(JSON.parse(localStorage.getItem(LESSON_STORAGE_KEY)).lessons['solid-code']).toMatchObject({ bookmarked: true, notes: 'Valid published SOLID Code notes' });
     expect(JSON.parse(localStorage.getItem(LESSON_STORAGE_KEY)).lessons.dry).toMatchObject({ reviewed: true, notes: 'Valid published DRY notes' });

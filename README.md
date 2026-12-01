@@ -37,7 +37,7 @@ Dashboard visitor totals were not inspected. See `COMPLETION_HANDOFF.md` for evi
 ## Learn LLD concepts
 
 Open **Learn LLD concepts** from the homepage or the system learning path. `/learn`
-has a searchable curriculum catalog and thirty-two published lessons: the
+has a searchable curriculum catalog and thirty-nine published lessons: the
 **How to Learn LLD** guide, **Classes and Objects**, **Constructors and
 Initialization**, **Access Modifiers**, **Enums**, **Interfaces**,
 **Encapsulation**, **Abstraction**, **Inheritance**, **Polymorphism**,
@@ -58,23 +58,31 @@ Initialization**, **Access Modifiers**, **Enums**, **Interfaces**,
 [**Factory Method**](https://lld-with-ui.vercel.app/learn/factory-method),
 [**Abstract Factory**](https://lld-with-ui.vercel.app/learn/abstract-factory),
 [**Builder**](https://lld-with-ui.vercel.app/learn/builder) and
-[**Prototype**](https://lld-with-ui.vercel.app/learn/prototype).
+[**Prototype**](https://lld-with-ui.vercel.app/learn/prototype),
+[**Adapter**](https://lld-with-ui.vercel.app/learn/adapter),
+[**Bridge**](https://lld-with-ui.vercel.app/learn/bridge),
+[**Composite**](https://lld-with-ui.vercel.app/learn/composite),
+[**Decorator**](https://lld-with-ui.vercel.app/learn/decorator),
+[**Facade**](https://lld-with-ui.vercel.app/learn/facade),
+[**Flyweight**](https://lld-with-ui.vercel.app/learn/flyweight) and
+[**Proxy**](https://lld-with-ui.vercel.app/learn/proxy).
 The guided sequence puts published prerequisites before dependents. Its later lessons are
 DRY → YAGNI → KISS → SOLID Pictures → SOLID Code → Sequence → Activity → State Machine.
 It continues Singleton → Factory Method → Abstract Factory → Builder → Prototype.
-The final page suggests the first ready planned topic, currently Adapter.
+It then continues Adapter → Bridge → Composite → Decorator → Facade → Flyweight → Proxy.
+The final page suggests the first ready planned topic, currently Iterator.
 The SOLID pair shares five before/after responsibility pictures, canonical Java,
 verified recorded results and separate assessments. Release evidence and remaining
 gates are tracked in `COMPLETION_HANDOFF.md`. The catalog
 supports available/roadmap views, outcome search, section/review/bookmark filters,
 sorting, direct bookmarks and return navigation. Reading times and outcomes come
-from the curriculum manifest. The other 37 topics remain explicitly planned;
+from the curriculum manifest. The other 30 topics remain explicitly planned;
 five proposed additions retain their labels. The capstone follows all fifteen
 individual concepts with linked reviews and an independent modeling exercise.
-All thirty-two lessons include source-curated class models, selectable typed
+All thirty-nine lessons include source-curated class models, selectable typed
 relationships, zoom/fullscreen controls and readable text alternatives. Phase 2
 content and local visual review are complete; all UML and principles content is
-implemented, along with all five creational patterns. The other 18 patterns,
+implemented, along with all five creational and seven structural patterns. The 11 behavioral patterns,
 concurrency, interview content and later release/audit gates
 remain open.
 
@@ -499,8 +507,8 @@ A domain exception never maps to a 5xx — a rule violation is the caller's prob
 ## Testing
 
 ```bash
-cd backend  && mvn test        # 3098 tests across 326 suites
-cd frontend && npx vitest run  # 1154 tests across 81 files
+cd backend  && mvn test        # 3168 tests across 333 suites
+cd frontend && npx vitest run  # 1217 tests across 88 files
 ```
 
 Six suites are cross-cutting rather than per-module, and they exist because each one

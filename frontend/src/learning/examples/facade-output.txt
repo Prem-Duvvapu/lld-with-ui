@@ -1,0 +1,5 @@
+plain=100, remaining=1
+facade=100, remaining=1
+rejected=not enough seats, remaining=1
+last=50, remaining=0
+first still=2, 100, 1

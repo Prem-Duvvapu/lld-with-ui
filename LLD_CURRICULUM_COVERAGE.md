@@ -2,11 +2,11 @@
 
 Audited: 2026-10-23, with source corrections from #167, KV runtime ordering from
 #168, and the OOP lesson deliveries below. This is the Phase 0 source and
-delivery-gap audit, **not a completed curriculum**. Updated 2026-11-30: there are thirty-two published lessons
-and 37 undelivered topics. The canonical IDs, publication status, grouping and
+delivery-gap audit, **not a completed curriculum**. Updated 2026-12-01: there are thirty-nine published lessons
+and 30 undelivered topics. The canonical IDs, publication status, grouping and
 prerequisite graph live in `frontend/src/learning/curriculum.js`.
 
-All thirty-two published lessons also include source-curated class models with
+All thirty-nine published lessons also include source-curated class models with
 selectable typed connectors and complete text alternatives. This foundational
 view does not substitute for the dedicated UML lessons and their delivery gates.
 
@@ -85,13 +85,13 @@ view does not substitute for the dedicated UML lessons and their delivery gates.
 
 | Topic ID and title | Learning outcome | Prerequisites | Inspected evidence and intended practice | Exercise / assessment | Missing delivery |
 |---|---|---|---|---|---|
-| `adapter` — Adapter | Translate an incompatible collaborator interface into a client's required contract. | `interfaces`, `dependency` | No verified application Adapter teaching mapping in [E23](#e23); do not rename any wrapper an adapter. | Adapt a legacy notification API and test argument/result translation without changing the client. | G: compiled incompatible-interface example, diagram and Adapter/Decorator/Proxy contrast. |
-| `bridge` — Bridge | Vary an abstraction and its implementation dimension independently rather than multiplying subclasses. | `abstraction`, `composition` | No verified two-dimension Bridge module mapping in [E23](#e23); composing two strategies alone is insufficient evidence. | Add one abstraction variant and one implementation variant and count which classes actually change. | G: new compiled two-dimension example and Bridge-versus-Adapter comparison. |
-| `composite` — Composite | Treat leaves and groups through one component contract and recursively evaluate a tree. | `interfaces`, `composition` | [E08](#e08): Condition, immutable AND/OR/NOT nodes, validated tree builder and live evaluation. Practice `/featureflag`. | Compose nested targeting conditions and predict short-circuit results for two user contexts. | G: tree visual, production-linked Java walkthrough and explained modeling exercise. |
-| `decorator` — Decorator | Add behavior through same-contract wrappers while retaining the wrapped component. | `interfaces`, `composition`, `polymorphism` | [E04](#e04): CoffeeDecorator and add-ons are used by CoffeeMachine; [E07](#e07): optional StatsDecorator. | Compose two add-ons and show price/ingredient changes without mutating the base component. | G: wrapper-stack visual, tested trace and distinction from inheritance and Proxy. |
-| `facade` — Facade | Offer a cohesive entry point over several collaborators without pretending that it removes their responsibilities. | `dependency` | [E02](#e02), [E13](#e13): ParkingLotService coordinates repositories and policy factories. Practice `/parking-lot`. | Walk entry-to-exit through the facade and decide which invariant belongs in the repository lock. | G: client/subsystem visual, tested workflow explanation and facade-versus-god-object tradeoff. |
-| `flyweight` — Flyweight | Share immutable intrinsic state while keeping per-use extrinsic context separate. | `static-and-instance`, `composition`, `encapsulation` | No verified intrinsic/extrinsic-state pool teaching mapping in [E23](#e23); shared enums alone are not sufficient evidence. | Pool immutable glyph styles while keeping positions external, then test safe sharing and an incorrect mutable design. | G: new compiled pool example, ownership/memory explanation and use/avoid guidance. |
-| `proxy` — Proxy | Control access to another object through the same contract and distinguish that intent from added behavior. | `interfaces`, `composition` | No verified application Proxy teaching mapping in [E23](#e23); framework proxies are not a substitute for inspecting client behavior. | Add a lazy access proxy and verify when its expensive delegate is created and when calls are refused. | G: new tested example, delegation diagram and comparison with Decorator/Adapter. |
+| `adapter` — Adapter | Translate an incompatible collaborator interface into a client's required contract. | `interfaces`, `dependency` | [E50](#e50): canonical unchanged client, incompatible pager arguments/results and explicit rejection order. [E23](#e23) remains the no-positive-production-mapping limit; Cache StatsDecorator is a same-contract contrast. | Adapt a thermometer’s sensor ID, tenths-Fahrenheit reading and unavailable sentinel to a stable Celsius client contract; test precedence and call counts. | Delivered: `/learn/adapter`, canonical Java/output/scalars, typed class model, interface/result translation, distinct prediction and independent exercise/rubric; combined browser/release gates remain open. |
+| `bridge` — Bridge | Vary an abstraction and its implementation dimension independently rather than multiplying subclasses. | `abstraction`, `composition` | [E51](#e51): Circle/Rectangle crossed with Text/SVG implementors, independent abstraction/implementor extension probes and a direct baseline. [E23](#e23) supplies no verified production Bridge mapping; Parking policies are a contrast. | Build notice variants over line-renderer variants, add one type on each axis and count new classes, wiring edits and shared-primitive limits. | Delivered: `/learn/bridge`, canonical Java/output/scalars, both variation dimensions and typed model, state/rejection checks and independent assessment; combined browser/release gates remain open. |
+| `composite` — Composite | Treat leaves and groups through one component contract and recursively evaluate a tree. | `interfaces`, `composition` | [E52](#e52): canonical work-item DAG with occurrence totals, shared edits, cycle rejection and overflow; [E08](#e08): actual immutable condition trees and bounded controller/service evaluation. Practice `/featureflag`. | Build a shipment weight/manifest model with a strict tree, rejecting duplicate positions, reparenting and cycles before mutation; contrast that ownership policy with the lesson’s shared DAG. | Delivered: `/learn/composite`, recursive canonical Java/output/scalars, class model, occurrence/ownership limits, bounded production checks and independent exercise/rubric; combined browser/release gates remain open. |
+| `decorator` — Decorator | Add behavior through same-contract wrappers while retaining the wrapped component. | `interfaces`, `composition`, `polymorphism` | [E53](#e53): same-contract fee/discount chains, order, repetition and checked cents; [E04](#e04): actual CoffeeDecorator/add-on construction and behavior. Cache StatsDecorator in [E07](#e07) is separate supporting evidence. | Wrap a parcel estimate with a surcharge and cap; independently assert both orders, repeated layers, preserved base and validation/overflow boundaries. | Delivered: `/learn/decorator`, canonical wrapper Java/output/scalars, retained-chain model, explicit arithmetic/order contracts, bounded Coffee checks and independent assessment; combined browser/release gates remain open. |
+| `facade` — Facade | Offer a cohesive entry point over several collaborators without pretending that it removes their responsibilities. | `dependency` | [E54](#e54): canonical admission quote/reservation/result workflow with direct assembly and ledger-owned invariant; [E02](#e02)/[E13](#e13): actual Parking facade. Practice `/parking-lot`. | Design a workshop enrollment facade, compare direct assembly, share a capacity ledger across clients and distinguish historical results from payment/transaction authority. | Delivered: `/learn/facade`, canonical Java/output/scalars, typed subsystem model, shared-ledger/overflow and bounded real Parking workflow checks, prediction and independent exercise; combined browser/release gates remain open. |
+| `flyweight` — Flyweight | Share immutable intrinsic state while keeping per-use extrinsic context separate. | `static-and-instance`, `composition`, `encapsulation` | [E55](#e55): immutable GlyphStyle, document-scoped StylePool and external Placement prove local sharing and context independence. [E23](#e23) retains the no-positive-production-mapping limit. | Pool immutable tile styles with complete exact-value keys, replace external placement context and test separate-pool identity, invalid insertion and retention limits. | Delivered: `/learn/flyweight`, canonical Java/output/scalars, intrinsic/extrinsic model, key/identity/ownership checks, distinct prediction and independent exercise/rubric; no measured savings or production mapping claimed; combined browser/release gates remain open. |
+| `proxy` — Proxy | Control access to another object through the same contract and distinguish that intent from added behavior. | `interfaces`, `composition` | [E56](#e56): same-contract Report proxy, fixed access flag, lazy supplier, failed/null acquisition retry and delegate retention. [E23](#e23) supplies no verified application Proxy mapping. | Create an image-description proxy with explicit input/refusal/acquisition/read-failure policies; test exact factory counts, explicit retries, reuse and unchanged client calls. | Delivered: `/learn/proxy`, canonical Java/output/scalars, optional-delegate model, failure/alias/whitespace checks, prediction and independent exercise/rubric; combined browser/release gates remain open. |
 
 ## Behavioral patterns
 
@@ -1089,6 +1089,125 @@ owned shape is bounded; no arbitrary cyclic graph, resource, persistence identit
 or concurrent snapshot guarantee follows from the pattern name. Parking snapshots
 are a bounded contrast, not a claimed production Prototype implementation.
 
+## Structural publication evidence — 2026-12-01
+
+The manifest now publishes seven structural lessons after Prototype, in the order
+Adapter → Bridge → Composite → Decorator → Facade → Flyweight → Proxy. The last
+available lesson suggests planned Iterator. This brings the inventory to 39
+published / 30 planned within the unchanged 69 topics and five proposed-addition
+labels. Durations are reading/practice estimates owned by the manifest, not
+measured completion times. Canonical Java is executed by the named suites; browser
+illustrations replay verified scalar fixtures rather than running a JVM.
+
+The source and focused author checks below do not establish combined regression,
+frozen browser fidelity or production delivery. Those remain parent validation
+and release gates. Phase 4 remains open for all 11 behavioral patterns and the
+cross-pattern comparison/application assessment; 18 concurrency topics, interview
+preparation, recurring-domain UML integration and the separate module audit also
+remain open.
+
+<a id="e50"></a>
+### E50 — Adapter argument/result translation at a stable client boundary
+
+The [lesson](frontend/src/learning/lessons/adapter.js),
+[class model](frontend/src/learning/class-models/adapter.js) and
+[canonical Java](frontend/src/learning/examples/adapter/) translate recipient and
+text into mailbox/UTF-8 arguments, then numeric status into a receipt without
+changing AlertClient. [AdapterLessonExampleTest](backend/src/test/java/com/lld/learning/AdapterLessonExampleTest.java)
+checks rejection precedence before invocation, byte limits and exact whitespace,
+payload copying, target-only calls, output/scalars and compiler boundaries. Its
+real StatsDecorator checks support a same-contract contrast, not a fabricated
+production Adapter. Thermometer transfer practice changes units and failure
+representation rather than merely renaming the pager.
+
+<a id="e51"></a>
+### E51 — Bridge with two independently exercised dimensions
+
+The [lesson](frontend/src/learning/lessons/bridge.js),
+[class model](frontend/src/learning/class-models/bridge.js) and
+[canonical Java](frontend/src/learning/examples/bridge/) begin with direct text
+assembly, then pair two Shape variants with two Renderer implementations.
+[BridgeLessonExampleTest](backend/src/test/java/com/lld/learning/BridgeLessonExampleTest.java)
+checks every pairing, forwarded primitives, atomic rejected movement, independent
+positions and output/scalars. An independent client adds Ring and CompactRenderer
+without changing existing types; a new unsupported primitive could require all
+implementors to change. Parking policy composition remains a bounded source
+contrast, not positive evidence for this two-dimension pattern.
+
+<a id="e52"></a>
+### E52 — Composite occurrence semantics and graph validity
+
+The [lesson](frontend/src/learning/lessons/composite.js),
+[class model](frontend/src/learning/class-models/composite.js) and
+[canonical Java](frontend/src/learning/examples/composite/) expose common queries
+for leaves and groups. Shared groups count once per occurrence, retained edits
+remain live, and cycle checks reject before insertion. Child membership snapshots
+share child objects; checked aggregate overflow does not roll back valid structure.
+[CompositeLessonExampleTest](backend/src/test/java/com/lld/learning/CompositeLessonExampleTest.java)
+checks these contracts, exact output/scalars and bounded actual Feature Flag
+construction/evaluation/replacement behavior. The teaching graph's sealing, cycle
+policy and additive identity are not claimed for arbitrary production Conditions.
+The independent shipment exercise deliberately requires a strict tree with private
+ownership metadata, rejecting duplicates and reparenting instead of reusing the
+canonical graph's shared-occurrence policy.
+
+<a id="e53"></a>
+### E53 — Decorator wrapper order and a preserved base
+
+The [lesson](frontend/src/learning/lessons/decorator.js),
+[class model](frontend/src/learning/class-models/decorator.js) and
+[canonical Java](frontend/src/learning/examples/decorator/) use one Quote contract
+for base and fee/discount wrappers. Order, repeated layers, floored discount cents
+and overflow have explicit contracts; the original base is retained unchanged.
+[DecoratorLessonExampleTest](backend/src/test/java/com/lld/learning/DecoratorLessonExampleTest.java)
+checks independent orders/boundaries, exact output/scalars and actual Coffee
+construction/add-on behavior. Uniform signatures alone prove neither arbitrary
+behavioral substitution nor immutable delegates; the lesson keeps those limits
+separate from its bounded positive production mapping.
+
+<a id="e54"></a>
+### E54 — Facade coordination with subsystem-owned invariants
+
+The [lesson](frontend/src/learning/lessons/facade.js),
+[class model](frontend/src/learning/class-models/facade.js) and
+[canonical Java](frontend/src/learning/examples/facade/) compare direct assembly
+with one cohesive book operation. Pure checked pricing precedes reservation;
+SeatLedger owns its complete capacity invariant across direct clients and shared
+facades. [FacadeLessonExampleTest](backend/src/test/java/com/lld/learning/FacadeLessonExampleTest.java)
+checks refusal/history, shared-ledger behavior, output/scalars and actual Parking
+entry, isolated preview, paid exit, released spot and repeated-exit refusal.
+Parking completeExit and releaseSpot remain separate operations; the facade does
+not manufacture a cross-resource transaction or a Mediator peer protocol.
+
+<a id="e55"></a>
+### E55 — Flyweight intrinsic keys, context and retention
+
+The [lesson](frontend/src/learning/lessons/flyweight.js),
+[class model](frontend/src/learning/class-models/flyweight.js) and
+[canonical Java](frontend/src/learning/examples/flyweight/) separate immutable
+style values from external placement. [FlyweightLessonExampleTest](backend/src/test/java/com/lld/learning/FlyweightLessonExampleTest.java)
+checks all key dimensions, exact strings, local identity versus equality,
+independent contexts, rejected insertion and output/scalars. The pool strongly
+retains distinct styles and constructs temporary lookup candidates even on hits;
+no eviction, bounded memory, allocation-free lookup, concurrency or measured
+performance benefit is promised. Public direct construction and separate pools
+can yield equal but distinct styles. No positive production mapping is asserted.
+
+<a id="e56"></a>
+### E56 — Proxy validation, access and acquisition failure policies
+
+The [lesson](frontend/src/learning/lessons/proxy.js),
+[class model](frontend/src/learning/class-models/proxy.js) and
+[canonical Java](frontend/src/learning/examples/proxy/) preserve the Report client
+contract while refusing access and delaying delegate acquisition.
+[ProxyLessonExampleTest](backend/src/test/java/com/lld/learning/ProxyLessonExampleTest.java)
+checks invalid-input-before-denial, zero forbidden factory calls, throwing/null
+acquisition with later explicit retry, retained delegates after read failure,
+uncached results, supplier aliasing, map snapshots and exact output/scalars.
+Permissions are fixed per instance; this is not revocable authentication or a
+security boundary against direct access. Single-thread confinement, absent
+resource cleanup and the no-positive-production-mapping limit remain explicit.
+
 ## Authoritative semantic references
 
 These references constrain future teaching; they are not evidence that its lesson
@@ -1113,5 +1232,5 @@ were manually inspected and the relevant Java suites remain required validation.
 
 When publishing a lesson, update its matrix row and manifest status together, add
 compile-tested examples and explained assessments, and verify actual practice links.
-Preserve the five proposed-addition labels. The remaining 37 topic deliveries,
+Preserve the five proposed-addition labels. The remaining 30 topic deliveries,
 curriculum integration/release gates, and separate 60-module UX review remain open.

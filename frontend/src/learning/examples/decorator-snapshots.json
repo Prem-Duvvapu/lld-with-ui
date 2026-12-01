@@ -1,0 +1,129 @@
+[
+  {
+    "title": "Start with a plain quote",
+    "explanation": "checkout accepts the Quote contract and returns the base amount; no wrapper is needed.",
+    "items": [
+      {
+        "label": "base",
+        "typeLabel": "BaseQuote",
+        "fields": [
+          {
+            "name": "amountCents",
+            "value": 1000
+          },
+          {
+            "name": "description",
+            "value": "base"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Discount the fee too",
+    "explanation": "The outer discount asks the fee wrapper, which asks the base. Return values unwind as 1000 \u2192 1200 \u2192 960.",
+    "items": [
+      {
+        "label": "base",
+        "typeLabel": "BaseQuote",
+        "fields": [
+          {
+            "name": "amountCents",
+            "value": 1000
+          },
+          {
+            "name": "description",
+            "value": "base"
+          }
+        ]
+      },
+      {
+        "label": "feeThenOff",
+        "typeLabel": "PercentOff",
+        "fields": [
+          {
+            "name": "amountCents",
+            "value": 960
+          },
+          {
+            "name": "description",
+            "value": "base -> fee(200) -> off(20%)"
+          }
+        ],
+        "references": [
+          "PercentOff \u2192 HandlingFee \u2192 base"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Keep the fee outside the discount",
+    "explanation": "Changing the retained chain changes the policy: 1000 \u2192 800 \u2192 1000. The same two wrapper classes produce a different amount.",
+    "items": [
+      {
+        "label": "offThenFee",
+        "typeLabel": "HandlingFee",
+        "fields": [
+          {
+            "name": "amountCents",
+            "value": 1000
+          },
+          {
+            "name": "description",
+            "value": "base -> off(20%) -> fee(200)"
+          }
+        ],
+        "references": [
+          "HandlingFee \u2192 PercentOff \u2192 base"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Repeat an additive wrapper",
+    "explanation": "Two distinct fee objects each contribute 200 cents. Decorator does not deduplicate repeated behavior.",
+    "items": [
+      {
+        "label": "twice",
+        "typeLabel": "HandlingFee",
+        "fields": [
+          {
+            "name": "amountCents",
+            "value": 1400
+          },
+          {
+            "name": "description",
+            "value": "base -> fee(200) -> fee(200)"
+          }
+        ],
+        "references": [
+          "HandlingFee \u2192 HandlingFee \u2192 base"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Reject invalid configuration and retain the base",
+    "explanation": "A 101 percent wrapper is rejected during construction. The previously created base still quotes 1000 cents.",
+    "items": [
+      {
+        "label": "base",
+        "typeLabel": "BaseQuote",
+        "fields": [
+          {
+            "name": "amountCents",
+            "value": 1000
+          },
+          {
+            "name": "description",
+            "value": "base"
+          },
+          {
+            "name": "rejection",
+            "value": "percent must be 0..100"
+          }
+        ]
+      }
+    ]
+  }
+]

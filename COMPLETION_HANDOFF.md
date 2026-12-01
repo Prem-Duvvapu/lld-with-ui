@@ -6,6 +6,30 @@ module-construction plan; its zero remaining modules does not mean the UI work i
 
 ## Verified progress
 
+- Structural release integration (2026-12-01): **39 lessons /30 planned**.
+  Adapter, Bridge, Composite, Decorator, Facade, Flyweight and Proxy have
+  canonical Java, exact outputs/scalars, curated class models, distinct
+  prediction feedback and independent exercises. Independent peer reviews found
+  no semantic blockers; Adapter narration now matches its validation order.
+  Manifest, catalog, guided forward/back navigation, notes/prerequisites,
+  coverage E50–E56 and planned Iterator recovery are integrated. The 69 topics
+  and five proposed-addition labels remain intact. Phase 4 still needs all 11
+  behavioral patterns and cross-pattern comparison/application work. The 18
+  concurrency topics, interview lesson, connected UML assessment, curriculum
+  release gates and independent 60-module audit remain open.
+  Full Maven package passes **3168 tests /333 suites**; the full frontend run
+  passes **1217 tests /88 files** (one worker, 30s CLI allowance, repository/CI
+  defaults unchanged). Lint passes with zero errors /14 existing warnings;
+  final grid-layout build passes both budgets at 313838-byte entry /44703-byte
+  largest non-entry. The first full backend run exited143 without an assertion
+  failure; the preserved Surefire dump records Maven shutdown, with the external
+  termination cause unproven. The complete retry passes and is the release proof.
+  RCA-143 corrects the Feature Flag AND short-circuit context claim; RCA-144
+  records the intrinsic field-column fix found by desktop browser review.
+  Final grid browser checks, CI and deployment remain release gates. Evidence:
+  `/home/prem/validation/lld-structural-*` and
+  `/home/prem/validation/lld-structural-browser/`. No application servers started.
+
 - KV controlled-clock integration (2026-12-01): GET/PEEK observe the repository
   clock after lookup; CAS checks that clock under its existing atomic operation.
   Package-private simulation clock/delay seams keep system time and the real
@@ -26,7 +50,11 @@ module-construction plan; its zero remaining modules does not mean the UI work i
   different browser clock. Screenshots were inspected. This is intercepted
   real-service evidence, not live HTTP E2E. No application servers were started.
   RCA-142 records the verified test/UI assumption defect; the historical WSL
-  incident's exact cause remains unproven. PR/CI/deployment are separate gates.
+  incident's exact cause remains unproven. [PR #197](https://github.com/Prem-Duvvapu/lld-with-ui/pull/197)
+  merged as `74d1990` after all seven checks passed; normal CI passes 3098 Java
+  and 1154 frontend tests. Vercel deployment 8187085790 and backend deployment
+  8187082039 report success. Read-only production smoke passes four light/dark
+  mobile/desktop contexts with correct JS/CSS MIME types and no API mutations.
   Evidence: `/home/prem/validation/kv-ttl-*` and
   `/home/prem/validation/lld-kv-clock-browser/`.
 
