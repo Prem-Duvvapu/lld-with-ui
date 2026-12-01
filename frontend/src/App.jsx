@@ -7,6 +7,7 @@ import Skeleton from './components/ui/Skeleton'
 import BackendStatusBanner from './components/BackendStatusBanner'
 import PageErrorBoundary from './components/PageErrorBoundary'
 import PatternReviewSession from './learning/PatternReviewSession'
+import UmlReviewSession from './learning/uml-review/UmlReviewSession'
 import { GITHUB_REPO_URL } from './data/moduleSourceLinks'
 import { ALL_LLDS, itemPath } from './data/moduleCatalog'
 import { rememberModule } from './utils/navigationMemory'
@@ -16,6 +17,7 @@ const LearningPath = lazy(() => import('./pages/LearningPath'))
 const Learn = lazy(() => import('./pages/Learn'))
 const Lesson = lazy(() => import('./pages/Lesson'))
 const PatternReview = lazy(() => import('./pages/PatternReview'))
+const UmlReview = lazy(() => import('./pages/UmlReview'))
 
 // Lazy on purpose: an eager glob put all 45 module pages in the entry chunk, so
 // every visitor downloaded ~1.5 MB to look at one of them. Each page is now its
@@ -259,6 +261,7 @@ export default function App() {
   return (
     <Layout>
       <PatternReviewSession>
+      <UmlReviewSession>
       <PageErrorBoundary key={pathname}>
         <Suspense fallback={<PageLoading />}>
         <Routes>
@@ -266,6 +269,7 @@ export default function App() {
           <Route path="/learning-path" element={<LearningPath />} />
           <Route path="/learn" element={<Learn />} />
           <Route path="/learn/pattern-review" element={<PatternReview />} />
+          <Route path="/learn/uml-review" element={<UmlReview />} />
           <Route path="/learn/:lessonId" element={<Lesson />} />
           {routes.map(({ path, Page }) => (
             <Route key={path} path={`/${path}`} element={<Page />} />
@@ -274,6 +278,7 @@ export default function App() {
         </Routes>
         </Suspense>
       </PageErrorBoundary>
+      </UmlReviewSession>
       </PatternReviewSession>
       <BackendStatusBanner />
     </Layout>

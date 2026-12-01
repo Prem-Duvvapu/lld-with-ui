@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
 import UmlReview, { UML_DRAFT_LIMIT } from '../pages/UmlReview';
 import { classModel, diagrams, useCaseModel, sequenceModel, activityModel, stateMachineModel } from '../learning/uml-review/models';
 import { sources, output, snapshots, run, perspectives, predictions, transfer, rubric } from '../learning/uml-review/practice';
@@ -14,7 +15,7 @@ import { validateStateMachineModel } from '../learning/diagrams/stateMachineMode
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
 const ready = async () => {
-  render(<UmlReview />);
+  render(<UmlReview />, { wrapper: MemoryRouter });
   for (const title of [classModel.title, ...diagrams.map(model => model.title)])
     await screen.findByRole('heading', { name: title, exact: true }, { timeout: 10000 });
 };
@@ -212,12 +213,12 @@ describe('Standalone recurring-domain UML comparison/application', () => {
     expect(prepared.value).toBe(prior);
     fireEvent.click(screen.getByRole('button', { name: 'Prepare text export' }));
     expect(prepared.value).toContain('revised five-view model');
-    expect(screen.getByText(/In-page draft only/)).toHaveTextContent('refresh or leaving this page loses it');
+    expect(screen.getByText(/Drafts stay in this tab/)).toHaveTextContent('a reload or close clears them');
     expect(screen.getByText(/no file is saved automatically/)).toBeVisible();
   });
 
   it('keeps draft state isolated to one mount and provides a genuine all-five transfer rubric', async () => {
-    const view = render(<UmlReview />);
+    const view = render(<UmlReview />, { wrapper: MemoryRouter });
     const draft = await screen.findByRole('textbox', { name: 'Your five-view model and predicted trace' });
     fireEvent.change(draft, { target: { value: 'private scratch thought' } });
     view.unmount();
