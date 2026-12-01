@@ -1,0 +1,5 @@
+immediate while held=false
+timed while held=false; edits=0
+interrupted=true; flag cleared on catch=true
+after release=true; final edits=1
+all stopped=true
