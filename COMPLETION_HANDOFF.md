@@ -6,6 +6,39 @@ module-construction plan; its zero remaining modules does not mean the UI work i
 
 ## Verified progress
 
+- Behavioral and connected-practice integration (2026-12-01): **50 lessons /19 planned**.
+  All eleven behavioral patterns join the released five creational and seven
+  structural lessons. Ten requirement-driven pattern comparisons and an independent
+  equipment-loan exercise are available at `/learn/pattern-review`. At
+  `/learn/uml-review`, one canonical reservation protocol connects all five UML
+  views, six recorded observations, three mismatch tasks and an independent
+  projector-loan change. Both practice routes retain bounded drafts across related
+  lesson navigation within the tab and offer explicit text export; reload/close
+  clears those drafts. They do not add topics or alter module/lesson storage.
+  Manifest, coverage E57–E67, catalog links, prerequisites and guided navigation
+  agree on 50 published /19 planned, with Introduction to Concurrency next.
+  Independent semantic peer reviews are complete. Full Maven package passes
+  **3296 tests /345 suites**; the full frontend run passes **1349 tests /103 files**
+  with one worker and a 30s CLI allowance; repository/CI defaults are unchanged.
+  Lint has zero errors /14 existing warnings. Build budgets pass at **315022-byte
+  entry /45643-byte largest non-entry**. Frozen-build browser review passes
+  **2528 checks**: 1784 lesson checks, 288 pattern-comparison checks and 456
+  connected UML checks, each across eight light/dark ×320/390/768/1440 contexts.
+  Source/output/scalars, normal-size text, typed connectors, all five UML viewers,
+  keyboard/fullscreen focus, assessment feedback, real reference round trips,
+  catalog focus and bounded/exported drafts were checked. Additional fit-width
+  reading screenshots cover all five UML views in both themes at 320/1440px;
+  representative mobile/desktop captures were inspected. RCA-145–148 record
+  the corrected input layout, authored state legend and teaching-contract gaps.
+  Earlier new-test/browser-harness failures remain in their logs and are not
+  counted as passes. Normal CI, merge and deployed resource review remain release
+  gates. The 18 concurrency topics and interview lesson remain unpublished;
+  later curriculum integration and 59 of 60 module UX signoffs remain open.
+  Separate H2O/pool cleanup branches and concurrency lesson drafts are not part
+  of this validation. Evidence: `/home/prem/validation/lld-behavioral-*`,
+  `/home/prem/validation/lld-behavioral-browser/` and
+  `/home/prem/validation/lld-pattern-review/`. No application servers started.
+
 - Structural release integration (2026-12-01): **39 lessons /30 planned**.
   Adapter, Bridge, Composite, Decorator, Facade, Flyweight and Proxy have
   canonical Java, exact outputs/scalars, curated class models, distinct
@@ -26,7 +59,11 @@ module-construction plan; its zero remaining modules does not mean the UI work i
   termination cause unproven. The complete retry passes and is the release proof.
   RCA-143 corrects the Feature Flag AND short-circuit context claim; RCA-144
   records the intrinsic field-column fix found by desktop browser review.
-  Final grid browser checks, CI and deployment remain release gates. Evidence:
+  PR #198 merged as `1e03cef` after all seven checks passed. Vercel deployment
+  8187283195 and backend deployment 8187279853 succeeded. Final local grid review
+  passed 1960 checks /eight contexts; real-network production review passed
+  980 checks /four light/dark mobile/desktop contexts with 624 correct-MIME
+  asset responses. These close this structural release gate. Evidence:
   `/home/prem/validation/lld-structural-*` and
   `/home/prem/validation/lld-structural-browser/`. No application servers started.
 

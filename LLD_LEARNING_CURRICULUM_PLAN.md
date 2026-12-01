@@ -851,5 +851,23 @@ cross-view semantic discrepancy. Parent adds catalog/breadcrumb links, related
 concept links, bounded tab-session draft continuity, explicit copy/export and
 keyboard-scrollable source regions. Reload/close behavior is stated. The
 renderer’s authored legend API prevents unrelated reservation timing claims.
-Combined regression, actual-route visual and release verification are the
-remaining gates for this scoped assessment, not a completed Phase 7.
+Combined regression and frozen-build actual-route visual review now pass as
+recorded below. CI and deployed review remain release gates for this scoped
+assessment; Phase 7 is not complete.
+
+### Combined local validation checkpoint
+
+Full Maven package passes **3296 tests /345 suites**; the full frontend suite
+passes **1349 tests /103 files** with one worker and a 30s CLI allowance, without
+changing repository or CI defaults. Lint reports zero errors /14 existing warnings.
+The production build passes budgets at **315022-byte entry /45643-byte largest
+non-entry**. The frozen bundle passes **1784 behavioral-lesson checks**, **288
+ten-case pattern-practice checks** and **456 connected-UML checks**, each across
+eight light/dark ×320/390/768/1440 contexts. Extra reading-view screenshots and
+representative mobile/desktop captures were inspected. Real reference navigation
+preserves bounded practice drafts, export snapshots and catalog focus. Earlier
+harness/test failures remain preserved; only complete final green runs count.
+This closes combined local review for this batch. Normal CI, merge and production
+resource checks remain before its release; Phase 4 stays open until those pass.
+The recurring-domain UML assessment is implemented and locally verified; it does
+not close the remaining whole-curriculum or 60-module UX audit requirements.
