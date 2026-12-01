@@ -1,0 +1,118 @@
+[
+  {
+    "title": "Compare plain and nested access",
+    "explanation": "The sequential baseline and NestedCounter increment both return one. NestedCounter calls read while already owning its lock.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Hold observation",
+        "fields": [
+          {
+            "name": "plainValue",
+            "value": 1
+          },
+          {
+            "name": "nestedValue",
+            "value": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Acquire the outer hold",
+    "explanation": "The controller owns the lock once. The hold count describes this thread, not the number of waiting threads.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Hold observation",
+        "fields": [
+          {
+            "name": "holdCount",
+            "value": 1
+          },
+          {
+            "name": "owner",
+            "value": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Acquire a second hold",
+    "explanation": "The same controller reacquires immediately. Another thread cannot unlock or acquire it; its pre-interrupted lockInterruptibly call throws without acquiring.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Hold observation",
+        "fields": [
+          {
+            "name": "holdCount",
+            "value": 2
+          },
+          {
+            "name": "otherExcluded",
+            "value": true
+          },
+          {
+            "name": "wrongUnlockRejected",
+            "value": true
+          },
+          {
+            "name": "interruptibleRejected",
+            "value": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Release only the inner hold",
+    "explanation": "One unlock reduces the count to one. The outer critical section still owns the lock.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Hold observation",
+        "fields": [
+          {
+            "name": "holdCount",
+            "value": 1
+          },
+          {
+            "name": "owner",
+            "value": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Release and join",
+    "explanation": "After the outer unlock another thread using ordinary lock succeeds despite being pre-interrupted; its interrupt status remains set. Every owned worker is joined.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Hold observation",
+        "fields": [
+          {
+            "name": "holdCount",
+            "value": 0
+          },
+          {
+            "name": "plainAcquired",
+            "value": true
+          },
+          {
+            "name": "interruptPreserved",
+            "value": true
+          },
+          {
+            "name": "allStopped",
+            "value": true
+          }
+        ]
+      }
+    ]
+  }
+]
