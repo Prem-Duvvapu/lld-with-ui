@@ -1,0 +1,10 @@
+direct legacy status: 202
+queued for box:7
+translated mailbox=7 bytes=4 text=[ Hi ] calls=1
+queued for box:99
+unicode bytes=12 calls=2
+recipient must be box:1..box:99
+message exceeds 12 UTF-8 bytes
+after rejection calls=2 mailbox=99
+busy for box:1
+recovered: queued for box:1

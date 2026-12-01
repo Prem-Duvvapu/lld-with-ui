@@ -1,0 +1,182 @@
+[
+  {
+    "title": "Start with a direct call",
+    "explanation": "A known-valid one-off call supplies UTF-8 bytes and mailbox 7 directly. The legacy response is the integer 202; no target client is involved.",
+    "items": [
+      {
+        "label": "plain call",
+        "typeLabel": "Legacy response",
+        "fields": [
+          {
+            "name": "status",
+            "value": 202
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Translate without changing the client",
+    "explanation": "AlertClient calls MessageSender. PagerAdapter turns box:7 into 7 and preserves the spaces in the four-byte message. It maps 202 to accepted=true.",
+    "items": [
+      {
+        "label": "client result",
+        "typeLabel": "Client result",
+        "fields": [
+          {
+            "name": "outcome",
+            "value": "queued for box:7"
+          }
+        ]
+      },
+      {
+        "label": "legacy attempt",
+        "typeLabel": "LegacyPager",
+        "fields": [
+          {
+            "name": "calls",
+            "value": 1
+          },
+          {
+            "name": "mailbox",
+            "value": 7
+          },
+          {
+            "name": "byteCount",
+            "value": 4
+          },
+          {
+            "name": "text",
+            "value": " Hi "
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Count bytes rather than characters",
+    "explanation": "Six é characters occupy twelve UTF-8 bytes. The upper mailbox boundary 99 and byte boundary 12 both succeed through the same client.",
+    "items": [
+      {
+        "label": "unicode result",
+        "typeLabel": "Client result",
+        "fields": [
+          {
+            "name": "outcome",
+            "value": "queued for box:99"
+          }
+        ]
+      },
+      {
+        "label": "legacy attempt",
+        "typeLabel": "LegacyPager",
+        "fields": [
+          {
+            "name": "calls",
+            "value": 2
+          },
+          {
+            "name": "mailbox",
+            "value": 99
+          },
+          {
+            "name": "byteCount",
+            "value": 12
+          },
+          {
+            "name": "text",
+            "value": "éééééé"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Reject before invoking the adaptee",
+    "explanation": "box:0 with a null message fails the recipient guard first. Seven é characters then fail the byte limit. Neither request changes the last legacy attempt.",
+    "items": [
+      {
+        "label": "rejected requests",
+        "typeLabel": "Adapter result",
+        "fields": [
+          {
+            "name": "recipientFailure",
+            "value": "recipient must be box:1..box:99"
+          },
+          {
+            "name": "lengthFailure",
+            "value": "message exceeds 12 UTF-8 bytes"
+          }
+        ]
+      },
+      {
+        "label": "unchanged legacy attempt",
+        "typeLabel": "LegacyPager",
+        "fields": [
+          {
+            "name": "calls",
+            "value": 2
+          },
+          {
+            "name": "mailbox",
+            "value": 99
+          },
+          {
+            "name": "byteCount",
+            "value": 12
+          },
+          {
+            "name": "text",
+            "value": "éééééé"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Busy is a result; later calls still work",
+    "explanation": "A separate busy pager returns 429, mapped to a normal busy client result. The original client can send OK afterward; no sticky rejection or automatic retry exists.",
+    "items": [
+      {
+        "label": "busy client",
+        "typeLabel": "Client result",
+        "fields": [
+          {
+            "name": "outcome",
+            "value": "busy for box:1"
+          },
+          {
+            "name": "calls",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "label": "original client",
+        "typeLabel": "Client result",
+        "fields": [
+          {
+            "name": "outcome",
+            "value": "queued for box:1"
+          },
+          {
+            "name": "calls",
+            "value": 3
+          },
+          {
+            "name": "mailbox",
+            "value": 1
+          },
+          {
+            "name": "byteCount",
+            "value": 2
+          },
+          {
+            "name": "text",
+            "value": "OK"
+          }
+        ]
+      }
+    ]
+  }
+]
