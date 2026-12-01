@@ -1,0 +1,122 @@
+[
+  {
+    "title": "Execute the plain transfer",
+    "explanation": "A single-threaded debit and credit needs no lock. The total is conserved.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Scope observation",
+        "fields": [
+          {
+            "name": "plainFirst",
+            "value": 7
+          },
+          {
+            "name": "plainSecond",
+            "value": 13
+          },
+          {
+            "name": "plainTotal",
+            "value": 20
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Share one coarse lock",
+    "explanation": "The controller owns the lock for key A. A different real thread attempts key B on the same lock and cannot acquire it immediately.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Scope observation",
+        "fields": [
+          {
+            "name": "fineGrained",
+            "value": false
+          },
+          {
+            "name": "otherKeyAcquired",
+            "value": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Separate disjoint key locks",
+    "explanation": "Key B uses a distinct lock. Its worker acquires and completes while the controller retains key A. This is an acquisition/progress observation, not a CPU parallelism or speed measurement.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Scope observation",
+        "fields": [
+          {
+            "name": "fineGrained",
+            "value": true
+          },
+          {
+            "name": "otherKeyAcquired",
+            "value": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Order a two-key transfer",
+    "explanation": "KeyLedger acquires both account locks in ascending key order and publishes both balances before releasing either.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Scope observation",
+        "fields": [
+          {
+            "name": "first",
+            "value": 7
+          },
+          {
+            "name": "second",
+            "value": 13
+          },
+          {
+            "name": "total",
+            "value": 20
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Reject without partial mutation",
+    "explanation": "An insufficient transfer preserves both balances and the total. All comparison workers have stopped.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Scope observation",
+        "fields": [
+          {
+            "name": "rejected",
+            "value": true
+          },
+          {
+            "name": "first",
+            "value": 7
+          },
+          {
+            "name": "second",
+            "value": 13
+          },
+          {
+            "name": "total",
+            "value": 20
+          },
+          {
+            "name": "allStopped",
+            "value": true
+          }
+        ]
+      }
+    ]
+  }
+]
