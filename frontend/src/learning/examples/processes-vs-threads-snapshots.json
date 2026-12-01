@@ -1,0 +1,110 @@
+[
+  {
+    "title": "Read the parent baseline",
+    "explanation": "The parent constructs one counter with ten before starting either worker.",
+    "items": [
+      {
+        "label": "parent baseline",
+        "typeLabel": "ProcessReport",
+        "fields": [
+          {
+            "name": "baseline",
+            "value": 10
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Share an object across threads",
+    "explanation": "Each worker keeps its own local slot, reaches the same heap counter and increments under that counter monitor. Both observe the parent process ID.",
+    "items": [
+      {
+        "label": "threads",
+        "typeLabel": "ProcessReport",
+        "fields": [
+          {
+            "name": "afterThreads",
+            "value": 12
+          },
+          {
+            "name": "sameObject",
+            "value": true
+          },
+          {
+            "name": "threadSamePid",
+            "value": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Launch the first owned child JVM",
+    "explanation": "The child initializes its own class-associated counter from zero and increments it to one. Its text is sent over a pipe, not shared heap references.",
+    "items": [
+      {
+        "label": "first child",
+        "typeLabel": "ProcessReport",
+        "fields": [
+          {
+            "name": "childOneBefore",
+            "value": 0
+          },
+          {
+            "name": "childOneAfter",
+            "value": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Launch a fresh second child JVM",
+    "explanation": "The second JVM also starts from zero. Each child is verified different from the parent; raw process IDs and timings are omitted.",
+    "items": [
+      {
+        "label": "second child",
+        "typeLabel": "ProcessReport",
+        "fields": [
+          {
+            "name": "childTwoBefore",
+            "value": 0
+          },
+          {
+            "name": "childTwoAfter",
+            "value": 1
+          },
+          {
+            "name": "childrenDifferentFromParent",
+            "value": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Retain parent state and reap children",
+    "explanation": "The parent counter is unchanged by both child increments. All threads were joined and both owned children exited and were reaped before return.",
+    "items": [
+      {
+        "label": "final",
+        "typeLabel": "ProcessReport",
+        "fields": [
+          {
+            "name": "parentAfterChildren",
+            "value": 12
+          },
+          {
+            "name": "workersStopped",
+            "value": true
+          },
+          {
+            "name": "childrenStopped",
+            "value": true
+          }
+        ]
+      }
+    ]
+  }
+]
