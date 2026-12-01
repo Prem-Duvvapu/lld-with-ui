@@ -9836,3 +9836,50 @@ private next declaration. Peer review used plain source reads.
 Audit every named comparison and every exercise input/output against its source
 requirement before marking a phase complete. Validate independent tasks as
 implementable contracts, and distinguish object state from Java inherited members.
+
+
+## RCA-149: H2O atom failures leaked acquired semaphore permits
+
+### 1. Overview & Severity
+High concurrency lifecycle defect in the H2O primitive. An atom that failed after
+successful acquisition could permanently retain capacity, preventing later work
+from entering. The cleanup fix does not reset a broken barrier or undo a bond.
+
+### 2. Symptoms & Error Logs
+The focused red suite ran 13 checks with nine failures and zero errors. Tests
+observed hydrogen/oxygen capacity below the initial 2/1 permits after interrupted
+barrier waits, broken peers and recorder exceptions. Earlier failures were
+preserved in `/home/prem/validation/h2o-cleanup-red.log` and its report.
+
+### 3. Root Cause
+Both atom methods acquired a semaphore, then invoked recorder/barrier operations
+before releasing it on the normal path. InterruptedException, wrapped
+BrokenBarrierException, RuntimeException or Error bypassed release after a
+successful acquisition. Moving release around acquisition itself would also be
+wrong: an interrupted acquire must not create an unearned permit.
+
+### 4. Diagnostic Commands
+Inspect `backend/src/main/java/com/lld/concurrency/h2o/model/H2OBonder.java`.
+Run from backend:
+`mvn -q -Dtest=H2OBonderCleanupTest,H2OBonderTest,H2OServiceTest test`.
+The author serialized Maven with the shared validation flock; no servers ran.
+
+### 5. Step-by-Step Resolution
+1. Reproduce missing capacity on actual atom threads, including interrupted
+   acquisition/waiting, broken peers and recorder failures at each phase.
+2. Put the recorder/barrier/departure body in try/finally strictly after a
+   successful semaphore acquisition, releasing the matching permit in finally.
+3. Keep exception identities and existing wrapped broken-barrier behavior.
+   Retain already committed output/count when the bond recorder throws; preserve
+   the broken barrier until a caller chooses a fresh primitive.
+4. Verify actual reacquisition, successful later trios when the barrier remains
+   usable, fresh-primitive recovery and bounded termination of all owned threads.
+   The focused final suite passes 19 checks (13 new and six existing), with zero
+   failures/errors. Green logs and reports are in
+   `/home/prem/validation/h2o-cleanup-green*`. Combined release checks are separate.
+
+### 6. Preventative Measures
+Pair every successful resource acquisition with finally cleanup. Test both
+pre-acquisition rejection and post-acquisition failure so cleanup cannot inflate
+capacity. Check real recovery behavior as well as counters, preserve exception
+contracts, and join every test-owned worker without relying on daemon exit.
