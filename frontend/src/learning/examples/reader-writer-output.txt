@@ -1,0 +1,5 @@
+{plainStock=1, workerCreated=false}
+{heldReaders=2, writerAcquired=false}
+{stock=2, unsafeUpgradeRefused=true, writerHeldReadRefused=true, writerHeldWriteRefused=true}
+{downgradedStock=4, competingWriterAcquired=false}
+{retainedStock=6, currentStock=7, snapshotImmutable=true, ownedThreadsStopped=true}
