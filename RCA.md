@@ -9791,3 +9791,48 @@ Search AGENTS.md, CLAUDE.md and README.md for claim-and-stop contrasts.
 Describe request handling, acceptance, rejection and continuation separately.
 Verify each production chain's own contract before comparing it with other
 linked-handler structures; the common shape does not determine stop semantics.
+
+
+## RCA-148: Pattern practice prose omitted required construction and request contracts
+
+### 1. Overview & Severity
+Moderate learning-content coherence gaps found by independent peer review before
+release. Working examples and rendering checks alone did not prove complete
+comparison requirements or independently implementable exercises.
+
+### 2. Symptoms & Error Logs
+The initial nine decision cases never contrasted Builder with Factory Method and
+Abstract Factory, despite the coverage plan's explicit supporting-material rule.
+The Chain exercise requested a forbidden-name handler but its stated request had
+no filename. Peer review also found an omitted accepted draft edit in the State
+model summary and the inaccurate phrase inherited private Gate.next.
+
+### 3. Root Cause
+Authored comparison and exercise prose was checked for presence and rendering,
+but not fully reconciled with the requirement list, request schema or exact Java
+member/accepted-event contracts. Correct canonical examples did not validate
+these separate teaching claims.
+
+### 4. Diagnostic Commands
+Compare LLD_CURRICULUM_COVERAGE.md's supporting pattern comparisons with
+patternDecisions.js; inspect the Chain exercise and its request fields. Compare
+the State model summary with DraftState and the Gate association prose with its
+private next declaration. Peer review used plain source reads.
+
+### 5. Step-by-Step Resolution
+1. Add a tenth requirement-driven case for staged construction, explicit Builder
+   validation/reuse/ownership and Factory Method/Abstract Factory/constructor
+   contrasts; retain a justified plain-constructor alternative.
+2. Make the independent Chain extension explicitly add filename, place its gate
+   after media and before authentication, and specify safe/blocked/missing-name
+   outcomes while preserving earlier failure precedence. Align the audit matrix.
+3. State that draft editing is internal and only other unlisted events reject.
+   Describe next as the private field declared in Gate, not an inherited member.
+4. Recheck all ten cases (15 UI checks) and State/Chain rendering/assessment
+   (12 UI checks), preserving canonical Java and fixtures unchanged. Combined
+   browser and release evidence is recorded separately.
+
+### 6. Preventative Measures
+Audit every named comparison and every exercise input/output against its source
+requirement before marking a phase complete. Validate independent tasks as
+implementable contracts, and distinguish object state from Java inherited members.

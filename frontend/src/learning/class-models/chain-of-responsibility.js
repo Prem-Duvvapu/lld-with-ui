@@ -116,7 +116,7 @@ export default {
       "kind": "Association",
       "from": "WeightGate",
       "to": "Gate",
-      "explanation": "A WeightGate object also retains its successor through the inherited private Gate.next field. This retained link is distinct from its extends relationship; the successor can be any Gate subtype.",
+      "explanation": "A WeightGate object also retains its successor through the private next field declared in the Gate base class. This retained link is distinct from its extends relationship; the successor can be any Gate subtype.",
       "multiplicity": "Each WeightGate → 0..1 successor Gate; a successor may be shared by multiple heads.",
       "navigation": "Head object → successor through the inherited traversal; no reverse link or public rewiring operation."
     },

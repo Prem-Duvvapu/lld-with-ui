@@ -1,6 +1,6 @@
 export default {
   "title": "Publication dispatch and guarded state changes",
-  "summary": "Class-per-state event behavior matches DRAFT \u2192 SCHEDULED, SCHEDULED \u2192 DRAFT or PUBLISHED; all other events reject.",
+  "summary": "Class-per-state event behavior matches DRAFT \u2192 SCHEDULED, SCHEDULED \u2192 DRAFT or PUBLISHED; draft edit is internal; all other unlisted events reject.",
   "classes": [
     {
       "name": "Publication",

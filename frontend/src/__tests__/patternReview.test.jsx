@@ -32,13 +32,13 @@ describe('Pattern decisions and independent application', () => {
     open();
     fireEvent.click(screen.getByRole('button', { name: 'Compare reasoning' }));
     expect(screen.getByRole('status')).toHaveTextContent('Choose a proposed design');
-    expect(screen.getByText('0 of 9 cases explored on this page.', { exact: false })).toBeVisible();
+    expect(screen.getByText('0 of 10 cases explored on this page.', { exact: false })).toBeVisible();
     expect(screen.queryByRole('region', { name: 'Design reasoning' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: patternDecisions[0].options[0][1] }));
     fireEvent.click(screen.getByRole('button', { name: 'Compare reasoning' }));
     expect(screen.getByRole('region', { name: 'Design reasoning' })).toHaveTextContent('Factory Method');
     expect(screen.getByLabelText('Defend your decision')).toHaveValue('');
-    expect(screen.getByText('1 of 9 cases explored on this page.', { exact: false })).toBeVisible();
+    expect(screen.getByText('1 of 10 cases explored on this page.', { exact: false })).toBeVisible();
   });
 
   it('keeps each case answer and feedback separate, with stable keyboard navigation and editable bounded drafts', async () => {
@@ -99,7 +99,7 @@ describe('Pattern decisions and independent application', () => {
       feedback.add(region.textContent);
     }
     expect(feedback.size).toBe(entry.options.length);
-    expect(screen.getByText('1 of 9 cases explored on this page.', { exact: false })).toBeVisible();
+    expect(screen.getByText('1 of 10 cases explored on this page.', { exact: false })).toBeVisible();
     await waitFor(() => expect(screen.getByRole('heading', { level: 2, name: `${index + 1}. ${entry.title}` })).toHaveFocus());
   });
 

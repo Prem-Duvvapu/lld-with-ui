@@ -23,6 +23,17 @@ export const patternDecisions = [
     lessons: ['abstract-factory', 'factory-method', 'singleton'],
   },
   {
+    id: 'incremental-construction', title: 'Assemble one request in steps',
+    problem: 'A client receives the parts of one immutable report request over several steps. It must validate the completed combination before producing a request. Reusing the assembly helper must not change earlier requests. There is no related product family or inherited creator workflow. Which boundary addresses the present construction problem?',
+    options: [
+      ['builder', 'Collect inputs in an assembly helper, validate at build, and return independent immutable results.', 'Builder addresses staged construction of one product. Specify setter-time versus build-time validation, reuse and snapshot ownership explicitly: the pattern alone does not make a result immutable or the builder thread-safe. A constructor or named factory is simpler when a few values are available together.'],
+      ['creator', 'Override product creation inside an inherited workflow.', 'Factory Method varies the product supplied by a creator subclass. That is a different extension requirement from assembling one configured product incrementally. A creator may use a builder internally, but the roles should remain explicit.'],
+      ['family', 'Introduce a provider that creates several related product kinds.', 'Abstract Factory supplies related product families. This requirement has one product assembled in steps, with no family-selection requirement. A family implementation can use builders without making the two responsibilities equivalent.'],
+    ],
+    checks: ['Distinguish assembling one product from creator-subclass selection and related-family creation.', 'Define complete-product validation, helper reuse and result ownership; explain when a plain constructor would suffice.'],
+    lessons: ['builder', 'factory-method', 'abstract-factory', 'constructors'],
+  },
+  {
     id: 'policy-lifecycle', title: 'Who chooses the next behavior?',
     problem: 'A reservation accepts different commands before and after confirmation. Accepted commands change its lifecycle; rejected commands must preserve its current state. The context delegates commands to state objects that enforce legal transitions. Which responsibility should remain central?',
     options: [

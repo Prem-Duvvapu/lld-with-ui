@@ -75,11 +75,11 @@ export default {
       }
     ]
   },
-  "exercise": "Build a document-upload eligibility chain over an immutable request (byteCount, mediaType, authenticated). Require positive byteCount, then check a configured 2048-byte maximum, exact allowed media type, and authentication in that order. Add an independent extension gate rejecting names on a forbidden-name list after media validation. Keep traversal and result history separate from upload side effects.",
+  "exercise": "Build a document-upload eligibility chain over an immutable request (byteCount, mediaType, authenticated). Require positive byteCount, then check a configured 2048-byte maximum, exact allowed media type, and authentication in that order. Then extend the request schema with filename and add an independent FilenameGate after media validation and before authentication. That gate first rejects null/blank filenames, then exact names on a configured forbidden-name list. Keep earlier byte/media failures first. For allowed image/png, a 1024-byte authenticated safe.png request passes; blocked.png rejects at FilenameGate even if authentication would also fail. A wrong media type rejects before that gate. State whether filename whitespace is preserved and use the same exact-match policy in your tests. Keep traversal and result history separate from upload side effects.",
   "rubric": [
     "Reject an oversized wrong-type anonymous upload at size only; reject a small wrong-type request at size → media only; reject an unauthenticated valid-type request at the authentication gate. Assert exact first reason and trace.",
     "Accept exactly 2048 bytes with allowed media and authentication; reject 2049 and Integer.MAX_VALUE without arithmetic overflow. Reject zero/negative byte counts and null requests before policy execution.",
-    "Add a name rule as an external handler, wire its chosen position, and prove an earlier rejection never invokes it. Account for the wiring edit rather than claiming zero changes everywhere.",
+    "Extend the request with filename, add FilenameGate as an independently compiled handler after media and before authentication, and prove an earlier rejection never invokes it. Check null/blank, safe.png, blocked.png and the declared whitespace policy. Account for the wiring edit rather than claiming zero changes everywhere.",
     "Run two requests through one fixed chain and confirm the first immutable result/trace remains unchanged. A failed check performs no upload, charge or redemption.",
     "Compare the ladder and chain on the same input table. Explain pass-and-continue versus claim-and-stop and why the real Coupon mutable-link implementation needs its own reconfiguration policy."
   ],
