@@ -56,20 +56,26 @@ public final class H2OBonder {
     public void hydrogen() throws InterruptedException {
         recorder.record(EventType.HYDROGEN_ATTEMPT, "H", currentOutputLength());
         hydrogenSemaphore.acquire();
-        recorder.record(EventType.HYDROGEN_ACQUIRED, "H", currentOutputLength());
-        awaitBarrier();
-        recorder.record(EventType.HYDROGEN_DEPARTED, "H", currentOutputLength());
-        hydrogenSemaphore.release();
+        try {
+            recorder.record(EventType.HYDROGEN_ACQUIRED, "H", currentOutputLength());
+            awaitBarrier();
+            recorder.record(EventType.HYDROGEN_DEPARTED, "H", currentOutputLength());
+        } finally {
+            hydrogenSemaphore.release();
+        }
     }
 
     /** Called by an oxygen-atom thread: acquires, waits at the barrier, releases. */
     public void oxygen() throws InterruptedException {
         recorder.record(EventType.OXYGEN_ATTEMPT, "O", currentOutputLength());
         oxygenSemaphore.acquire();
-        recorder.record(EventType.OXYGEN_ACQUIRED, "O", currentOutputLength());
-        awaitBarrier();
-        recorder.record(EventType.OXYGEN_DEPARTED, "O", currentOutputLength());
-        oxygenSemaphore.release();
+        try {
+            recorder.record(EventType.OXYGEN_ACQUIRED, "O", currentOutputLength());
+            awaitBarrier();
+            recorder.record(EventType.OXYGEN_DEPARTED, "O", currentOutputLength());
+        } finally {
+            oxygenSemaphore.release();
+        }
     }
 
     private void awaitBarrier() throws InterruptedException {
