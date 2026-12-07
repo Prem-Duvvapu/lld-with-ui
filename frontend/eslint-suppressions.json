@@ -341,11 +341,6 @@
       "count": 3
     }
   },
-  "src/lld/thread-pool/ThreadPoolPage.jsx": {
-    "react-hooks/purity": {
-      "count": 1
-    }
-  },
   "src/lld/tictactoe/TicTacToePage.jsx": {
     "jsx-a11y/click-events-have-key-events": {
       "count": 1

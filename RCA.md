@@ -10429,3 +10429,23 @@ Change the lesson to /parking-lot. Independently read the actual Parking page re
 
 ### 6. Preventative Measures
 Validate authored module links against registered routes, not only against lesson data. Keep route recovery visible and include the actual lesson-to-module-to-lesson roundtrip in the combined browser review.
+
+## RCA-170: Module lint retained a resolved Thread Pool purity suppression
+
+### 1. Overview & Severity
+Moderate integration-build defect: the normal lint command exited 2 despite zero rule errors after the Thread Pool UI refactor.
+
+### 2. Symptoms & Error Logs
+full-lint.log reports fourteen warnings and unused suppressions. A temporary-file full prune identified only src/lld/thread-pool/ThreadPoolPage.jsx / react-hooks/purity, count 1, as newly stale. Evidence: /home/prem/validation/lld-module-ux-integration/suppression-cleanup.json.
+
+### 3. Root Cause
+The refactor removed the old finding but left its bulk-suppression entry. ESLint correctly rejects obsolete suppression retention even when active source rules pass.
+
+### 4. Diagnostic Commands
+Run npm run lint. Copy eslint-suppressions.json outside the repository, run ESLint with that temporary suppressions location and --prune-suppressions, then compare every key with the original before changing the canonical file.
+
+### 5. Step-by-Step Resolution
+Remove only the proven stale ThreadPoolPage entry and assert all other entries equal the temporary result. Rerun standard npm run lint without bypass flags: exit 0, zero errors and fourteen existing warnings. No rule was weakened and no unrelated baseline was pruned.
+
+### 6. Preventative Measures
+Reconcile suppressions when refactoring their owning files. Inspect a temporary prune diff first, retain real findings and require the normal complete lint command before release.
