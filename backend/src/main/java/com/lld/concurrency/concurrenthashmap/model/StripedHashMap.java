@@ -67,8 +67,11 @@ public final class StripedHashMap<K, V> {
             segment.put(key, value);
             recorder.record(EventType.PUT_SUCCESS, String.valueOf(key), String.valueOf(value), idx, segment.size(), totalSizeUnderNoLock());
         } finally {
-            recorder.record(EventType.SEGMENT_LOCK_RELEASED, String.valueOf(key), null, idx, segments[idx].size(), totalSizeUnderNoLock());
-            lock.unlock();
+            try {
+                recorder.record(EventType.SEGMENT_LOCK_RELEASED, String.valueOf(key), null, idx, segments[idx].size(), totalSizeUnderNoLock());
+            } finally {
+                lock.unlock();
+            }
         }
     }
 
@@ -88,8 +91,11 @@ public final class StripedHashMap<K, V> {
             }
             return value;
         } finally {
-            recorder.record(EventType.SEGMENT_LOCK_RELEASED, String.valueOf(key), null, idx, segments[idx].size(), totalSizeUnderNoLock());
-            lock.unlock();
+            try {
+                recorder.record(EventType.SEGMENT_LOCK_RELEASED, String.valueOf(key), null, idx, segments[idx].size(), totalSizeUnderNoLock());
+            } finally {
+                lock.unlock();
+            }
         }
     }
 
@@ -110,8 +116,11 @@ public final class StripedHashMap<K, V> {
             }
             return removed;
         } finally {
-            recorder.record(EventType.SEGMENT_LOCK_RELEASED, String.valueOf(key), null, idx, segments[idx].size(), totalSizeUnderNoLock());
-            lock.unlock();
+            try {
+                recorder.record(EventType.SEGMENT_LOCK_RELEASED, String.valueOf(key), null, idx, segments[idx].size(), totalSizeUnderNoLock());
+            } finally {
+                lock.unlock();
+            }
         }
     }
 
@@ -141,8 +150,11 @@ public final class StripedHashMap<K, V> {
             recorder.record(EventType.MERGE_SUCCESS, String.valueOf(key), String.valueOf(newValue), idx, segment.size(), totalSizeUnderNoLock());
             return newValue;
         } finally {
-            recorder.record(EventType.SEGMENT_LOCK_RELEASED, String.valueOf(key), null, idx, segments[idx].size(), totalSizeUnderNoLock());
-            lock.unlock();
+            try {
+                recorder.record(EventType.SEGMENT_LOCK_RELEASED, String.valueOf(key), null, idx, segments[idx].size(), totalSizeUnderNoLock());
+            } finally {
+                lock.unlock();
+            }
         }
     }
 
@@ -172,8 +184,11 @@ public final class StripedHashMap<K, V> {
             recorder.record(EventType.COMPUTE_IF_ABSENT_COMPUTED, String.valueOf(key), String.valueOf(computed), idx, segment.size(), totalSizeUnderNoLock());
             return computed;
         } finally {
-            recorder.record(EventType.SEGMENT_LOCK_RELEASED, String.valueOf(key), null, idx, segments[idx].size(), totalSizeUnderNoLock());
-            lock.unlock();
+            try {
+                recorder.record(EventType.SEGMENT_LOCK_RELEASED, String.valueOf(key), null, idx, segments[idx].size(), totalSizeUnderNoLock());
+            } finally {
+                lock.unlock();
+            }
         }
     }
 
