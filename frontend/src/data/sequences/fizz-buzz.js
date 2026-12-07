@@ -8,13 +8,13 @@
 export default {
   title: 'Multithreaded FizzBuzz — Shared Lock + Condition, Mutually Exclusive Predicates',
   description:
-    'How FizzBuzzService#run spins up four named threads ("number-thread", "fizz-thread", "buzz-thread", "fizzbuzz-thread") against one FizzBuzzPrinter. All four share a single ReentrantLock and Condition guarding one counter; each thread awaits while the counter does not match its own predicate (divisible-by-15, by-3-only, by-5-only, or neither), then prints, advances the counter, and signalAll()s so the others re-check — the four predicates are mutually exclusive and exhaustive, so exactly one thread ever matches a given counter value.',
+    'How FizzBuzzService#run spins up four named threads ("number-thread", "fizz-thread", "buzz-thread", "fizzbuzz-thread") against one FizzBuzzPrinter. All four share a single ReentrantLock and Condition guarding one counter; each thread awaits while the counter does not match its own predicate (divisible-by-15, by-3-only, by-5-only, or neither), then prints, advances the counter, and signalAll()s so the others re-check. Attempts record initial checks, await rechecks and completion checks at counter n+1; they do not describe live thread states. This is an illustrative legal schedule — the four predicates are mutually exclusive and exhaustive, so exactly one thread ever matches a given counter value.',
   flows: [
     {
       id: 'fizzbuzz-shared-lock-condition',
       label: 'POST /run — four threads await/signal on one shared Condition to interleave 1..n correctly',
       description:
-        'A run request (n=5) starts all four threads immediately; each blocks on the shared Condition until the counter matches its predicate. counter=1 and 2 only match "number"; 3 matches "fizz" (div by 3, not 5); 4 matches "number" again; 5 matches "buzz" (div by 5, not 3) — producing "1 2 Fizz 4 Buzz" (FizzBuzzServiceTest asserts the canonical output for n up to 30 with no duplicates or gaps).',
+        'Illustrative legal schedule, not a fixed trace: a run request (n=5) starts all four threads; a worker waits on the shared Condition until the counter matches its predicate. counter=1 and 2 only match "number"; 3 matches "fizz" (div by 3, not 5); 4 matches "number" again; 5 matches "buzz" (div by 5, not 3) — producing "1 2 Fizz 4 Buzz" (the printed order is fixed, while lock acquisition and attempt order vary across runs).',
       participants: [
         { id: 'client', name: 'Client', kind: 'actor' },
         { id: 'controller', name: 'FizzBuzzController', kind: 'component', stereotype: 'controller' },
@@ -42,7 +42,7 @@ export default {
         { from: 'printer', to: 'fizzTh', text: 'lock.unlock()', deactivate: 'printer' },
         { type: 'note', over: ['numTh', 'fizzTh', 'buzzTh'], text: 'number-thread prints "4" next (counter=4), then buzz-thread wakes for counter=5 -> "Buzz". Final: "1 2 Fizz 4 Buzz".' },
         { from: 'service', to: 'numTh', text: 'thread.join() on all four threads' },
-        { from: 'service', to: 'controller', text: 'return RunResult {result: "1 2 Fizz 4 Buzz", orderedTrace[]}', type: 'return', deactivate: 'service' },
+        { from: 'service', to: 'controller', text: 'return RunResult {result: "1 2 Fizz 4 Buzz", events[]}', type: 'return', deactivate: 'service' },
         { from: 'controller', to: 'client', text: '200 OK — full ordered trace for replay', type: 'return' },
       ],
     },

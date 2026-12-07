@@ -16,7 +16,7 @@ export default {
     'Each of the four categories must be handled by its own dedicated thread',
     'The solution must use real thread synchronization primitives (lock + condition), not a shared flag polled in a busy loop',
     'Every meaningful state transition (attempt, printed) must be observable with a timestamp and thread identity for diagnostics/visualization',
-    'A run must complete in bounded time (seconds) so it can be driven synchronously over HTTP'
+    'Cap requested work and detect workers that outlive the join budget; an HTTP wait ending must not be presented as proof that every worker has terminated'
   ],
   entities: [
     {
@@ -59,8 +59,8 @@ export default {
       name: 'FizzBuzzService',
       description: 'Orchestrates one run: builds a fresh FizzBuzzPrinter, starts the four real Threads against it, waits for completion, and assembles the ordered RunResult.',
       fields: [
-        { name: 'MAX_N', type: 'int', description: 'Safety ceiling so a run always finishes in seconds' },
-        { name: 'RUN_TIMEOUT_SECONDS', type: 'long', description: 'Upper bound the service waits on Thread.join() before treating the run as a server-side fault' }
+        { name: 'MAX_N', type: 'int', description: 'Validation ceiling of 3000, limiting requested work without guaranteeing completion time' },
+        { name: 'RUN_TIMEOUT_SECONDS', type: 'long', description: '15-second wall-clock deadline used across joins; timeout or waiting-thread interruption triggers worker interrupts and a server-side failure' }
       ],
       methods: [
         { name: 'run(RunRequest)', returns: 'RunResult', description: 'Validates n, starts all four threads, blocks until every thread finishes, returns the full ordered trace plus the assembled sequence' }
@@ -68,7 +68,7 @@ export default {
     },
     {
       name: 'FizzBuzzController',
-      description: 'REST facade — POST /api/concurrency/fizz-buzz/run executes a bounded, synchronous run and returns the RunResult as JSON.',
+      description: 'REST facade — POST /api/concurrency/fizz-buzz/run executes a synchronous run with a capped upper bound and returns the RunResult as JSON.',
       fields: [],
       methods: [
         { name: 'run(RunRequest)', returns: 'ResponseEntity<RunResult>', description: 'Delegates to FizzBuzzService.run and returns 200 with the full trace' }
@@ -104,7 +104,7 @@ export default {
     },
     {
       name: 'Open/Closed (OCP)',
-      description: 'A fifth category (e.g. "Buzz-Fizz-7" for multiples of 7) plugs in as one more worker(...) call with its own predicate/formatter, without touching the other three threads.'
+      description: 'The worker loop reuses predicate/formatter behavior for the four fixed roles. A fifth divisor rule needs an explicit category precedence and revised existing predicates: 7 currently belongs to number, 21 to fizz, 35 to buzz and 105 to fizzbuzz. Adding another matching worker alone would make the chosen token depend on scheduling.'
     },
     {
       name: 'Fail Fast',
@@ -126,22 +126,22 @@ export default {
   extensibility: [
     {
       area: 'Additional categories',
-      description: 'Adding a fifth divisor rule is one more worker(...) call plus one more thread — the monitor\'s mutual-exclusion-and-signal-all shape does not change.',
+      description: 'Keep the shared lock/condition loop, but define the category precedence and revise the existing predicates to preserve a complete, disjoint partition. Add the public entry point, thread assembly and trace event types together; a private worker(...) call alone is not an extension API.',
       difficulty: 'Easy'
     },
     {
       area: 'Fairness',
-      description: 'new ReentrantLock(true) gives FIFO lock acquisition among the four waiting threads, trading a little throughput for predictable wake order.',
+      description: 'new ReentrantLock(true) favors longer-waiting lock acquirers under contention. It does not determine thread scheduling or the next printing role, and does not promise a fixed wakeup order. The counter predicates still decide which role may print.',
       difficulty: 'Easy'
     }
   ],
   tradeoffs: [
     'Chose one shared Condition with signalAll() over four dedicated per-role Conditions, because a wrong-predicate thread waking up and immediately re-await()ing is cheap, and one condition keeps the worker() method identical for all four roles.',
-    'Runs are synchronous (the HTTP call blocks until the run finishes) rather than streamed, so n is capped (<= 3000) to keep every run in the seconds range.',
+    'Runs are synchronous rather than streamed, with n capped at 3000 and a 15-second wall-clock join deadline. On timeout or waiting-thread interruption the service interrupts its workers and throws; it does not join them again before throwing, so exceptional return is not proof of worker termination. Stopping browser replay or aborting its request does not cancel Java workers.',
     'Records an _ATTEMPT event on every wakeup (not just the first check), so the trace visibly shows threads repeatedly checking and losing before the one whose turn it is finally wins — this is what makes the "monitor, not magic" mechanism visible in the replay.'
   ],
   solid: [
     { principle: 'Single Responsibility', details: 'FizzBuzzPrinter = monitor primitive; FizzBuzzService = thread orchestration; FizzBuzzController = HTTP boundary.' },
-    { principle: 'Open/Closed', details: 'New categories plug in via an additional predicate/formatter pair without modifying the existing three.' }
+    { principle: 'Open/Closed', details: 'Predicate/formatter parameters reuse the loop for four fixed roles. New divisor categories require revising the existing partition and the service/thread/event assembly; the current implementation is not closed to those changes.' }
   ]
 };
