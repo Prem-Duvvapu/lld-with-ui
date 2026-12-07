@@ -10094,3 +10094,143 @@ SimulationResetLifecycleTest with the existing pool cleanup regressions.
 Reset must dispose of owned work before discarding its control handles. Make
 cleanup failure visible and retryable, and test old-resource termination rather
 than only the new screen state. Browser abort is not server rollback.
+
+## RCA-156: Recorded concurrency diagrams named fields absent from actual Java responses
+
+### 1. Overview & Severity
+Moderate teaching-contract defect in H2O and FooBar sequence narration. Runtime replay already read the real events; neighboring diagrams described different DTOs.
+
+### 2. Symptoms & Error Logs
+Preserved comparison: H2O claimed moleculesBonded and orderedTrace; FooBar claimed orderedTrace. Actual MockMvc JSON contains moleculeCount/events for H2O and events for FooBar. Original metadata and comparisons are retained under /home/prem/validation/lld-recorded-concurrency-ux/.
+
+### 3. Root Cause
+Authored sequence text was not checked against actual serialization. Working playback therefore failed to detect drift in the displayed API explanation.
+
+### 4. Diagnostic Commands
+Compare h2o-sequences-original.js and foo-bar-sequences-original.js with fixtures/*-run.json. Run H2ORecordedUxTest and FooBarRecordedUxTest through the shared Maven lock; their sequenceResponseUsesFieldsFromActualJavaSerialization guards parse current authored return fields.
+
+### 5. Step-by-Step Resolution
+Correct response names and distinguish illustrative schedules from recorded outcomes. Preserve bond/departure/finally and broken-barrier limits; no concurrency algorithm changes. Final focused evidence covers 37 distinct Java checks and 14 UI checks, with scoped lint/build green. Frozen intercepted browser review covers 216 views plus 16 learning journeys; combined shared-component review and release remain separate gates.
+
+### 6. Preventative Measures
+Verify authored API descriptions against real Java serialization and fixture semantics. Do not infer correctness of teaching prose from working playback, or describe intercepted fixtures as live HTTP E2E.
+
+## RCA-157: Parking mandatory identifiers bypassed typed request validation
+
+### 1. Overview & Severity
+Moderate request-contract defect: omitted/null ticket identifiers reached live and sandbox map lookups rather than returning a typed client error.
+
+### 2. Symptoms & Error Logs
+Actual MockMvc scan/pay probes without ticketNumber raised NullPointerException: Cannot invoke Object.hashCode() because key is null. Blank ticket identifiers returned 404 instead of 400. The original 63-case run recorded 42 failures and eight errors; five entry-fixture failures were setup mistakes, not additional product defects. Evidence: /home/prem/validation/parking-final-review/requests-red.log and requests-red.xml.
+
+### 3. Root Cause
+Map-shaped scan/pay bodies lacked the mandatory-field Bean Validation of the entry DTO. Null reached ConcurrentHashMap; blanks fell through to not-found. Direct live service gate calls also lacked malformed-identifier validation.
+
+### 4. Diagnostic Commands
+Run mvn -q -Dtest=ParkingRequestValidationTest test under the shared Maven lock. Inspect the four exit/sandbox probes in missing-ticket-field.json and the existing DTO/controller validation precedence.
+
+### 5. Step-by-Step Resolution
+Validate null/blank mandatory gate and ticket values before lookup using InvalidParkingRequestException (400), preserving unknown nonblank IDs as 404 and existing operation/pricing precedence. Check unchanged lot state, events and charges on rejection. Final corrected 63 cases plus 83 existing Parking checks give 146 distinct Java checks; 36 UI checks pass. These are aggregate final checks, not a single 146-test command.
+
+### 6. Preventative Measures
+Test omitted, explicit-null, blank and unknown identifiers separately at service and real MockMvc boundaries. Preserve entry DTO error handling and the shared ErrorResponse shape. Combined accessibility, regression and hosted checks remain release gates.
+
+## RCA-158: Parking teaching contracts overstated model protection and transaction scope
+
+### 1. Overview & Severity
+Moderate teaching/readability defect, with related lower-severity factory wording. Design metadata overstated mutation protection and payment/release atomicity and overflowed at 320px.
+
+### 2. Symptoms & Error Logs
+A public Java client changed a returned live ticket's payment status/amount and spot occupancy despite prose claiming no caller could do so. The original 320px requirements view had scrollWidth 358 from IllegalArgumentException/IllegalStateException. Factory text described a switch although the implementation uses EnumMap registries. Evidence: /home/prem/validation/parking-final-review/java-proof.json and baseline-browser-report.json.
+
+### 3. Root Cause
+Private repository fields and workflow locks were confused with immutable returned models. Lombok models expose setters. completeExit and releaseSpot use separate locks; factory registration and convenience-constructor assembly still depend on concrete implementations. Data/fixture checks did not establish mobile text layout.
+
+### 4. Diagnostic Commands
+Inspect ParkingLotRepository, service constructors, both strategy factories and the original design/diagram data. Run the saved public-client/MockMvc audit and frozen-build browser harness documented in FINAL_REVIEW.txt.
+
+### 5. Step-by-Step Resolution
+Correct data and relationship labels to distinguish mutable live Java aliases, serialized HTTP values and detached sandbox copies. Bound concurrency to each protected operation and describe registry resolution/explicit assembly accurately. Replace the unbreakable exception-name token with readable copy. Final changed-metadata review passes 24 views and 88 checks across eight contexts; no model immutability or transaction redesign was introduced.
+
+### 6. Preventative Measures
+Audit teaching claims against external Java clients as well as HTTP JSON, identify each actual lock boundary and inspect screenshots at narrow widths. Keep combined shared-renderer and hosted release gates separate from the scoped data corrections.
+
+## RCA-159: Shared entity disclosures lacked native keyboard access and usable touch targets
+
+### 1. Overview & Severity
+Moderate shared accessibility defect. Independent module reviews found individual entity expansion unavailable to keyboard users and the All control only 15px high.
+
+### 2. Symptoms & Error Logs
+Original headers were clickable DIVs without role, tabIndex or aria-expanded. Narrow cards clipped descriptions, names and badges. A hovered method-text surface measured 4.3989:1. Original dimensions, DOM records and screenshots are in /home/prem/validation/lld-entity-disclosure-accessibility/.
+
+### 3. Root Cause
+Mouse handlers on noninteractive containers omitted native keyboard behavior and disclosure semantics. Intrinsic All-button height and unconstrained flex children caused small targets and clipped content; suppressions hid the noninteractive-click lint findings.
+
+### 4. Diagnostic Commands
+Inspect EntitiesTab.jsx and DesignDetails heading context. Run entitiesTab.test.jsx with one worker and scoped ESLint. The saved browser.cjs measures native activation, exact values, wrapping, dimensions and computed contrast.
+
+### 5. Step-by-Step Resolution
+Use native type=button disclosures under h4, h5 field/method headings, unique useId-based aria-controls/expanded/labelledby links and stable activating controls. Add scoped 44px targets, focus indicators and wrapping/min-width constraints while retaining local table scrolling and significant values. Use the readable existing success token for code text and remove only two proven stale suppressions. Eleven focused checks and sixteen local browser contexts pass; minimum measured text contrast is 4.660:1.
+
+### 6. Preventative Measures
+Treat native interaction, heading hierarchy, target dimensions, mixed state, repeated names and multiple viewers as component contracts. Validate computed layout and native keys in real browsers. Shared-component proof does not alone close every module or establish deployed behavior.
+
+## RCA-160: Thread Pool raw request binding coerced or rejected invalid fields incorrectly
+
+### 1. Overview & Severity
+Moderate request-validation defect. Malformed existing submit/resize fields could start work, change pool sizes or escape typed validation.
+
+### 2. Symptoms & Error Logs
+The 15-case red suite had eight unexpected successes, five processing errors and two already-correct null-body controls. Errors included String cannot be cast to Number and Number.intValue on null. Fractions and overflowing numbers were narrowed; malformed names became strings. Evidence: /home/prem/validation/thread-pool-lifecycle-ux/validation-red.log.
+
+### 3. Root Cause
+Raw Map casts, intValue/longValue narrowing, String.valueOf and negative-duration clamping accepted invalid representations or raised unchecked exceptions before domain validation.
+
+### 4. Diagnostic Commands
+Run ThreadPoolRequestValidationTest under the shared Maven lock. Compare validation-red.log with java-owned-final.log and the saved Surefire XML/proof.json at frozen source 16b323a.
+
+### 5. Step-by-Step Resolution
+Require nonblank String names and exact integral numeric representations within explicit nonnegative long/int bounds before mutation. Use existing InvalidPoolConfigException (400), preserve omitted defaults/framework null-body handling and add service-entry guards. All fifteen cases now return 400 without pool-stat/sizing mutations. Final module focused proof totals 72 checks across eleven suites, zero failures/errors/skips.
+
+### 6. Preventative Measures
+Test explicit null, wrong JSON types, fractions and overflow before happy-path conversion. Keep rejection before mutation and preserve ErrorResponse. These MockMvc failures were not captured hosted 500 responses; combined release validation remains required.
+
+## RCA-161: Diagram emphasis faded enabled class and relationship text
+
+### 1. Overview & Severity
+Moderate shared readability/accessibility defect. Hover/selection faded entire unrelated enabled class cards and relationship labels; the state could remain after fullscreen Escape.
+
+### 2. Symptoms & Error Logs
+ClassDiagram.jsx used whole-card opacity 0.18 and relationship-group opacity 0.08. Actual composited card-text contrast fell from at least 5.005:1 idle to about 1.28:1. Cards remained keyboard selectable. Two new regressions failed while four old idle-palette/focus checks passed. Evidence: /home/prem/validation/lld-class-diagram-legibility/before-results.json and ui-red.log.
+
+### 3. Root Cause
+Applying opacity to whole containers composites text and its surface together. Checking raw theme tokens or providing a separate transcript did not establish readability of enabled visible cards and labels.
+
+### 4. Diagnostic Commands
+Inspect class-box and SVG group opacity in ClassDiagram.jsx. Run classDiagramAccessibility.test.jsx. The saved browser.cjs composites both foreground and background against the actual outer surface and checks idle, hover, selected and fullscreen-return states.
+
+### 5. Step-by-Step Resolution
+Keep all enabled card text opaque and use neutral borders/shadows for emphasis. Move relationship fading onto connection paths alone, retaining opaque label badges/surfaces. Preserve graph/list membership, keyboard selection and focus. Six focused checks pass; sixteen local route contexts cover 64 card states, with minimum card contrast 5.005:1 and relationship badges 13.860:1. Combined module regression/release remains separate.
+
+### 6. Preventative Measures
+Review active interaction and fullscreen-return states, not only idle colors. De-emphasize decoration while preserving text readability. Record correct group compositing when opacity exists and do not treat text alternatives as a substitute for legible visible labels.
+
+## RCA-164: Normal worker retirement required queue liveness and retained cleanup ownership
+
+### 1. Overview & Severity
+Moderate concurrency/lifecycle defect following the initial zero-core consumer correction. New work arriving after an idle-exit decision but before deregistration could remain queued without a consumer.
+
+### 2. Symptoms & Error Logs
+A controlled actual timed takeTask null result followed by submission reproduced stranded work (one of two checks failed). A proposed uncommitted early-removal correction then reported terminated=true while its paused owned worker remained alive (one of one failed). That draft was rejected before commit. Evidence: retirement-red.log and retirement-ownership-red.log under /home/prem/validation/thread-pool-lifecycle-ux/.
+
+### 3. Root Cause
+Admission counted a worker that would not consume again. Removing it early fixed that count but discarded the same handle used for shutdown interruption and termination bookkeeping. Availability and cleanup ownership could not be conflated.
+
+### 4. Diagnostic Commands
+Run ZeroCorePoolTest, including shutdownOwnsAPausedRetiringWorkerUntilItsFinalCallback, under the shared Maven lock. Compare both controlled red logs with java-owned-final.log and the frozen Worker/CustomThreadPool implementations.
+
+### 5. Step-by-Step Resolution
+Retain tracked ownership until the final callback, mark normal idle retirement and record normal loop exit. Under the pool lock, deregister exactly once and restore a pending consumer only after normal idle exit with no remaining workers and no shutdownNow. Preserve no automatic replacement after unchecked failure. Four controlled ZeroCore cases and ten WorkerCleanup checks pass within the final 72-check module proof; owned test threads are released and joined.
+
+### 6. Preventative Measures
+Test the decision-to-exit window using gates, including immediate/graceful shutdown and failure after the idle decision. Preserve worker handles through cleanup and keep raw-Runnable/Future, already-running caller task and termination bookkeeping limits explicit. No released ownership regression is claimed for the rejected draft.
