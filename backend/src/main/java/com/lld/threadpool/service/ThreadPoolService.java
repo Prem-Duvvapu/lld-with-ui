@@ -69,10 +69,13 @@ public class ThreadPoolService {
 
     public SubmitResult submitTask(String poolId, String taskName, long durationMillis) {
         CustomThreadPool pool = requirePool(poolId);
-        long safeDuration = Math.max(0, durationMillis);
+        if (taskName == null || taskName.isBlank() || durationMillis < 0) {
+            throw new com.lld.threadpool.exception.InvalidPoolConfigException(
+                    "Task name must be nonblank and durationMillis must be nonnegative.");
+        }
         return pool.submit(taskName, () -> {
             try {
-                Thread.sleep(safeDuration);
+                Thread.sleep(durationMillis);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
