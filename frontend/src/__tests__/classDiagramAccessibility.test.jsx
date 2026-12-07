@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import ClassDiagram from '../components/ClassDiagram';
 import { readFileSync } from 'node:fs';
 
@@ -110,5 +110,54 @@ describe('Class diagram readability and selection', () => {
     expect(screen.getByRole('dialog', { name: `${diagram.title} viewer` })).toBeDefined();
     expect(screen.getByText('Fields: - value3: String')).toBeDefined();
     expect(screen.getByText('Methods: + read3(): String')).toBeDefined();
+  });
+
+  it.each(['light', 'dark'])('keeps every enabled class and edge label opaque through hover, selection and fullscreen in %s theme', async theme => {
+    document.documentElement.dataset.theme = theme;
+    const { container } = render(<ClassDiagram module="palette" customData={diagram} />);
+    const cards = () => [...container.querySelectorAll('.cd-class-box')];
+    const textStyles = () => [...container.querySelectorAll('.cd-class-name, .cd-stereotype, .cd-field, .cd-method')]
+      .map(element => [element.textContent, getComputedStyle(element).color, getComputedStyle(element).backgroundColor]);
+    const originalText = textStyles();
+    const expectReadableCards = () => {
+      expect(cards()).toHaveLength(diagram.classes.length);
+      for (const card of cards()) {
+        expect(card.getAttribute('role')).toBe('button');
+        expect(card.tabIndex).toBe(0);
+        expect(Number(getComputedStyle(card).opacity || 1), card.dataset.class).toBe(1);
+      }
+      expect(textStyles()).toEqual(originalText);
+    };
+    fireEvent.mouseEnter(cards()[0]);
+    expect(cards()[3].classList.contains('dimmed')).toBe(true);
+    expectReadableCards();
+    fireEvent.click(cards()[0]);
+    fireEvent.mouseLeave(cards()[0]);
+    expect(cards()[0].getAttribute('aria-pressed')).toBe('true');
+    expectReadableCards();
+
+    await waitFor(() => expect(container.querySelectorAll('.cd-lines text')).toHaveLength(diagram.relationships.length));
+    for (const label of container.querySelectorAll('.cd-lines text')) {
+      let ancestor = label;
+      while (ancestor && ancestor.tagName.toLowerCase() !== 'svg') {
+        expect(Number(getComputedStyle(ancestor).opacity || 1), label.textContent).toBe(1);
+        ancestor = ancestor.parentElement;
+      }
+    }
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fullscreen', exact: true }));
+    const dialog = screen.getByRole('dialog', { name: diagram.title + ' viewer' });
+    fireEvent.mouseEnter(cards()[6]);
+    expectReadableCards();
+    fireEvent(dialog, new Event('cancel', { cancelable: true }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    fireEvent.mouseEnter(cards()[0]);
+    expectReadableCards();
+    expect(cards()[0].getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: /Selected: Class0.*Clear/ }));
+    expect(document.activeElement).toBe(cards()[0]);
+    fireEvent.keyDown(cards()[3], { key: ' ' });
+    expect(cards()[3].getAttribute('aria-pressed')).toBe('true');
+    expectReadableCards();
   });
 });

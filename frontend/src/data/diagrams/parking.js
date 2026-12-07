@@ -221,7 +221,7 @@ export default {
     { from: 'HourlyPricingStrategy', to: 'PricingStrategy', label: 'implements', dashed: true },
     { from: 'FlatRatePricingStrategy', to: 'PricingStrategy', label: 'implements', dashed: true },
     { from: 'DynamicPricingStrategy', to: 'PricingStrategy', label: 'implements', dashed: true },
-    { from: 'SpotAssignmentStrategyFactory', to: 'SpotAssignmentStrategy', label: 'creates' },
-    { from: 'PricingStrategyFactory', to: 'PricingStrategy', label: 'creates' },
+    { from: 'SpotAssignmentStrategyFactory', to: 'SpotAssignmentStrategy', label: 'resolves' },
+    { from: 'PricingStrategyFactory', to: 'PricingStrategy', label: 'resolves' },
   ]
 };

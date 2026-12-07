@@ -23,7 +23,7 @@ import java.util.concurrent.locks.ReentrantLock;
  * submission time, checked in this fixed order:
  * <ol>
  *   <li>fewer than {@code corePoolSize} workers exist → start a new (core) worker</li>
- *   <li>the queue has room → enqueue, let an existing worker pick it up</li>
+ *   <li>the queue has room → enqueue, ensuring a consumer exists (also for core size zero)</li>
  *   <li>fewer than {@code maxPoolSize} workers exist → start a new (non-core) worker</li>
  *   <li>otherwise → saturated; ask {@link #rejectionPolicy}</li>
  * </ol>
@@ -43,6 +43,7 @@ public class CustomThreadPool {
 
     private final ReentrantLock lock = new ReentrantLock();
     private final Condition notEmpty = lock.newCondition();
+    private final Condition executionEnded = lock.newCondition();
     private final ArrayDeque<PoolTask> queue = new ArrayDeque<>();
     private final Set<Worker> workers = new HashSet<>();
     private int workerCount;
@@ -133,7 +134,7 @@ public class CustomThreadPool {
             callerRunTask.run();
         } finally {
             task.setStatus(TaskStatus.COMPLETED);
-            completedCount.incrementAndGet();
+            recordExecutionEnded();
         }
         return new SubmitResult(taskId, taskName, SubmitOutcome.RAN_ON_CALLER, null);
     }
@@ -146,6 +147,10 @@ public class CustomThreadPool {
         }
         if (queue.size() < queueCapacity) {
             enqueue(task);
+            // A legal zero-core pool (or one whose workers already retired) still needs
+            // a consumer. Keep enqueue + zero-worker check + registration under one lock.
+            // This is submission-triggered; exceptional exits never auto-replace workers.
+            if (workerCount == 0) spawnWorker(false, null);
             return true;
         }
         if (workerCount < maxPoolSize) {
@@ -163,7 +168,7 @@ public class CustomThreadPool {
 
     /**
      * Spawns a worker dedicated to {@code firstTask}, handing it directly to the worker rather
-     * than through {@link #queue} — the queue must only ever hold tasks waiting for an *existing*
+     * than through {@link #queue} — the queue holds tasks waiting for a
      * worker to free up. Routing a freshly-spawned worker's own task through the queue too (an
      * earlier version of this method did exactly that) creates a real race: the new worker's
      * thread needs a moment of OS scheduling before its first {@code takeTask()} call actually
@@ -197,6 +202,10 @@ public class CustomThreadPool {
                 } else {
                     boolean signalled = notEmpty.await(keepAliveMillis, TimeUnit.MILLISECONDS);
                     if (!signalled) {
+                        // Keep ownership until the final callback. A submission may enqueue
+                        // while this normal idle exit is in flight; its callback can ensure
+                        // a consumer once this tracked worker has actually left the loop.
+                        worker.markIdleRetirement();
                         return null; // idle past keep-alive — this extra worker retires
                     }
                 }
@@ -223,16 +232,42 @@ public class CustomThreadPool {
             task.getRunnable().run();
         } finally {
             task.setStatus(TaskStatus.COMPLETED);
-            completedCount.incrementAndGet();
+            recordExecutionEnded();
         }
+    }
+
+    private void recordExecutionEnded() {
+        lock.lock();
+        try {
+            completedCount.incrementAndGet();
+            executionEnded.signalAll();
+        } finally { lock.unlock(); }
+    }
+
+    /** Await a finished-attempt observation, not task success. Used by the gated sandbox. */
+    public boolean awaitCompletedCount(long target, long timeoutMillis) throws InterruptedException {
+        long remaining = TimeUnit.MILLISECONDS.toNanos(timeoutMillis);
+        lock.lockInterruptibly();
+        try {
+            while (completedCount.get() < target) {
+                if (remaining <= 0) return false;
+                remaining = executionEnded.awaitNanos(remaining);
+            }
+            return true;
+        } finally { lock.unlock(); }
     }
 
     /** Called only by a {@link Worker}'s own thread, once its run loop exits. */
     void workerTerminated(Worker worker) {
         lock.lock();
         try {
-            workers.remove(worker);
-            workerCount--;
+            if (workers.remove(worker)) {
+                workerCount--;
+                if (worker.isIdleRetirement() && worker.hasExitedNormally()
+                        && !terminatingNow && workerCount == 0 && !queue.isEmpty()) {
+                    spawnWorker(workerCount < corePoolSize, null);
+                }
+            }
             if ((shuttingDown || terminatingNow) && workers.isEmpty() && queue.isEmpty()) {
                 terminated = true;
                 terminationLatch.countDown();

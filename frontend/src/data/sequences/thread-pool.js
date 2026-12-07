@@ -10,7 +10,7 @@ export default {
       id: 'core-queue-saturation-flow',
       label: 'Core worker spin-up, then queueing, then AbortPolicy rejection',
       description:
-        'A pool with corePoolSize=1, maxPoolSize=1, queueCapacity=1 and AbortPolicy. T1 gets its own dedicated core worker directly (bypassing the queue entirely). T2 queues, since the one worker is busy but the queue has room. T3 arrives once both the single worker and the one queue slot are occupied — the pool is saturated, so AbortPolicy throws instead of accepting it.',
+        'A bounded example (demo-pool is a conceptual ID, not a seeded live pool) with corePoolSize=1, maxPoolSize=1, queueCapacity=1 and AbortPolicy. T1 gets its own dedicated core worker directly (bypassing the queue entirely). T2 queues, since the one worker is busy but the queue has room. T3 arrives once both the single worker and the one queue slot are occupied — the pool is saturated, so AbortPolicy throws instead of accepting it.',
       participants: [
         { id: 'caller', name: 'Caller', kind: 'actor' },
         { id: 'controller', name: 'ThreadPool\nController', kind: 'component', stereotype: 'controller' },

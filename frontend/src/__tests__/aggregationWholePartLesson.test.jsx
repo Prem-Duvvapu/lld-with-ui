@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import LessonContent from '../learning/LessonContent';
 import lesson from '../learning/lessons/aggregation';
+import appSource from '../App.jsx?raw';
 import { loadLesson } from '../learning/lessonLoader';
 import { findLesson } from '../learning/curriculum';
 
@@ -59,7 +60,10 @@ describe('Aggregation whole/part lesson', () => {
     expect(screen.getByText(lesson.exercise)).toBeVisible();
     expect(within(screen.getByText('Self-check rubric').parentElement).getAllByRole('listitem')).toHaveLength(5);
     expect(screen.getByText(lesson.module.text)).toHaveTextContent('not proof that one physical spot should belong to several floors');
-    expect(screen.getByRole('link', { name: new RegExp(lesson.module.title) })).toHaveAttribute('href', '/parking');
+    const parkingRoutes = [...appSource.matchAll(/\{\s*path:\s*'([^']+)'[^}]*module:\s*'\.\/lld\/parking\/ParkingLotPage\.jsx'\s*\}/g)]
+      .map(match => '/' + match[1]);
+    expect(parkingRoutes).toEqual(['/parking-lot']);
+    expect(screen.getByRole('link', { name: new RegExp(lesson.module.title) })).toHaveAttribute('href', '/parking-lot');
     for (const path of lesson.module.sources) {
       expect(screen.getByRole('link', { name: path })).toHaveAttribute('href', expect.stringContaining(`/blob/main/${path}`));
     }

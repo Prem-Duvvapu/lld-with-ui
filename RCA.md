@@ -10155,3 +10155,337 @@ Inspect /proc/uptime and live process command lines; run git rev-parse HEAD and 
 
 ### 6. Preventative Measures
 Keep branch commits and independent source backups before metadata recovery. Verify process state after interruption instead of treating a timeout as termination. Diagnose missing index metadata separately from object/source integrity; never use a hard reset to recover staging metadata or guess an external restart cause.
+
+## RCA-153: Admitted pool work could lose its consumer
+
+### 1. Overview & Severity
+High lifecycle defect: legal zero-core submissions could remain queued indefinitely;
+a normal idle-retirement race could strand later admitted work as well.
+
+### 2. Symptoms & Error Logs
+Deterministic zero-core submission failed without a second arrival. Holding a
+non-core worker after its timed takeTask decision reproduced the retirement race.
+An intermediate early-removal fix also falsely reported termination while that
+owned retiring thread remained alive. Red logs are retained under
+`/home/prem/validation/thread-pool-lifecycle-ux/`.
+
+### 3. Root Cause
+Admission assumed a queued task always had an existing consumer. Zero core size
+and the interval between an idle-retirement decision and final bookkeeping broke
+that assumption. Removing ownership too early fixed admission but lost shutdown
+tracking and interruption of the retiring worker.
+
+### 4. Diagnostic Commands
+Run ZeroCorePoolTest and WorkerCleanupTest under the shared Maven validation
+flock. Use controlled gates around real idle retirement, admission and shutdown;
+inspect CustomThreadPool and Worker registration/final-callback ownership.
+
+### 5. Step-by-Step Resolution
+1. Ensure an admitted queue has a consumer when workerCount is zero, under the
+   existing admission lock. This is submission-triggered, not failure replacement.
+2. Keep retiring workers tracked until their final callback. Record normal idle
+   retirement and normal exit separately; only that final normal path may restore
+   a zero-consumer pending queue. Exceptional exits still do not auto-replace.
+3. Verify final-slot admission, normal retirement, graceful draining, immediate
+   shutdown ownership and unchecked-failure distinctions with bounded owned
+   workers. Initial 32 focused checks passed; the final eleven-suite run also
+   passes after the ownership correction. Parent release validation is separate.
+
+### 6. Preventative Measures
+Treat admission capacity, consumer progress and owned-thread termination as
+separate invariants. Test lifecycle boundaries with gates, not scheduling luck,
+and retain handles until all pool-controlled cleanup has finished.
+
+## RCA-154: Sandbox reset abandoned the prior pool and its gates
+
+### 1. Overview & Severity
+High sandbox resource-lifecycle defect. Reset replaced the pool and cleared its
+gate handles without stopping the previous owned workers.
+
+### 2. Symptoms & Error Logs
+A deterministic test retained the previous sandbox pool across reset and observed
+that it remained open; gated workers could outlive the handles needed to release
+them. The original two-case red run and focused green reports are retained in
+`/home/prem/validation/thread-pool-lifecycle-ux/lifecycle-*`.
+
+### 3. Root Cause
+Reset treated visible counters/events and the pool reference as the whole state,
+omitting the lifetime of already admitted work and its blocking gate resources.
+
+### 4. Diagnostic Commands
+Inspect ThreadPoolService.simReset/stopSimulation and run
+SimulationResetLifecycleTest with the existing pool cleanup regressions.
+
+### 5. Step-by-Step Resolution
+1. Shut down the previous sandbox immediately and await its bounded termination
+   before clearing gates/events or installing a new pool.
+2. On timeout/interruption retain old handles for retry; restore interruption and
+   return the typed 409 SimulationCleanupException through ErrorResponse.
+3. Serialize sandbox reads/reset and add bean-destruction cleanup. Keep live
+   pools separate. Initial focused lifecycle/pool verification passed 32 checks;
+   later module checks and final release validation remain separately recorded.
+
+### 6. Preventative Measures
+Reset must dispose of owned work before discarding its control handles. Make
+cleanup failure visible and retryable, and test old-resource termination rather
+than only the new screen state. Browser abort is not server rollback.
+
+## RCA-156: Recorded concurrency diagrams named fields absent from actual Java responses
+
+### 1. Overview & Severity
+Moderate teaching-contract defect in H2O and FooBar sequence narration. Runtime replay already read the real events; neighboring diagrams described different DTOs.
+
+### 2. Symptoms & Error Logs
+Preserved comparison: H2O claimed moleculesBonded and orderedTrace; FooBar claimed orderedTrace. Actual MockMvc JSON contains moleculeCount/events for H2O and events for FooBar. Original metadata and comparisons are retained under /home/prem/validation/lld-recorded-concurrency-ux/.
+
+### 3. Root Cause
+Authored sequence text was not checked against actual serialization. Working playback therefore failed to detect drift in the displayed API explanation.
+
+### 4. Diagnostic Commands
+Compare h2o-sequences-original.js and foo-bar-sequences-original.js with fixtures/*-run.json. Run H2ORecordedUxTest and FooBarRecordedUxTest through the shared Maven lock; their sequenceResponseUsesFieldsFromActualJavaSerialization guards parse current authored return fields.
+
+### 5. Step-by-Step Resolution
+Correct response names and distinguish illustrative schedules from recorded outcomes. Preserve bond/departure/finally and broken-barrier limits; no concurrency algorithm changes. Final focused evidence covers 37 distinct Java checks and 14 UI checks, with scoped lint/build green. Frozen intercepted browser review covers 216 views plus 16 learning journeys; combined shared-component review and release remain separate gates.
+
+### 6. Preventative Measures
+Verify authored API descriptions against real Java serialization and fixture semantics. Do not infer correctness of teaching prose from working playback, or describe intercepted fixtures as live HTTP E2E.
+
+## RCA-157: Parking mandatory identifiers bypassed typed request validation
+
+### 1. Overview & Severity
+Moderate request-contract defect: omitted/null ticket identifiers reached live and sandbox map lookups rather than returning a typed client error.
+
+### 2. Symptoms & Error Logs
+Actual MockMvc scan/pay probes without ticketNumber raised NullPointerException: Cannot invoke Object.hashCode() because key is null. Blank ticket identifiers returned 404 instead of 400. The original 63-case run recorded 42 failures and eight errors; five entry-fixture failures were setup mistakes, not additional product defects. Evidence: /home/prem/validation/parking-final-review/requests-red.log and requests-red.xml.
+
+### 3. Root Cause
+Map-shaped scan/pay bodies lacked the mandatory-field Bean Validation of the entry DTO. Null reached ConcurrentHashMap; blanks fell through to not-found. Direct live service gate calls also lacked malformed-identifier validation.
+
+### 4. Diagnostic Commands
+Run mvn -q -Dtest=ParkingRequestValidationTest test under the shared Maven lock. Inspect the four exit/sandbox probes in missing-ticket-field.json and the existing DTO/controller validation precedence.
+
+### 5. Step-by-Step Resolution
+Validate null/blank mandatory gate and ticket values before lookup using InvalidParkingRequestException (400), preserving unknown nonblank IDs as 404 and existing operation/pricing precedence. Check unchanged lot state, events and charges on rejection. Final corrected 63 cases plus 83 existing Parking checks give 146 distinct Java checks; 36 UI checks pass. These are aggregate final checks, not a single 146-test command.
+
+### 6. Preventative Measures
+Test omitted, explicit-null, blank and unknown identifiers separately at service and real MockMvc boundaries. Preserve entry DTO error handling and the shared ErrorResponse shape. Combined accessibility, regression and hosted checks remain release gates.
+
+## RCA-158: Parking teaching contracts overstated model protection and transaction scope
+
+### 1. Overview & Severity
+Moderate teaching/readability defect, with related lower-severity factory wording. Design metadata overstated mutation protection and payment/release atomicity and overflowed at 320px.
+
+### 2. Symptoms & Error Logs
+A public Java client changed a returned live ticket's payment status/amount and spot occupancy despite prose claiming no caller could do so. The original 320px requirements view had scrollWidth 358 from IllegalArgumentException/IllegalStateException. Factory text described a switch although the implementation uses EnumMap registries. Evidence: /home/prem/validation/parking-final-review/java-proof.json and baseline-browser-report.json.
+
+### 3. Root Cause
+Private repository fields and workflow locks were confused with immutable returned models. Lombok models expose setters. completeExit and releaseSpot use separate locks; factory registration and convenience-constructor assembly still depend on concrete implementations. Data/fixture checks did not establish mobile text layout.
+
+### 4. Diagnostic Commands
+Inspect ParkingLotRepository, service constructors, both strategy factories and the original design/diagram data. Run the saved public-client/MockMvc audit and frozen-build browser harness documented in FINAL_REVIEW.txt.
+
+### 5. Step-by-Step Resolution
+Correct data and relationship labels to distinguish mutable live Java aliases, serialized HTTP values and detached sandbox copies. Reconcile the Prototype lesson: its positive snapshot evidence belongs to ParkingLotSimService and the sandbox-only snapshot test, not the live repository; copied sandbox models are not thereby immutable products. Bound concurrency to each protected operation and describe registry resolution/explicit assembly accurately. Replace the unbreakable exception-name token with readable copy. Final changed-metadata review passes 24 views and 88 checks across eight contexts; no model immutability or transaction redesign was introduced.
+
+### 6. Preventative Measures
+Audit teaching claims against external Java clients as well as HTTP JSON, identify each actual lock boundary and inspect screenshots at narrow widths. Keep combined shared-renderer and hosted release gates separate from the scoped data corrections.
+
+## RCA-159: Shared entity disclosures lacked native keyboard access and usable touch targets
+
+### 1. Overview & Severity
+Moderate shared accessibility defect. Independent module reviews found individual entity expansion unavailable to keyboard users and the All control only 15px high.
+
+### 2. Symptoms & Error Logs
+Original headers were clickable DIVs without role, tabIndex or aria-expanded. Narrow cards clipped descriptions, names and badges. A hovered method-text surface measured 4.3989:1. Original dimensions, DOM records and screenshots are in /home/prem/validation/lld-entity-disclosure-accessibility/.
+
+### 3. Root Cause
+Mouse handlers on noninteractive containers omitted native keyboard behavior and disclosure semantics. Intrinsic All-button height and unconstrained flex children caused small targets and clipped content; suppressions hid the noninteractive-click lint findings.
+
+### 4. Diagnostic Commands
+Inspect EntitiesTab.jsx and DesignDetails heading context. Run entitiesTab.test.jsx with one worker and scoped ESLint. The saved browser.cjs measures native activation, exact values, wrapping, dimensions and computed contrast.
+
+### 5. Step-by-Step Resolution
+Use native type=button disclosures under h4, h5 field/method headings, unique useId-based aria-controls/expanded/labelledby links and stable activating controls. Add scoped 44px targets, focus indicators and wrapping/min-width constraints while retaining local table scrolling and significant values. Use the readable existing success token for code text and remove only two proven stale suppressions. Eleven focused checks and sixteen local browser contexts pass; minimum measured text contrast is 4.660:1.
+
+### 6. Preventative Measures
+Treat native interaction, heading hierarchy, target dimensions, mixed state, repeated names and multiple viewers as component contracts. Validate computed layout and native keys in real browsers. Shared-component proof does not alone close every module or establish deployed behavior.
+
+## RCA-160: Thread Pool raw request binding coerced or rejected invalid fields incorrectly
+
+### 1. Overview & Severity
+Moderate request-validation defect. Malformed existing submit/resize fields could start work, change pool sizes or escape typed validation.
+
+### 2. Symptoms & Error Logs
+The 15-case red suite had eight unexpected successes, five processing errors and two already-correct null-body controls. Errors included String cannot be cast to Number and Number.intValue on null. Fractions and overflowing numbers were narrowed; malformed names became strings. Evidence: /home/prem/validation/thread-pool-lifecycle-ux/validation-red.log.
+
+### 3. Root Cause
+Raw Map casts, intValue/longValue narrowing, String.valueOf and negative-duration clamping accepted invalid representations or raised unchecked exceptions before domain validation.
+
+### 4. Diagnostic Commands
+Run ThreadPoolRequestValidationTest under the shared Maven lock. Compare validation-red.log with java-owned-final.log and the saved Surefire XML/proof.json at frozen source 16b323a.
+
+### 5. Step-by-Step Resolution
+Require nonblank String names and exact integral numeric representations within explicit nonnegative long/int bounds before mutation. Use existing InvalidPoolConfigException (400), preserve omitted defaults/framework null-body handling and add service-entry guards. All fifteen cases now return 400 without pool-stat/sizing mutations. Final module focused proof totals 72 checks across eleven suites, zero failures/errors/skips.
+
+### 6. Preventative Measures
+Test explicit null, wrong JSON types, fractions and overflow before happy-path conversion. Keep rejection before mutation and preserve ErrorResponse. These MockMvc failures were not captured hosted 500 responses; combined release validation remains required.
+
+## RCA-161: Diagram emphasis faded enabled class and relationship text
+
+### 1. Overview & Severity
+Moderate shared readability/accessibility defect. Hover/selection faded entire unrelated enabled class cards and relationship labels; the state could remain after fullscreen Escape.
+
+### 2. Symptoms & Error Logs
+ClassDiagram.jsx used whole-card opacity 0.18 and relationship-group opacity 0.08. Actual composited card-text contrast fell from at least 5.005:1 idle to about 1.28:1. Cards remained keyboard selectable. Two new regressions failed while four old idle-palette/focus checks passed. Evidence: /home/prem/validation/lld-class-diagram-legibility/before-results.json and ui-red.log.
+
+### 3. Root Cause
+Applying opacity to whole containers composites text and its surface together. Checking raw theme tokens or providing a separate transcript did not establish readability of enabled visible cards and labels.
+
+### 4. Diagnostic Commands
+Inspect class-box and SVG group opacity in ClassDiagram.jsx. Run classDiagramAccessibility.test.jsx. The saved browser.cjs composites both foreground and background against the actual outer surface and checks idle, hover, selected and fullscreen-return states.
+
+### 5. Step-by-Step Resolution
+Keep all enabled card text opaque and use neutral borders/shadows for emphasis. Move relationship fading onto connection paths alone, retaining opaque label badges/surfaces. Preserve graph/list membership, keyboard selection and focus. Six focused checks pass; sixteen local route contexts cover 64 card states, with minimum card contrast 5.005:1 and relationship badges 13.860:1. Combined module regression/release remains separate.
+
+### 6. Preventative Measures
+Review active interaction and fullscreen-return states, not only idle colors. De-emphasize decoration while preserving text readability. Record correct group compositing when opacity exists and do not treat text alternatives as a substitute for legible visible labels.
+
+## RCA-164: Normal worker retirement required queue liveness and retained cleanup ownership
+
+### 1. Overview & Severity
+Moderate concurrency/lifecycle defect following the initial zero-core consumer correction. New work arriving after an idle-exit decision but before deregistration could remain queued without a consumer.
+
+### 2. Symptoms & Error Logs
+A controlled actual timed takeTask null result followed by submission reproduced stranded work (one of two checks failed). A proposed uncommitted early-removal correction then reported terminated=true while its paused owned worker remained alive (one of one failed). That draft was rejected before commit. Evidence: retirement-red.log and retirement-ownership-red.log under /home/prem/validation/thread-pool-lifecycle-ux/.
+
+### 3. Root Cause
+Admission counted a worker that would not consume again. Removing it early fixed that count but discarded the same handle used for shutdown interruption and termination bookkeeping. Availability and cleanup ownership could not be conflated.
+
+### 4. Diagnostic Commands
+Run ZeroCorePoolTest, including shutdownOwnsAPausedRetiringWorkerUntilItsFinalCallback, under the shared Maven lock. Compare both controlled red logs with java-owned-final.log and the frozen Worker/CustomThreadPool implementations.
+
+### 5. Step-by-Step Resolution
+Retain tracked ownership until the final callback, mark normal idle retirement and record normal loop exit. Under the pool lock, deregister exactly once and restore a pending consumer only after normal idle exit with no remaining workers and no shutdownNow. Preserve no automatic replacement after unchecked failure. Four controlled ZeroCore cases and ten WorkerCleanup checks pass within the final 72-check module proof; owned test threads are released and joined. Reconcile the Thread Pool Pattern lesson with historical PR200 bookkeeping, guarded normal idle restoration and bounded sandbox reset while preserving exceptional-exit limits.
+
+### 6. Preventative Measures
+Test the decision-to-exit window using gates, including immediate/graceful shutdown and failure after the idle decision. Preserve worker handles through cleanup and keep raw-Runnable/Future, already-running caller task and termination bookkeeping limits explicit. No released ownership regression is claimed for the rejected draft.
+
+## RCA-166: Blocking Queue explanations overstated record immutability and worker cleanup
+
+### 1. Overview & Severity
+Moderate teaching/readability defect. The module described record components as deeply immutable, guaranteed worker termination after errors and used a token that overflowed at 320px.
+
+### 2. Symptoms & Error Logs
+An exact-source Java17 client cleared a returned RunResult.trace list while an independent run stayed unaffected. A preinterrupted public run threw before its workers physically exited; the workers then naturally stopped using the original service interrupts. No persistent leak was reproduced. Initial browser review found a 35px SOLID/OOP overflow. Artifacts: /home/prem/validation/lld-blockingqueue-final-review/.
+
+### 3. Root Cause
+Final record references were confused with immutable List membership. Interrupt requests and bounded joining were confused with established exceptional-path termination. Slash-joined parameter names lacked a mobile wrap opportunity.
+
+### 4. Diagnostic Commands
+Inspect RunResult, BlockingQueueService.awaitCompletion and design/sequence data. The retained AuditProbe compiles exact source with --release17; its private-helper gate is outside the queue lock and establishes helper return-before-exit, not a durable public leak. Run BlockingQueueRecordedUxTest and blockingQueueRecordedUx.test.jsx for delivery contracts.
+
+### 5. Step-by-Step Resolution
+Correct data to distinguish immutable event values, mutable returned trace-list membership and serialized HTTP values. Bound normal completion, join deadlines, cooperative exceptional cleanup and Condition rechecking; label the sequence illustrative and the tabs as experiment/replay. Replace the long parameter token with readable words. Final focused proof: 19 distinct Java checks and 11 UI checks, scoped lint/build green. Preserve the initial failed grid; two builds and final affected-view rechecks establish 112 distinct reviewed module/context/view pairs, not the sum of overlapping reruns. Shared integration and release remain gates.
+
+### 6. Preventative Measures
+Use actual clients to check collection boundaries and controlled interruption to separate requests from observed lifetime completion. Retain worker ownership/cleanup in probes, avoid inventing a persistent leak and inspect narrow screenshots even when semantic tests pass.
+
+## RCA-167: FizzBuzz diagrams and extension claims drifted from Java contracts
+
+### 1. Overview & Severity
+Moderate teaching-contract defect. The sequence named a nonexistent response field and claimed a fifth divisor category required no changes to existing predicates.
+
+### 2. Symptoms & Error Logs
+Node/source comparison found orderedTrace absent from the actual RunResult, which exposes events. Adding a divisor-seven worker overlaps existing roles at 7, 21, 35 and 105; printing would depend on scheduling without a revised category partition. Fairness and completion-time descriptions also overstated guarantees. Original source/probe: /home/prem/validation/lld-fizzbuzz-final-review/.
+
+### 3. Root Cause
+Authored diagrams were not checked against real serialization. Predicate/formatter reuse was mistaken for modification-free extension, and lock fairness/work caps were mistaken for deterministic wake order and guaranteed execution time.
+
+### 4. Diagnostic Commands
+Compare FizzBuzzPrinter predicates, FizzBuzzService joining, RunResult fields and saved source-contract-proof.json. Run FizzBuzzRecordedUxTest against actual standalone MockMvc serialization and the dedicated fizzBuzzRecordedUx.test.jsx.
+
+### 5. Step-by-Step Resolution
+Describe events, mark the sequence illustrative and distinguish real execution from local replay. Explain the required complete/disjoint category partition plus entry/thread/event assembly for another divisor. Bound fair-lock acquisition preference, the work cap and exceptional join/interrupt behavior. Final focused proof: 14 Java checks across three suites, eight UI checks, scoped lint/build green. The frozen build passes 104 module views and eight journeys across both themes/four widths; shared accessibility integration and release remain separate.
+
+### 6. Preventative Measures
+Verify response-field claims against actual JSON, use counterexamples for extension claims, and separate scheduling/fairness from the predicates that own output order. Preserve unchanged runtime algorithms and label recorded browser playback accurately.
+
+## RCA-169: Aggregation practice linked to an unregistered Parking route
+
+### 1. Overview & Severity
+Moderate navigation defect. The Aggregation lesson sent learners to /parking although the application registers /parking-lot.
+
+### 2. Symptoms & Error Logs
+The lesson and its dedicated test agreed on the same incorrect href. App routes that path to NotFound; no /parking alias exists. The mismatch was found while reviewing module learning mappings. Evidence: /home/prem/validation/lld-module-ux-integration/learning-mapping-review.md.
+
+### 3. Root Cause
+The href test copied the lesson's intended spelling without checking the application's actual registered route, so it reinforced a broken navigation contract.
+
+### 4. Diagnostic Commands
+Compare aggregation.js, App.jsx route registration and aggregationWholePartLesson.test.jsx. Inspect the mapping-fix changes.diff and focused proof under /home/prem/validation/lld-module-ux-integration/learning-mapping-fix/.
+
+### 5. Step-by-Step Resolution
+Change the lesson to /parking-lot. Independently read the actual Parking page registration in the existing UI test and assert the rendered href. All 14 focused checks across Aggregation, Prototype and Thread Pool Pattern pass with six-file scoped lint clean. No router redesign, alias or canonical Java change is introduced; real-browser roundtrip and combined regression remain gates.
+
+### 6. Preventative Measures
+Validate authored module links against registered routes, not only against lesson data. Keep route recovery visible and include the actual lesson-to-module-to-lesson roundtrip in the combined browser review.
+
+## RCA-170: Module lint retained a resolved Thread Pool purity suppression
+
+### 1. Overview & Severity
+Moderate integration-build defect: the normal lint command exited 2 despite zero rule errors after the Thread Pool UI refactor.
+
+### 2. Symptoms & Error Logs
+full-lint.log reports fourteen warnings and unused suppressions. A temporary-file full prune identified only src/lld/thread-pool/ThreadPoolPage.jsx / react-hooks/purity, count 1, as newly stale. Evidence: /home/prem/validation/lld-module-ux-integration/suppression-cleanup.json.
+
+### 3. Root Cause
+The refactor removed the old finding but left its bulk-suppression entry. ESLint correctly rejects obsolete suppression retention even when active source rules pass.
+
+### 4. Diagnostic Commands
+Run npm run lint. Copy eslint-suppressions.json outside the repository, run ESLint with that temporary suppressions location and --prune-suppressions, then compare every key with the original before changing the canonical file.
+
+### 5. Step-by-Step Resolution
+Remove only the proven stale ThreadPoolPage entry and assert all other entries equal the temporary result. Rerun standard npm run lint without bypass flags: exit 0, zero errors and fourteen existing warnings. No rule was weakened and no unrelated baseline was pruned.
+
+### 6. Preventative Measures
+Reconcile suppressions when refactoring their owning files. Inspect a temporary prune diff first, retain real findings and require the normal complete lint command before release.
+
+## RCA-171: Production resource verification misclassified valid cache revalidation
+
+### 1. Overview & Severity
+Moderate verification-harness defect, not a demonstrated deployed application failure. The first interview production checker required a fresh 200 and MIME header for every reload response.
+
+### 2. Symptoms & Error Logs
+The checker reached reload restoration, then rejected 304 responses whose Content-Type was omitted. The original production-harness-304-failure.log is preserved under /home/prem/validation/lld-interview-release-browser/. The page had loaded and earlier checks succeeded.
+
+### 3. Root Cause
+A valid 304 revalidates previously cached bytes and need not repeat the original MIME header. The checker treated every response as a new body instead of tracking validated per-context cache entries.
+
+### 4. Diagnostic Commands
+Inspect the retained response list and production-check.cjs. Track each asset URL only after a successful 200 with the expected JS/CSS MIME type, and match any later 304 against that same-context verified URL.
+
+### 5. Step-by-Step Resolution
+Accept 304 only when a preceding same-context 200 already established the identical URL and valid type; reject unknown cached URLs, bad statuses and bad fresh MIME types. Final real-network review passes 94 checks/four contexts with 76 validated 200 and 72 verified 304 responses. A separate uncached GET verifies the analytics script as 200 JavaScript and a missing asset as 404 text/plain without SPA index content.
+
+### 6. Preventative Measures
+Distinguish cached-body verification from fresh-response headers, preserve failing harness logs and do not report this false positive as a production defect. Keep deployed MIME/resource checks separate from local intercepted-fixture proof.
+
+## RCA-172: Release-event recorder failures retained a striped-map lock
+
+### 1. Overview & Severity
+P2 reusable primitive cleanup defect. A throwing release-event callback could leave a stripe locked. The normal service recorder was not shown failing; no deployed outage is claimed.
+
+### 2. Symptoms & Error Logs
+Twelve controlled cases failed before the fix: all five public operations with RuntimeException and Error, plus two body/release exception precedence cases. Each failed because another thread could not finish public get while the owner remained alive. map-cleanup-red.log and map-cleanup-red.xml retain the first red result (12 failures, zero errors).
+
+### 3. Root Cause
+Each finally called recorder.record(SEGMENT_LOCK_RELEASED, ...) and then lock.unlock(). A callback exception skipped unlock; existing mutations were already committed.
+
+### 4. Diagnostic Commands
+In backend, under flock /home/prem/validation/lld-behavioral-java.lock: mvn -q -Dtest=StripedHashMapRecorderCleanupTest test (red); mvn -q -Dtest=StripedHashMapRecorderCleanupTest,StripedHashMapTest,StripedHashMapConcurrencyTest,ConcurrentHashMapServiceTest test (green).
+
+### 5. Step-by-Step Resolution
+Retain each release-event call before unlock. Wrap that call in a nested try/finally whose finally always unlocks, in put/get/remove/merge/computeIfAbsent. Preserve thrown release exception identity and precedence, committed mutation, and map-source telemetry. Green: 37 checks across four suites, no failures/errors/skips. Test-only reflection in the owning thread releases an old leaked lock during red cleanup; all owned non-daemon threads are joined in finally.
+
+### 6. Preventative Measures
+Keep callback failure/reacquisition coverage alongside the existing real contention and explicit COUNTERS/CONFIG serialization checks. Do not treat trace callbacks as safe merely because they run in a finally. Callback reentry/deadlock policy and custom null compatibility are outside this cleanup fix; no REST or compatibility capabilities were added. Full regression and normal CI remain release gates.

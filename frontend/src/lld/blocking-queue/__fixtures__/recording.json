@@ -1,0 +1,1075 @@
+{
+  "runId" : "1662c7d5-2259-4006-9909-574a951f0655",
+  "capacity" : 5,
+  "producers" : 3,
+  "consumers" : 2,
+  "itemsPerProducer" : 8,
+  "totalItems" : 24,
+  "startedAt" : 1.7966621157102E9,
+  "finishedAt" : 1.7966621157975054E9,
+  "durationMillis" : 87,
+  "maxObservedSize" : 5,
+  "trace" : [ {
+    "sequence" : 1,
+    "timestamp" : 1.7966621157811384E9,
+    "elapsedNanos" : 70954813,
+    "threadName" : "producer-2",
+    "type" : "ENQUEUE_ATTEMPT",
+    "item" : "P2-1",
+    "queueSize" : 0,
+    "capacity" : 5
+  }, {
+    "sequence" : 2,
+    "timestamp" : 1.7966621157811773E9,
+    "elapsedNanos" : 70989192,
+    "threadName" : "producer-2",
+    "type" : "ENQUEUE_SUCCESS",
+    "item" : "P2-1",
+    "queueSize" : 1,
+    "capacity" : 5
+  }, {
+    "sequence" : 3,
+    "timestamp" : 1.796662115782713E9,
+    "elapsedNanos" : 72529301,
+    "threadName" : "producer-2",
+    "type" : "ENQUEUE_ATTEMPT",
+    "item" : "P2-2",
+    "queueSize" : 1,
+    "capacity" : 5
+  }, {
+    "sequence" : 4,
+    "timestamp" : 1.7966621157827313E9,
+    "elapsedNanos" : 72542949,
+    "threadName" : "producer-2",
+    "type" : "ENQUEUE_SUCCESS",
+    "item" : "P2-2",
+    "queueSize" : 2,
+    "capacity" : 5
+  }, {
+    "sequence" : 5,
+    "timestamp" : 1.7966621157827718E9,
+    "elapsedNanos" : 72584432,
+    "threadName" : "producer-2",
+    "type" : "ENQUEUE_ATTEMPT",
+    "item" : "P2-3",
+    "queueSize" : 2,
+    "capacity" : 5
+  }, {
+    "sequence" : 6,
+    "timestamp" : 1.7966621157827785E9,
+    "elapsedNanos" : 72590518,
+    "threadName" : "producer-2",
+    "type" : "ENQUEUE_SUCCESS",
+    "item" : "P2-3",
+    "queueSize" : 3,
+    "capacity" : 5
+  }, {
+    "sequence" : 7,
+    "timestamp" : 1.7966621157827895E9,
+    "elapsedNanos" : 72601186,
+    "threadName" : "producer-2",
+    "type" : "ENQUEUE_ATTEMPT",
+    "item" : "P2-4",
+    "queueSize" : 3,
+    "capacity" : 5
+  }, {
+    "sequence" : 8,
+    "timestamp" : 1.7966621157827938E9,
+    "elapsedNanos" : 72605195,
+    "threadName" : "producer-2",
+    "type" : "ENQUEUE_SUCCESS",
+    "item" : "P2-4",
+    "queueSize" : 4,
+    "capacity" : 5
+  }, {
+    "sequence" : 9,
+    "timestamp" : 1.7966621157828026E9,
+    "elapsedNanos" : 72613992,
+    "threadName" : "producer-2",
+    "type" : "ENQUEUE_ATTEMPT",
+    "item" : "P2-5",
+    "queueSize" : 4,
+    "capacity" : 5
+  }, {
+    "sequence" : 10,
+    "timestamp" : 1.7966621157828062E9,
+    "elapsedNanos" : 72617575,
+    "threadName" : "producer-2",
+    "type" : "ENQUEUE_SUCCESS",
+    "item" : "P2-5",
+    "queueSize" : 5,
+    "capacity" : 5
+  }, {
+    "sequence" : 11,
+    "timestamp" : 1.7966621157828143E9,
+    "elapsedNanos" : 72625718,
+    "threadName" : "producer-2",
+    "type" : "ENQUEUE_ATTEMPT",
+    "item" : "P2-6",
+    "queueSize" : 5,
+    "capacity" : 5
+  }, {
+    "sequence" : 12,
+    "timestamp" : 1.7966621157828279E9,
+    "elapsedNanos" : 72639139,
+    "threadName" : "producer-2",
+    "type" : "QUEUE_FULL",
+    "item" : "P2-6",
+    "queueSize" : 5,
+    "capacity" : 5
+  }, {
+    "sequence" : 13,
+    "timestamp" : 1.796662115782832E9,
+    "elapsedNanos" : 72643304,
+    "threadName" : "producer-2",
+    "type" : "ENQUEUE_BLOCKED",
+    "item" : "P2-6",
+    "queueSize" : 5,
+    "capacity" : 5
+  }, {
+    "sequence" : 14,
+    "timestamp" : 1.7966621157835557E9,
+    "elapsedNanos" : 73370054,
+    "threadName" : "consumer-1",
+    "type" : "DEQUEUE_ATTEMPT",
+    "item" : null,
+    "queueSize" : 5,
+    "capacity" : 5
+  }, {
+    "sequence" : 15,
+    "timestamp" : 1.7966621157835715E9,
+    "elapsedNanos" : 73383112,
+    "threadName" : "consumer-1",
+    "type" : "DEQUEUE_SUCCESS",
+    "item" : "P2-1",
+    "queueSize" : 4,
+    "capacity" : 5
+  }, {
+    "sequence" : 16,
+    "timestamp" : 1.7966621157836158E9,
+    "elapsedNanos" : 73427746,
+    "threadName" : "consumer-1",
+    "type" : "DEQUEUE_ATTEMPT",
+    "item" : null,
+    "queueSize" : 4,
+    "capacity" : 5
+  }, {
+    "sequence" : 17,
+    "timestamp" : 1.7966621157836232E9,
+    "elapsedNanos" : 73434660,
+    "threadName" : "consumer-1",
+    "type" : "DEQUEUE_SUCCESS",
+    "item" : "P2-2",
+    "queueSize" : 3,
+    "capacity" : 5
+  }, {
+    "sequence" : 18,
+    "timestamp" : 1.79666211578363E9,
+    "elapsedNanos" : 73441318,
+    "threadName" : "consumer-1",
+    "type" : "DEQUEUE_ATTEMPT",
+    "item" : null,
+    "queueSize" : 3,
+    "capacity" : 5
+  }, {
+    "sequence" : 19,
+    "timestamp" : 1.796662115783634E9,
+    "elapsedNanos" : 73445460,
+    "threadName" : "consumer-1",
+    "type" : "DEQUEUE_SUCCESS",
+    "item" : "P2-3",
+    "queueSize" : 2,
+    "capacity" : 5
+  }, {
+    "sequence" : 20,
+    "timestamp" : 1.7966621157836409E9,
+    "elapsedNanos" : 73452340,
+    "threadName" : "consumer-1",
+    "type" : "DEQUEUE_ATTEMPT",
+    "item" : null,
+    "queueSize" : 2,
+    "capacity" : 5
+  }, {
+    "sequence" : 21,
+    "timestamp" : 1.796662115783645E9,
+    "elapsedNanos" : 73456166,
+    "threadName" : "consumer-1",
+    "type" : "DEQUEUE_SUCCESS",
+    "item" : "P2-4",
+    "queueSize" : 1,
+    "capacity" : 5
+  }, {
+    "sequence" : 22,
+    "timestamp" : 1.7966621157836545E9,
+    "elapsedNanos" : 73465923,
+    "threadName" : "consumer-1",
+    "type" : "DEQUEUE_ATTEMPT",
+    "item" : null,
+    "queueSize" : 1,
+    "capacity" : 5
+  }, {
+    "sequence" : 23,
+    "timestamp" : 1.7966621157836583E9,
+    "elapsedNanos" : 73469657,
+    "threadName" : "consumer-1",
+    "type" : "DEQUEUE_SUCCESS",
+    "item" : "P2-5",
+    "queueSize" : 0,
+    "capacity" : 5
+  }, {
+    "sequence" : 24,
+    "timestamp" : 1.7966621157836642E9,
+    "elapsedNanos" : 73475560,
+    "threadName" : "consumer-1",
+    "type" : "DEQUEUE_ATTEMPT",
+    "item" : null,
+    "queueSize" : 0,
+    "capacity" : 5
+  }, {
+    "sequence" : 25,
+    "timestamp" : 1.796662115783669E9,
+    "elapsedNanos" : 73480400,
+    "threadName" : "consumer-1",
+    "type" : "QUEUE_EMPTY",
+    "item" : null,
+    "queueSize" : 0,
+    "capacity" : 5
+  }, {
+    "sequence" : 26,
+    "timestamp" : 1.7966621157836728E9,
+    "elapsedNanos" : 73484207,
+    "threadName" : "consumer-1",
+    "type" : "DEQUEUE_BLOCKED",
+    "item" : null,
+    "queueSize" : 0,
+    "capacity" : 5
+  }, {
+    "sequence" : 27,
+    "timestamp" : 1.796662115788686E9,
+    "elapsedNanos" : 78501553,
+    "threadName" : "producer-1",
+    "type" : "ENQUEUE_ATTEMPT",
+    "item" : "P1-1",
+    "queueSize" : 0,
+    "capacity" : 5
+  }, {
+    "sequence" : 28,
+    "timestamp" : 1.7966621157887003E9,
+    "elapsedNanos" : 78511909,
+    "threadName" : "producer-1",
+    "type" : "ENQUEUE_SUCCESS",
+    "item" : "P1-1",
+    "queueSize" : 1,
+    "capacity" : 5
+  }, {
+    "sequence" : 29,
+    "timestamp" : 1.7966621157887478E9,
+    "elapsedNanos" : 78559574,
+    "threadName" : "producer-1",
+    "type" : "ENQUEUE_ATTEMPT",
+    "item" : "P1-2",
+    "queueSize" : 1,
+    "capacity" : 5
+  }, {
+    "sequence" : 30,
+    "timestamp" : 1.7966621157887516E9,
+    "elapsedNanos" : 78563010,
+    "threadName" : "producer-1",
+    "type" : "ENQUEUE_SUCCESS",
+    "item" : "P1-2",
+    "queueSize" : 2,
+    "capacity" : 5
+  }, {
+    "sequence" : 31,
+    "timestamp" : 1.7966621157887592E9,
+    "elapsedNanos" : 78570583,
+    "threadName" : "producer-1",
+    "type" : "ENQUEUE_ATTEMPT",
+    "item" : "P1-3",
+    "queueSize" : 2,
+    "capacity" : 5
+  }, {
+    "sequence" : 32,
+    "timestamp" : 1.796662115788762E9,
+    "elapsedNanos" : 78573259,
+    "threadName" : "producer-1",
+    "type" : "ENQUEUE_SUCCESS",
+    "item" : "P1-3",
+    "queueSize" : 3,
+    "capacity" : 5
+  }, {
+    "sequence" : 33,
+    "timestamp" : 1.7966621157887683E9,
+    "elapsedNanos" : 78579534,
+    "threadName" : "producer-1",
+    "type" : "ENQUEUE_ATTEMPT",
+    "item" : "P1-4",
+    "queueSize" : 3,
+    "capacity" : 5
+  }, {
+    "sequence" : 34,
+    "timestamp" : 1.796662115788771E9,
+    "elapsedNanos" : 78582135,
+    "threadName" : "producer-1",
+    "type" : "ENQUEUE_SUCCESS",
+    "item" : "P1-4",
+    "queueSize" : 4,
+    "capacity" : 5
+  }, {
+    "sequence" : 35,
+    "timestamp" : 1.796662115788779E9,
+    "elapsedNanos" : 78590112,
+    "threadName" : "producer-1",
+    "type" : "ENQUEUE_ATTEMPT",
+    "item" : "P1-5",
+    "queueSize" : 4,
+    "capacity" : 5
+  }, {
+    "sequence" : 36,
+    "timestamp" : 1.796662115788788E9,
+    "elapsedNanos" : 78599330,
+    "threadName" : "producer-1",
+    "type" : "ENQUEUE_SUCCESS",
+    "item" : "P1-5",
+    "queueSize" : 5,
+    "capacity" : 5
+  }, {
+    "sequence" : 37,
+    "timestamp" : 1.7966621157888105E9,
+    "elapsedNanos" : 78621580,
+    "threadName" : "producer-1",
+    "type" : "ENQUEUE_ATTEMPT",
+    "item" : "P1-6",
+    "queueSize" : 5,
+    "capacity" : 5
+  }, {
+    "sequence" : 38,
+    "timestamp" : 1.7966621157888353E9,
+    "elapsedNanos" : 78646465,
+    "threadName" : "producer-1",
+    "type" : "QUEUE_FULL",
+    "item" : "P1-6",
+    "queueSize" : 5,
+    "capacity" : 5
+  }, {
+    "sequence" : 39,
+    "timestamp" : 1.7966621157888377E9,
+    "elapsedNanos" : 78648932,
+    "threadName" : "producer-1",
+    "type" : "ENQUEUE_BLOCKED",
+    "item" : "P1-6",
+    "queueSize" : 5,
+    "capacity" : 5
+  }, {
+    "sequence" : 40,
+    "timestamp" : 1.7966621157888608E9,
+    "elapsedNanos" : 78672523,
+    "threadName" : "producer-3",
+    "type" : "ENQUEUE_ATTEMPT",
+    "item" : "P3-1",
+    "queueSize" : 5,
+    "capacity" : 5
+  }, {
+    "sequence" : 41,
+    "timestamp" : 1.7966621157888641E9,
+    "elapsedNanos" : 78675326,
+    "threadName" : "producer-3",
+    "type" : "QUEUE_FULL",
+    "item" : "P3-1",
+    "queueSize" : 5,
+    "capacity" : 5
+  }, {
+    "sequence" : 42,
+    "timestamp" : 1.7966621157888682E9,
+    "elapsedNanos" : 78679431,
+    "threadName" : "producer-3",
+    "type" : "ENQUEUE_BLOCKED",
+    "item" : "P3-1",
+    "queueSize" : 5,
+    "capacity" : 5
+  }, {
+    "sequence" : 43,
+    "timestamp" : 1.7966621157888918E9,
+    "elapsedNanos" : 78703259,
+    "threadName" : "consumer-2",
+    "type" : "DEQUEUE_ATTEMPT",
+    "item" : null,
+    "queueSize" : 5,
+    "capacity" : 5
+  }, {
+    "sequence" : 44,
+    "timestamp" : 1.7966621157888954E9,
+    "elapsedNanos" : 78706528,
+    "threadName" : "consumer-2",
+    "type" : "DEQUEUE_SUCCESS",
+    "item" : "P1-1",
+    "queueSize" : 4,
+    "capacity" : 5
+  }, {
+    "sequence" : 45,
+    "timestamp" : 1.796662115788917E9,
+    "elapsedNanos" : 78728286,
+    "threadName" : "consumer-2",
+    "type" : "DEQUEUE_ATTEMPT",
+    "item" : null,
+    "queueSize" : 4,
+    "capacity" : 5
+  }, {
+    "sequence" : 46,
+    "timestamp" : 1.79666211578892E9,
+    "elapsedNanos" : 78731272,
+    "threadName" : "consumer-2",
+    "type" : "DEQUEUE_SUCCESS",
+    "item" : "P1-2",
+    "queueSize" : 3,
+    "capacity" : 5
+  }, {
+    "sequence" : 47,
+    "timestamp" : 1.7966621157889256E9,
+    "elapsedNanos" : 78736830,
+    "threadName" : "consumer-2",
+    "type" : "DEQUEUE_ATTEMPT",
+    "item" : null,
+    "queueSize" : 3,
+    "capacity" : 5
+  }, {
+    "sequence" : 48,
+    "timestamp" : 1.7966621157889283E9,
+    "elapsedNanos" : 78739550,
+    "threadName" : "consumer-2",
+    "type" : "DEQUEUE_SUCCESS",
+    "item" : "P1-3",
+    "queueSize" : 2,
+    "capacity" : 5
+  }, {
+    "sequence" : 49,
+    "timestamp" : 1.7966621157889323E9,
+    "elapsedNanos" : 78743611,
+    "threadName" : "consumer-2",
+    "type" : "DEQUEUE_ATTEMPT",
+    "item" : null,
+    "queueSize" : 2,
+    "capacity" : 5
+  }, {
+    "sequence" : 50,
+    "timestamp" : 1.7966621157889357E9,
+    "elapsedNanos" : 78746816,
+    "threadName" : "consumer-2",
+    "type" : "DEQUEUE_SUCCESS",
+    "item" : "P1-4",
+    "queueSize" : 1,
+    "capacity" : 5
+  }, {
+    "sequence" : 51,
+    "timestamp" : 1.796662115788956E9,
+    "elapsedNanos" : 78770335,
+    "threadName" : "producer-2",
+    "type" : "ENQUEUE_SUCCESS",
+    "item" : "P2-6",
+    "queueSize" : 2,
+    "capacity" : 5
+  }, {
+    "sequence" : 52,
+    "timestamp" : 1.7966621157889955E9,
+    "elapsedNanos" : 78807905,
+    "threadName" : "consumer-1",
+    "type" : "DEQUEUE_SUCCESS",
+    "item" : "P1-5",
+    "queueSize" : 1,
+    "capacity" : 5
+  }, {
+    "sequence" : 53,
+    "timestamp" : 1.7966621157890134E9,
+    "elapsedNanos" : 78825089,
+    "threadName" : "consumer-1",
+    "type" : "DEQUEUE_ATTEMPT",
+    "item" : null,
+    "queueSize" : 1,
+    "capacity" : 5
+  }, {
+    "sequence" : 54,
+    "timestamp" : 1.7966621157890184E9,
+    "elapsedNanos" : 78829871,
+    "threadName" : "consumer-1",
+    "type" : "DEQUEUE_SUCCESS",
+    "item" : "P2-6",
+    "queueSize" : 0,
+    "capacity" : 5
+  }, {
+    "sequence" : 55,
+    "timestamp" : 1.7966621157890277E9,
+    "elapsedNanos" : 78839109,
+    "threadName" : "consumer-1",
+    "type" : "DEQUEUE_ATTEMPT",
+    "item" : null,
+    "queueSize" : 0,
+    "capacity" : 5
+  }, {
+    "sequence" : 56,
+    "timestamp" : 1.7966621157890315E9,
+    "elapsedNanos" : 78842832,
+    "threadName" : "consumer-1",
+    "type" : "QUEUE_EMPTY",
+    "item" : null,
+    "queueSize" : 0,
+    "capacity" : 5
+  }, {
+    "sequence" : 57,
+    "timestamp" : 1.796662115789035E9,
+    "elapsedNanos" : 78846323,
+    "threadName" : "consumer-1",
+    "type" : "DEQUEUE_BLOCKED",
+    "item" : null,
+    "queueSize" : 0,
+    "capacity" : 5
+  }, {
+    "sequence" : 58,
+    "timestamp" : 1.7966621157890654E9,
+    "elapsedNanos" : 78877147,
+    "threadName" : "producer-2",
+    "type" : "ENQUEUE_ATTEMPT",
+    "item" : "P2-7",
+    "queueSize" : 0,
+    "capacity" : 5
+  }, {
+    "sequence" : 59,
+    "timestamp" : 1.7966621157890704E9,
+    "elapsedNanos" : 78881812,
+    "threadName" : "producer-2",
+    "type" : "ENQUEUE_SUCCESS",
+    "item" : "P2-7",
+    "queueSize" : 1,
+    "capacity" : 5
+  }, {
+    "sequence" : 60,
+    "timestamp" : 1.7966621157890844E9,
+    "elapsedNanos" : 78896295,
+    "threadName" : "producer-2",
+    "type" : "ENQUEUE_ATTEMPT",
+    "item" : "P2-8",
+    "queueSize" : 1,
+    "capacity" : 5
+  }, {
+    "sequence" : 61,
+    "timestamp" : 1.7966621157890892E9,
+    "elapsedNanos" : 78900610,
+    "threadName" : "producer-2",
+    "type" : "ENQUEUE_SUCCESS",
+    "item" : "P2-8",
+    "queueSize" : 2,
+    "capacity" : 5
+  }, {
+    "sequence" : 62,
+    "timestamp" : 1.7966621157900968E9,
+    "elapsedNanos" : 79923182,
+    "threadName" : "producer-1",
+    "type" : "ENQUEUE_SUCCESS",
+    "item" : "P1-6",
+    "queueSize" : 3,
+    "capacity" : 5
+  }, {
+    "sequence" : 63,
+    "timestamp" : 1.7966621157901404E9,
+    "elapsedNanos" : 79952294,
+    "threadName" : "producer-1",
+    "type" : "ENQUEUE_ATTEMPT",
+    "item" : "P1-7",
+    "queueSize" : 3,
+    "capacity" : 5
+  }, {
+    "sequence" : 64,
+    "timestamp" : 1.7966621157901444E9,
+    "elapsedNanos" : 79955744,
+    "threadName" : "producer-1",
+    "type" : "ENQUEUE_SUCCESS",
+    "item" : "P1-7",
+    "queueSize" : 4,
+    "capacity" : 5
+  }, {
+    "sequence" : 65,
+    "timestamp" : 1.7966621157901511E9,
+    "elapsedNanos" : 79962453,
+    "threadName" : "producer-1",
+    "type" : "ENQUEUE_ATTEMPT",
+    "item" : "P1-8",
+    "queueSize" : 4,
+    "capacity" : 5
+  }, {
+    "sequence" : 66,
+    "timestamp" : 1.796662115790154E9,
+    "elapsedNanos" : 79965131,
+    "threadName" : "producer-1",
+    "type" : "ENQUEUE_SUCCESS",
+    "item" : "P1-8",
+    "queueSize" : 5,
+    "capacity" : 5
+  }, {
+    "sequence" : 67,
+    "timestamp" : 1.79666211579032E9,
+    "elapsedNanos" : 80131893,
+    "threadName" : "producer-3",
+    "type" : "QUEUE_FULL",
+    "item" : "P3-1",
+    "queueSize" : 5,
+    "capacity" : 5
+  }, {
+    "sequence" : 68,
+    "timestamp" : 1.7966621157903244E9,
+    "elapsedNanos" : 80135745,
+    "threadName" : "producer-3",
+    "type" : "ENQUEUE_BLOCKED",
+    "item" : "P3-1",
+    "queueSize" : 5,
+    "capacity" : 5
+  }, {
+    "sequence" : 69,
+    "timestamp" : 1.7966621157903466E9,
+    "elapsedNanos" : 80158169,
+    "threadName" : "consumer-2",
+    "type" : "DEQUEUE_ATTEMPT",
+    "item" : null,
+    "queueSize" : 5,
+    "capacity" : 5
+  }, {
+    "sequence" : 70,
+    "timestamp" : 1.7966621157903504E9,
+    "elapsedNanos" : 80161661,
+    "threadName" : "consumer-2",
+    "type" : "DEQUEUE_SUCCESS",
+    "item" : "P2-7",
+    "queueSize" : 4,
+    "capacity" : 5
+  }, {
+    "sequence" : 71,
+    "timestamp" : 1.796662115790367E9,
+    "elapsedNanos" : 80178041,
+    "threadName" : "consumer-2",
+    "type" : "DEQUEUE_ATTEMPT",
+    "item" : null,
+    "queueSize" : 4,
+    "capacity" : 5
+  }, {
+    "sequence" : 72,
+    "timestamp" : 1.79666211579037E9,
+    "elapsedNanos" : 80181064,
+    "threadName" : "consumer-2",
+    "type" : "DEQUEUE_SUCCESS",
+    "item" : "P2-8",
+    "queueSize" : 3,
+    "capacity" : 5
+  }, {
+    "sequence" : 73,
+    "timestamp" : 1.796662115790374E9,
+    "elapsedNanos" : 80185163,
+    "threadName" : "consumer-2",
+    "type" : "DEQUEUE_ATTEMPT",
+    "item" : null,
+    "queueSize" : 3,
+    "capacity" : 5
+  }, {
+    "sequence" : 74,
+    "timestamp" : 1.7966621157903767E9,
+    "elapsedNanos" : 80187885,
+    "threadName" : "consumer-2",
+    "type" : "DEQUEUE_SUCCESS",
+    "item" : "P1-6",
+    "queueSize" : 2,
+    "capacity" : 5
+  }, {
+    "sequence" : 75,
+    "timestamp" : 1.7966621157903821E9,
+    "elapsedNanos" : 80193293,
+    "threadName" : "consumer-2",
+    "type" : "DEQUEUE_ATTEMPT",
+    "item" : null,
+    "queueSize" : 2,
+    "capacity" : 5
+  }, {
+    "sequence" : 76,
+    "timestamp" : 1.7966621157903848E9,
+    "elapsedNanos" : 80195897,
+    "threadName" : "consumer-2",
+    "type" : "DEQUEUE_SUCCESS",
+    "item" : "P1-7",
+    "queueSize" : 1,
+    "capacity" : 5
+  }, {
+    "sequence" : 77,
+    "timestamp" : 1.7966621157903926E9,
+    "elapsedNanos" : 80203971,
+    "threadName" : "consumer-2",
+    "type" : "DEQUEUE_ATTEMPT",
+    "item" : null,
+    "queueSize" : 1,
+    "capacity" : 5
+  }, {
+    "sequence" : 78,
+    "timestamp" : 1.7966621157903953E9,
+    "elapsedNanos" : 80206573,
+    "threadName" : "consumer-2",
+    "type" : "DEQUEUE_SUCCESS",
+    "item" : "P1-8",
+    "queueSize" : 0,
+    "capacity" : 5
+  }, {
+    "sequence" : 79,
+    "timestamp" : 1.7966621157904036E9,
+    "elapsedNanos" : 80214786,
+    "threadName" : "consumer-2",
+    "type" : "DEQUEUE_ATTEMPT",
+    "item" : null,
+    "queueSize" : 0,
+    "capacity" : 5
+  }, {
+    "sequence" : 80,
+    "timestamp" : 1.7966621157904062E9,
+    "elapsedNanos" : 80217335,
+    "threadName" : "consumer-2",
+    "type" : "QUEUE_EMPTY",
+    "item" : null,
+    "queueSize" : 0,
+    "capacity" : 5
+  }, {
+    "sequence" : 81,
+    "timestamp" : 1.7966621157904086E9,
+    "elapsedNanos" : 80219714,
+    "threadName" : "consumer-2",
+    "type" : "DEQUEUE_BLOCKED",
+    "item" : null,
+    "queueSize" : 0,
+    "capacity" : 5
+  }, {
+    "sequence" : 82,
+    "timestamp" : 1.7966621157904315E9,
+    "elapsedNanos" : 80244742,
+    "threadName" : "consumer-1",
+    "type" : "QUEUE_EMPTY",
+    "item" : null,
+    "queueSize" : 0,
+    "capacity" : 5
+  }, {
+    "sequence" : 83,
+    "timestamp" : 1.7966621157904403E9,
+    "elapsedNanos" : 80251989,
+    "threadName" : "consumer-1",
+    "type" : "DEQUEUE_BLOCKED",
+    "item" : null,
+    "queueSize" : 0,
+    "capacity" : 5
+  }, {
+    "sequence" : 84,
+    "timestamp" : 1.7966621157927215E9,
+    "elapsedNanos" : 82537662,
+    "threadName" : "producer-3",
+    "type" : "ENQUEUE_SUCCESS",
+    "item" : "P3-1",
+    "queueSize" : 1,
+    "capacity" : 5
+  }, {
+    "sequence" : 85,
+    "timestamp" : 1.796662115792775E9,
+    "elapsedNanos" : 82586607,
+    "threadName" : "producer-3",
+    "type" : "ENQUEUE_ATTEMPT",
+    "item" : "P3-2",
+    "queueSize" : 1,
+    "capacity" : 5
+  }, {
+    "sequence" : 86,
+    "timestamp" : 1.7966621157927787E9,
+    "elapsedNanos" : 82590011,
+    "threadName" : "producer-3",
+    "type" : "ENQUEUE_SUCCESS",
+    "item" : "P3-2",
+    "queueSize" : 2,
+    "capacity" : 5
+  }, {
+    "sequence" : 87,
+    "timestamp" : 1.7966621157927876E9,
+    "elapsedNanos" : 82598616,
+    "threadName" : "producer-3",
+    "type" : "ENQUEUE_ATTEMPT",
+    "item" : "P3-3",
+    "queueSize" : 2,
+    "capacity" : 5
+  }, {
+    "sequence" : 88,
+    "timestamp" : 1.7966621157927902E9,
+    "elapsedNanos" : 82601366,
+    "threadName" : "producer-3",
+    "type" : "ENQUEUE_SUCCESS",
+    "item" : "P3-3",
+    "queueSize" : 3,
+    "capacity" : 5
+  }, {
+    "sequence" : 89,
+    "timestamp" : 1.7966621157928352E9,
+    "elapsedNanos" : 82646853,
+    "threadName" : "producer-3",
+    "type" : "ENQUEUE_ATTEMPT",
+    "item" : "P3-4",
+    "queueSize" : 3,
+    "capacity" : 5
+  }, {
+    "sequence" : 90,
+    "timestamp" : 1.7966621157928393E9,
+    "elapsedNanos" : 82650630,
+    "threadName" : "producer-3",
+    "type" : "ENQUEUE_SUCCESS",
+    "item" : "P3-4",
+    "queueSize" : 4,
+    "capacity" : 5
+  }, {
+    "sequence" : 91,
+    "timestamp" : 1.79666211579285E9,
+    "elapsedNanos" : 82661518,
+    "threadName" : "producer-3",
+    "type" : "ENQUEUE_ATTEMPT",
+    "item" : "P3-5",
+    "queueSize" : 4,
+    "capacity" : 5
+  }, {
+    "sequence" : 92,
+    "timestamp" : 1.7966621157928536E9,
+    "elapsedNanos" : 82664876,
+    "threadName" : "producer-3",
+    "type" : "ENQUEUE_SUCCESS",
+    "item" : "P3-5",
+    "queueSize" : 5,
+    "capacity" : 5
+  }, {
+    "sequence" : 93,
+    "timestamp" : 1.796662115792861E9,
+    "elapsedNanos" : 82672167,
+    "threadName" : "producer-3",
+    "type" : "ENQUEUE_ATTEMPT",
+    "item" : "P3-6",
+    "queueSize" : 5,
+    "capacity" : 5
+  }, {
+    "sequence" : 94,
+    "timestamp" : 1.7966621157928643E9,
+    "elapsedNanos" : 82675559,
+    "threadName" : "producer-3",
+    "type" : "QUEUE_FULL",
+    "item" : "P3-6",
+    "queueSize" : 5,
+    "capacity" : 5
+  }, {
+    "sequence" : 95,
+    "timestamp" : 1.7966621157928677E9,
+    "elapsedNanos" : 82678970,
+    "threadName" : "producer-3",
+    "type" : "ENQUEUE_BLOCKED",
+    "item" : "P3-6",
+    "queueSize" : 5,
+    "capacity" : 5
+  }, {
+    "sequence" : 96,
+    "timestamp" : 1.7966621157929025E9,
+    "elapsedNanos" : 82714401,
+    "threadName" : "consumer-2",
+    "type" : "DEQUEUE_SUCCESS",
+    "item" : "P3-1",
+    "queueSize" : 4,
+    "capacity" : 5
+  }, {
+    "sequence" : 97,
+    "timestamp" : 1.7966621157929242E9,
+    "elapsedNanos" : 82735571,
+    "threadName" : "consumer-2",
+    "type" : "DEQUEUE_ATTEMPT",
+    "item" : null,
+    "queueSize" : 4,
+    "capacity" : 5
+  }, {
+    "sequence" : 98,
+    "timestamp" : 1.7966621157929282E9,
+    "elapsedNanos" : 82739570,
+    "threadName" : "consumer-2",
+    "type" : "DEQUEUE_SUCCESS",
+    "item" : "P3-2",
+    "queueSize" : 3,
+    "capacity" : 5
+  }, {
+    "sequence" : 99,
+    "timestamp" : 1.7966621157929337E9,
+    "elapsedNanos" : 82744966,
+    "threadName" : "consumer-2",
+    "type" : "DEQUEUE_ATTEMPT",
+    "item" : null,
+    "queueSize" : 3,
+    "capacity" : 5
+  }, {
+    "sequence" : 100,
+    "timestamp" : 1.796662115792937E9,
+    "elapsedNanos" : 82748248,
+    "threadName" : "consumer-2",
+    "type" : "DEQUEUE_SUCCESS",
+    "item" : "P3-3",
+    "queueSize" : 2,
+    "capacity" : 5
+  }, {
+    "sequence" : 101,
+    "timestamp" : 1.796662115792942E9,
+    "elapsedNanos" : 82753335,
+    "threadName" : "consumer-2",
+    "type" : "DEQUEUE_ATTEMPT",
+    "item" : null,
+    "queueSize" : 2,
+    "capacity" : 5
+  }, {
+    "sequence" : 102,
+    "timestamp" : 1.7966621157929456E9,
+    "elapsedNanos" : 82756768,
+    "threadName" : "consumer-2",
+    "type" : "DEQUEUE_SUCCESS",
+    "item" : "P3-4",
+    "queueSize" : 1,
+    "capacity" : 5
+  }, {
+    "sequence" : 103,
+    "timestamp" : 1.7966621157929506E9,
+    "elapsedNanos" : 82761785,
+    "threadName" : "consumer-2",
+    "type" : "DEQUEUE_ATTEMPT",
+    "item" : null,
+    "queueSize" : 1,
+    "capacity" : 5
+  }, {
+    "sequence" : 104,
+    "timestamp" : 1.796662115792954E9,
+    "elapsedNanos" : 82765065,
+    "threadName" : "consumer-2",
+    "type" : "DEQUEUE_SUCCESS",
+    "item" : "P3-5",
+    "queueSize" : 0,
+    "capacity" : 5
+  }, {
+    "sequence" : 105,
+    "timestamp" : 1.7966621157929666E9,
+    "elapsedNanos" : 82777911,
+    "threadName" : "consumer-2",
+    "type" : "DEQUEUE_ATTEMPT",
+    "item" : null,
+    "queueSize" : 0,
+    "capacity" : 5
+  }, {
+    "sequence" : 106,
+    "timestamp" : 1.7966621157929702E9,
+    "elapsedNanos" : 82781628,
+    "threadName" : "consumer-2",
+    "type" : "QUEUE_EMPTY",
+    "item" : null,
+    "queueSize" : 0,
+    "capacity" : 5
+  }, {
+    "sequence" : 107,
+    "timestamp" : 1.796662115792973E9,
+    "elapsedNanos" : 82784061,
+    "threadName" : "consumer-2",
+    "type" : "DEQUEUE_BLOCKED",
+    "item" : null,
+    "queueSize" : 0,
+    "capacity" : 5
+  }, {
+    "sequence" : 108,
+    "timestamp" : 1.7966621157930005E9,
+    "elapsedNanos" : 82814905,
+    "threadName" : "consumer-1",
+    "type" : "QUEUE_EMPTY",
+    "item" : null,
+    "queueSize" : 0,
+    "capacity" : 5
+  }, {
+    "sequence" : 109,
+    "timestamp" : 1.7966621157930107E9,
+    "elapsedNanos" : 82822283,
+    "threadName" : "consumer-1",
+    "type" : "DEQUEUE_BLOCKED",
+    "item" : null,
+    "queueSize" : 0,
+    "capacity" : 5
+  }, {
+    "sequence" : 110,
+    "timestamp" : 1.7966621157969332E9,
+    "elapsedNanos" : 86750344,
+    "threadName" : "producer-3",
+    "type" : "ENQUEUE_SUCCESS",
+    "item" : "P3-6",
+    "queueSize" : 1,
+    "capacity" : 5
+  }, {
+    "sequence" : 111,
+    "timestamp" : 1.7966621157970676E9,
+    "elapsedNanos" : 86885113,
+    "threadName" : "producer-3",
+    "type" : "ENQUEUE_ATTEMPT",
+    "item" : "P3-7",
+    "queueSize" : 1,
+    "capacity" : 5
+  }, {
+    "sequence" : 112,
+    "timestamp" : 1.796662115797097E9,
+    "elapsedNanos" : 86908594,
+    "threadName" : "producer-3",
+    "type" : "ENQUEUE_SUCCESS",
+    "item" : "P3-7",
+    "queueSize" : 2,
+    "capacity" : 5
+  }, {
+    "sequence" : 113,
+    "timestamp" : 1.796662115797111E9,
+    "elapsedNanos" : 86922716,
+    "threadName" : "producer-3",
+    "type" : "ENQUEUE_ATTEMPT",
+    "item" : "P3-8",
+    "queueSize" : 2,
+    "capacity" : 5
+  }, {
+    "sequence" : 114,
+    "timestamp" : 1.7966621157971153E9,
+    "elapsedNanos" : 86927619,
+    "threadName" : "producer-3",
+    "type" : "ENQUEUE_SUCCESS",
+    "item" : "P3-8",
+    "queueSize" : 3,
+    "capacity" : 5
+  }, {
+    "sequence" : 115,
+    "timestamp" : 1.7966621157973967E9,
+    "elapsedNanos" : 87214029,
+    "threadName" : "consumer-2",
+    "type" : "DEQUEUE_SUCCESS",
+    "item" : "P3-6",
+    "queueSize" : 2,
+    "capacity" : 5
+  }, {
+    "sequence" : 116,
+    "timestamp" : 1.7966621157974327E9,
+    "elapsedNanos" : 87244372,
+    "threadName" : "consumer-2",
+    "type" : "DEQUEUE_ATTEMPT",
+    "item" : null,
+    "queueSize" : 2,
+    "capacity" : 5
+  }, {
+    "sequence" : 117,
+    "timestamp" : 1.7966621157974377E9,
+    "elapsedNanos" : 87249034,
+    "threadName" : "consumer-2",
+    "type" : "DEQUEUE_SUCCESS",
+    "item" : "P3-7",
+    "queueSize" : 1,
+    "capacity" : 5
+  }, {
+    "sequence" : 118,
+    "timestamp" : 1.7966621157974663E9,
+    "elapsedNanos" : 87283826,
+    "threadName" : "consumer-1",
+    "type" : "DEQUEUE_SUCCESS",
+    "item" : "P3-8",
+    "queueSize" : 0,
+    "capacity" : 5
+  } ]
+}

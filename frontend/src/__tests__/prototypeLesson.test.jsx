@@ -116,7 +116,14 @@ describe('Prototype vertical slice without publication assumptions', () => {
     await open();
     for (const section of lesson.explanation) expect(screen.getByRole('heading', { name: section.title })).toBeVisible();
     expect(await screen.findByRole('heading', { name: lesson.classModel.title, level: 2 })).toBeVisible();
-    expect(screen.getByText(lesson.module.text)).toBeVisible();
+    const mapping = screen.getByText(lesson.module.text);
+    expect(mapping).toBeVisible();
+    expect(mapping).toHaveTextContent('ParkingLotSimService.getState constructs detached spot and ticket models while holding stateLock');
+    expect(mapping).toHaveTextContent('ParkingLotSnapshotTest verifies sandbox isolation');
+    expect(mapping).toHaveTextContent('Detached sandbox models remain mutable');
+    expect(mapping).toHaveTextContent('The live ParkingLotRepository returns mutable Java aliases');
+    expect(mapping).toHaveTextContent('Serialized HTTP responses are value representations, not live Java object references');
+    expect(mapping).toHaveTextContent('does not establish a common polymorphic copy operation');
     expect(screen.getByRole('link', { name: `${lesson.module.title} →` })).toHaveAttribute('href', lesson.module.path);
     fireEvent.click(screen.getByText('Inspect the verified module source', { selector: 'summary' }));
     for (const source of lesson.module.sources) {

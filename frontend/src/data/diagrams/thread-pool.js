@@ -30,7 +30,10 @@ export default {
         '+ getStats(poolId: String): PoolStats',
         '+ listPools(): List<PoolStats>',
         '+ resizePool(poolId: String, core: int, max: int): PoolStats',
-        '+ shutdownPool(poolId: String): PoolStats'
+        '+ shutdownPool(poolId: String): PoolStats',
+        '+ simReset(): Map',
+        '+ stopSimulation(): void',
+        '+ getSimSnapshot(): Map'
       ]
     },
     {
@@ -70,7 +73,8 @@ export default {
         '- spawnWorker(core: boolean, firstTask: PoolTask): void',
         '~ takeTask(worker: Worker): PoolTask',
         '~ runTask(task: PoolTask, worker: Worker): void',
-        '~ workerTerminated(worker: Worker): void'
+        '~ workerTerminated(worker: Worker): void',
+        '+ awaitCompletedCount(target: long, timeoutMillis: long): boolean'
       ]
     },
     {

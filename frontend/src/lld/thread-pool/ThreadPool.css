@@ -1,0 +1,36 @@
+.tp-container { min-width: 0; padding: clamp(10px, 3vw, 20px); border: 1px solid var(--border-primary); border-radius: 12px; background: var(--bg-secondary); color: var(--text-primary); }
+.tp-container p { line-height: 1.6; overflow-wrap: anywhere; margin: 12px 0; }
+.tp-container h2, .tp-container h3 { overflow-wrap: anywhere; }
+.tp-pools { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; margin-top: 20px; }
+.tp-card, .tp-stage { min-width: 0; padding: 14px; border: 1px solid var(--border-primary); border-radius: 10px; background: var(--bg-primary); }
+.tp-card h3 { margin: 0 0 12px; }
+.tp-policy { display: inline-block; padding: 5px 10px; color: var(--info); background: var(--info-bg); border-radius: 8px; }
+.tp-container dl { margin: 16px 0; }
+.tp-container dl > div { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 6px 0; }
+.tp-container dt { flex: 1 1 140px; }
+.tp-container dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.tp-container fieldset { min-width: 0; padding: 12px; border: 1px solid var(--border-primary); margin: 16px 0; border-radius: 8px; }
+.tp-container label { display: grid; gap: 6px; margin: 10px 0; }
+.tp-container input { width: 100%; min-width: 0; padding: 10px; min-height: 44px; font: inherit; color: var(--text-primary); background: var(--bg-primary); border: 1px solid var(--border-primary); border-radius: 6px; }
+.tp-container button, .tp-confirm button { min-height: 44px; padding: 10px 14px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; border: 1px solid var(--border-primary); border-radius: 8px; font: inherit; cursor: pointer; background: var(--accent-solid); color: var(--on-accent-solid); }
+.tp-container button:disabled, .tp-confirm button:disabled { opacity: .6; cursor: not-allowed; }
+.tp-container button:focus-visible, .tp-container input:focus-visible, .tp-confirm button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.tp-container .tp-danger, .tp-confirm .tp-danger { background: var(--danger-solid); color: var(--on-status-solid); }
+.tp-actions { display: flex; gap: 12px; flex-wrap: wrap; margin: 12px 0; }
+.tp-feedback { padding: 12px; border: 1px solid; border-radius: 8px; overflow-wrap: anywhere; }
+.tp-error { background: var(--danger-bg); color: var(--danger); }
+.tp-success { background: var(--success-bg); color: var(--success); }
+.tp-workers { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0; }
+.tp-worker { padding: 12px; border: 2px solid var(--border-primary); border-radius: 8px; }
+.tp-log { margin: 0; padding: 0 0 0 24px; max-height: 300px; overflow: auto; }
+.tp-event { padding: 10px 4px; overflow-wrap: anywhere; border-bottom: 1px solid var(--border-primary); }
+.tp-event.tp-success { background: var(--success-bg); color: var(--success); }
+.tp-event.tp-error { background: var(--danger-bg); color: var(--danger); }
+.tp-event.tp-info { color: var(--text-primary); }
+.tp-confirm { max-width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 20px; border: 1px solid var(--border-primary); border-radius: 10px; background: var(--bg-primary); color: var(--text-primary); overflow: auto; }
+.tp-confirm::backdrop { background: rgb(0 0 0 / .6); }
+.tp-confirm p { line-height: 1.6; }
+
+/* Keep this module's long Java identifiers readable in the built-in design tabs. */
+.tp-page .lld-page-panel { min-width: 0; overflow-wrap: anywhere; }
+.tp-page .lld-page-panel h3, .tp-page .lld-page-panel h4 { min-width: 0; overflow-wrap: anywhere; }

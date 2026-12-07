@@ -533,8 +533,8 @@ A domain exception never maps to a 5xx — a rule violation is the caller's prob
 ## Testing
 
 ```bash
-cd backend  && mvn test        # 3491 tests across 367 suites
-cd frontend && npx vitest run  # 1554 tests across 124 files
+cd backend  && mvn test        # 3600 tests across 376 suites
+cd frontend && npx vitest run  # 1611 tests across 131 files
 ```
 
 Six suites are cross-cutting rather than per-module, and they exist because each one
@@ -1560,8 +1560,8 @@ coordinated clients use the three routes above.
 ### 40. Building H2O
 
 #### Key Features
-- **Semaphore-Bounded `CyclicBarrier`**: `hydrogenSemaphore` permits 2 concurrent H threads, `oxygenSemaphore` permits 1 O thread, and a 3-party `CyclicBarrier` releases all three together into a `bond()` action — enforcing the 2:1 ratio structurally, not by a pre-shuffled input sequence.
-- **Correct Under Randomized Load**: holds for any thread start order and any number of atoms, not just a convenient interleaving.
+- **Semaphore-Bounded `CyclicBarrier`**: permits admit 2 H and 1 O to each successful trip. The triggering thread runs `bond()` before waiting calls return; atoms then record departure and release their acquired permits in finally.
+- **Verified Balanced Runs**: validated, capped molecule requests supply 2 H per O. Successful groups retain the 2:1 ratio under varied starts. Failure cleanup does not reset a broken barrier or undo a committed bond.
 - **Real Thread Trace, Not an Animation**: every attempt/acquire/depart/bond event is recorded with a timestamp and real thread identity.
 
 #### API Endpoints
@@ -1699,10 +1699,11 @@ coordinated clients use the three routes above.
 
 #### Key Features
 - **Built From Scratch**: real `Thread`-backed `Worker` objects pulling from a real bounded queue — not a wrapper around `java.util.concurrent.ThreadPoolExecutor`.
-- **Faithful Core/Queue/Max Algorithm**: mirrors `ThreadPoolExecutor`'s exact decision order — fewer than `corePoolSize` workers spawns a core worker; queue has room enqueues; fewer than `maxPoolSize` workers spawns an extra worker; otherwise the pool is saturated and the configured `RejectionPolicy` decides.
+- **Core/Queue/Max Admission**: below core size, create a first-task worker; with queue room, enqueue and ensure a consumer exists even at core size zero; below max size, create an extra worker; otherwise apply the rejection policy. The custom lifecycle differs from JDK executors.
 - **Four Rejection Policies (Strategy)**: `AbortPolicy` (throws), `CallerRunsPolicy` (runs on the submitting thread), `DiscardPolicy` (silently drops), `DiscardOldestPolicy` (evicts the oldest queued task) — two live demo pools seed different policies.
 - **A Freshly-Spawned Worker Bypasses the Queue Entirely**: a worker created specifically for a task is handed that task directly rather than through the shared queue — an earlier version routed every task through the queue and had a real, test-caught race where a not-yet-scheduled new worker's own task made `queueSize()` transiently overcount.
-- **Isolated Simulation Sandbox**: `/api/threadpool/sim/*` gates every task on its own `CountDownLatch` instead of a real sleep, so an 8-step guided demo backed by genuinely concurrent worker threads is exactly reproducible regardless of click speed.
+- **Isolated Simulation Sandbox**: explicit task gates and observed backend progress drive the walkthrough. Reset stops and awaits the old sandbox before replacing its handles; failed cleanup retains them. Registered workers are not a claim about per-worker busy state.
+- **Honest Lifecycle Counters**: completed counts mean ended attempts, including failures. Unchecked worker failure has no automatic replacement/retry promise; normal idle retirement and zero-worker admission have separate guarded consumer creation. Raw returned work and already-running caller tasks retain their documented ownership limits.
 
 #### API Endpoints
 - `GET /api/threadpool/pools`

@@ -11,7 +11,7 @@ export default {
       id: 'foobar-dual-semaphore-handshake',
       label: 'POST /run — foo and bar threads strictly alternate via two semaphores',
       description:
-        'A run request (n=3) starts a foo thread and a bar thread against one FooBarPrinter. The bar thread blocks immediately on barSemaphore (0 permits) while the foo thread acquires fooSemaphore (1 permit), prints "foo", and releases barSemaphore — unblocking bar, which prints "bar" and releases fooSemaphore back, repeating n times to produce "foobarfoobarfoobar" (FooBarServiceTest proves the output never deviates from strict alternation under real thread scheduling).',
+        'One illustrative successful schedule: a run request (n=3) starts a foo thread and a bar thread against one FooBarPrinter. In this schedule, the bar thread blocks on barSemaphore (0 permits) while the foo thread acquires fooSemaphore (1 permit), prints "foo", and releases barSemaphore — unblocking bar, which prints "bar" and releases fooSemaphore back, repeating n times to produce "foobarfoobarfoobar" (FooBarServiceTest proves the output never deviates from strict alternation under real thread scheduling).',
       participants: [
         { id: 'client', name: 'Client', kind: 'actor' },
         { id: 'controller', name: 'FooBarController', kind: 'component', stereotype: 'controller' },
@@ -31,9 +31,9 @@ export default {
         { from: 'printer', to: 'barTh', text: 'barSemaphore.release() — unblocks bar-thread', deactivate: 'printer' },
         { from: 'barTh', to: 'printer', text: 'barSemaphore.acquire() completes; append("bar"); record BAR_PRINTED(i=1)', activate: 'printer' },
         { from: 'printer', to: 'fooTh', text: 'fooSemaphore.release() — unblocks foo-thread for repetition 2', deactivate: 'printer' },
-        { type: 'note', over: ['fooTh', 'barTh'], text: 'Repeats 2 more times (n=3). At no point can bar-thread acquire before foo-thread has released exactly once for that repetition.' },
+        { type: 'note', over: ['fooTh', 'barTh'], text: 'PRINTED is recorded before releasing the other semaphore; it does not prove the next thread is running or reveal current permits. ATTEMPT records a call before acquire, not proof of blocking. Repeats 2 more times (n=3). At no point can bar-thread acquire before foo-thread has released exactly once for that repetition.' },
         { from: 'service', to: 'fooTh', text: 'thread.join() on both threads' },
-        { from: 'service', to: 'controller', text: 'return RunResult {result: "foobarfoobarfoobar", orderedTrace[]}', type: 'return', deactivate: 'service' },
+        { from: 'service', to: 'controller', text: 'return RunResult {result: "foobarfoobarfoobar", events[]}', type: 'return', deactivate: 'service' },
         { from: 'controller', to: 'client', text: '200 OK — full ordered trace for replay', type: 'return' },
       ],
     },

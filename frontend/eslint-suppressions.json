@@ -4,14 +4,6 @@
       "count": 1
     }
   },
-  "src/components/design/EntitiesTab.jsx": {
-    "jsx-a11y/click-events-have-key-events": {
-      "count": 1
-    },
-    "jsx-a11y/no-static-element-interactions": {
-      "count": 1
-    }
-  },
   "src/components/ui/ToastContext.jsx": {
     "react-hooks/immutability": {
       "count": 1
@@ -347,11 +339,6 @@
     },
     "jsx-a11y/no-static-element-interactions": {
       "count": 3
-    }
-  },
-  "src/lld/thread-pool/ThreadPoolPage.jsx": {
-    "react-hooks/purity": {
-      "count": 1
     }
   },
   "src/lld/tictactoe/TicTacToePage.jsx": {

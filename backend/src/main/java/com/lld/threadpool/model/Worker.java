@@ -15,6 +15,8 @@ public class Worker implements Runnable {
     private final String name;
     private volatile Thread thread;
     private PoolTask firstTask;
+    private boolean idleRetirement;
+    private boolean exitedNormally;
 
     public Worker(CustomThreadPool pool, boolean core, String name, PoolTask firstTask) {
         this.pool = pool;
@@ -32,10 +34,15 @@ public class Worker implements Runnable {
                 pool.runTask(task, this);
                 task = null;
             }
+            exitedNormally = true;
         } finally {
             pool.workerTerminated(this);
         }
     }
+
+    void markIdleRetirement() { idleRetirement = true; }
+    boolean isIdleRetirement() { return idleRetirement; }
+    boolean hasExitedNormally() { return exitedNormally; }
 
     public boolean isCore() {
         return core;

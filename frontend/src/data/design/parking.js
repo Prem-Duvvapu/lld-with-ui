@@ -7,7 +7,7 @@ export default {
   tldr: [
     'Multi-floor parking lot supporting CAR, BIKE, TRUCK with entry/exit gate separation',
     'Strategy + EnumMap-resolved Factory for spot assignment (Nearest vs Farthest) and pricing (Hourly, Flat, Dynamic surge)',
-    'Typed exception hierarchy (ParkingLotException) mapped to the right HTTP status by GlobalExceptionHandler — no bare IllegalArgumentException/IllegalStateException left in the service',
+    'Typed exception hierarchy (ParkingLotException) mapped to the right HTTP status by GlobalExceptionHandler — domain failures carry readable status-specific responses',
     'Thread safety via a single ReentrantLock around the whole search-then-claim spot allocation, and an atomic check-then-mutate exit path that closes the double-payment race',
     'Two-step exit flow: Scan (Preview Price) -> Pay & Exit (Release Spot & Issue Receipt)',
     'Isolated /sim/* sandbox — its own 2-floor, 10-spot lot and event log — backs the interactive simulation tab so a demo run can never touch the live lot'
@@ -16,7 +16,7 @@ export default {
     'Multi-floor parking lot with 3 types of spots: CAR (12), BIKE (12), TRUCK (6) — 30 spots total across 3 floors',
     'Multiple gates: G1/G2 (Entry), G3/G4 (Exit) — vehicles can only enter through entry gates and exit through exit gates',
     'Vehicle entry: driver enters through an entry gate → selects spot strategy (Nearest / Farthest) → system assigns spot and issues ticket',
-    'Multi-step vehicle exit: Step 1 scans the ticket and shows a price preview (spot retained, UNPAID) → Step 2 picks a payment method and pays, which atomically marks the ticket PAID and releases the spot',
+    'Multi-step vehicle exit: Step 1 scans the ticket and shows a price preview (spot retained, UNPAID) → Step 2 picks a payment method and pays, which marks the ticket PAID under the ticket lock, then releases the spot under the separate spot lock',
     'Extensible pricing strategies: HourlyPricingStrategy (CAR ₹20/hr, BIKE ₹10/hr, TRUCK ₹40/hr, 1-hour minimum), FlatRatePricingStrategy (flat per-type rate), DynamicPricingStrategy (1.5x surge over the hourly base)',
     'Extensible spot assignment strategies: NearestSpotStrategy (lowest floor, then lowest spot number) vs FarthestSpotStrategy (highest floor, then highest spot number)',
     'Every failure mode (unknown gate, wrong gate type, unsupported vehicle type, no spot available, unknown ticket, already-exited ticket) is a typed exception with the correct HTTP status, not a generic 400',
@@ -96,7 +96,7 @@ export default {
     },
     {
       name: 'Ticket',
-      description: 'Lombok @Data @Builder value object representing a parking session. Created on entry, previewed on scan, finalized on payment & exit.',
+      description: 'Mutable Lombok @Data @Builder model representing a parking session. Created on entry, previewed on scan, finalized on payment & exit.',
       fields: [
         { name: 'ticketNumber', type: 'String', description: 'Unique identifier (auto-generated), e.g. TKT-00001' },
         { name: 'vehicleNumber', type: 'String', description: 'License plate of the vehicle, e.g. KA-01-AB-1234' },
@@ -112,7 +112,7 @@ export default {
     },
     {
       name: 'ParkingSpot',
-      description: 'Lombok @Data @Builder value object for a single parking spot.',
+      description: 'Mutable Lombok @Data @Builder model for a single parking spot.',
       fields: [
         { name: 'id', type: 'String', description: 'Format: F{floor}-{type}{number}, e.g. F1-C2' },
         { name: 'floorNumber', type: 'int', description: 'Floor level (1-3)' },
@@ -157,11 +157,11 @@ export default {
     },
     {
       name: 'Open/Closed (OCP)',
-      description: 'A new pricing model or spot-selection policy is a new enum constant, a new PricingStrategy/SpotAssignmentStrategy implementation, and one line in the factory constructor — the service and repository are never touched.'
+      description: 'Add a policy implementation and enum constant, then wire and register it in the factory. The service workflow still dispatches through the strategy interface without a new policy branch. Construction and registration remain assembly changes, including explicit factory construction sites when constructor parameters change.'
     },
     {
       name: 'Dependency Inversion (DIP)',
-      description: 'ParkingLotService depends on the PricingStrategy/SpotAssignmentStrategy interfaces and the repository, not on concrete implementations — Spring injects the concrete beans at runtime.'
+      description: 'The injected service constructor receives the repository and the two factories. Workflow methods invoke PricingStrategy and SpotAssignmentStrategy through their interfaces; the factories hold concrete strategy beans supplied by Spring. The convenience constructor explicitly assembles concrete strategies for direct Java callers, so the abstraction boundary is the policy call, not every construction site.'
     },
     {
       name: 'Liskov Substitution (LSP)',
@@ -169,14 +169,14 @@ export default {
     },
     {
       name: 'Encapsulation',
-      description: 'All fields are private with Lombok-generated accessors. The repository\'s internal maps are never exposed directly — only queried through controlled, lock-guarded methods. A ticket\'s amount and PAID status can only change inside completeExit().'
+      description: 'Private maps hide the storage layout, while Lombok supplies public model getters and setters. The live repository returns mutable Ticket, Floor and ParkingSpot references; these Java callers can change model fields outside the workflow locks. In the normal service workflow, completeExit() checks and marks payment under ticketLock. HTTP responses serialize values rather than sharing Java references with the browser; the sandbox separately returns detached model copies.'
     }
   ],
   oopConcepts: [
     {
       name: 'Polymorphism — Strategy dispatch',
       description: 'PricingStrategy and SpotAssignmentStrategy implementations are polymorphically selected by their factories based on an enum parsed from the request string, then invoked through the interface — the service code is identical regardless of which concrete strategy runs.',
-      alternative: 'Could inline a switch on vehicle type or strategy name at each call site (the pre-upgrade state of the DynamicPricingStrategy in an earlier revision). Strategy + Factory is chosen so the switch exists exactly once, in the factory.'
+      alternative: 'Could repeat policy-name selection at each call site. Here each factory parses a requested name to an enum and resolves an existing strategy from its EnumMap; it does not use a switch or create a new strategy per request. Adding a policy still requires wiring and registration.'
     },
     {
       name: 'Polymorphism — Enum-based vehicle dispatch',
@@ -185,8 +185,8 @@ export default {
     },
     {
       name: 'Encapsulation & Data Hiding',
-      description: 'ParkingLotRepository wraps its ConcurrentHashMaps behind semantic, lock-guarded methods (occupySpot, releaseSpot, completeExit). No caller can mutate spot occupancy or ticket payment status by reaching around the repository.',
-      alternative: 'Public fields would be simpler but would make the double-booking and double-exit races effectively unfixable — any caller could flip occupied without going through the lock.'
+      description: 'ParkingLotRepository provides lock-guarded workflow methods (occupySpot, releaseSpot, completeExit), but its live reads and entry/payment results expose mutable Java models. Those locks coordinate callers that use the workflow methods; private fields and getters do not make returned objects immutable.',
+      alternative: 'Stronger ownership would require a separate API change, such as detached live snapshots and restricted mutation methods. The current API keeps mutable Lombok models; the isolated sandbox already copies its response models.'
     },
     {
       name: 'Composition over Inheritance',
@@ -196,8 +196,8 @@ export default {
   ],
   extensibility: [
     { area: 'New vehicle types', description: 'Add a constant to VehicleType, a spot count in ParkingLotInitializer, a rate branch in each PricingStrategy\'s switch expression, and a frontend selector option.', difficulty: 'Easy' },
-    { area: 'New pricing strategy', description: 'Implement PricingStrategy, add one constant to PricingStrategyType, register it in PricingStrategyFactory\'s constructor. The service and controller need no changes.', difficulty: 'Easy' },
-    { area: 'New spot assignment strategy', description: 'Implement SpotAssignmentStrategy (e.g. a "closest to elevator" policy), add a SpotAssignmentStrategyType constant, register it in the factory.', difficulty: 'Easy' },
+    { area: 'New pricing strategy', description: 'Implement PricingStrategy, add a PricingStrategyType constant, and wire/register it in PricingStrategyFactory. Update explicit assembly sites if constructor parameters change; service/controller workflows need no new policy branch.', difficulty: 'Easy' },
+    { area: 'New spot assignment strategy', description: 'Implement SpotAssignmentStrategy (e.g. a "closest to elevator" policy), add a SpotAssignmentStrategyType constant, and wire/register it in the factory. Update explicit assembly sites if its constructor changes.', difficulty: 'Easy' },
     { area: 'Database persistence', description: 'Implement a JPA-backed ParkingLotRepository with the same method signatures (including completeExit\'s atomicity contract, likely via a DB row lock or optimistic version check) and swap via Spring @Profile.', difficulty: 'Medium' },
     { area: 'Reservation system', description: 'Add a Reservation entity with a time slot; on entry, check for a matching reservation before falling back to the assignment strategy.', difficulty: 'Medium' },
     { area: 'Payment gateway integration', description: 'Add a PaymentGateway interface (Razorpay, Stripe, …), call it inside completeExit\'s critical section before marking PAID, and roll back the ticket mutation on a gateway failure.', difficulty: 'Medium' },

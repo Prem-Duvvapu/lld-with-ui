@@ -38,15 +38,18 @@ public class ThreadPoolController {
 
     @PostMapping("/{poolId}/submit")
     public ResponseEntity<SubmitResult> submit(@PathVariable String poolId, @RequestBody Map<String, Object> body) {
-        String taskName = String.valueOf(body.getOrDefault("taskName", "task"));
-        long durationMillis = ((Number) body.getOrDefault("durationMillis", 500)).longValue();
+        Object name = body.getOrDefault("taskName", "task");
+        if (!(name instanceof String taskName) || taskName.isBlank()) {
+            throw invalid("taskName must be a nonblank string");
+        }
+        long durationMillis = whole(body.getOrDefault("durationMillis", 500), "durationMillis", Long.MAX_VALUE);
         return ResponseEntity.ok(service.submitTask(poolId, taskName, durationMillis));
     }
 
     @PostMapping("/{poolId}/resize")
     public ResponseEntity<PoolStats> resize(@PathVariable String poolId, @RequestBody Map<String, Object> body) {
-        int corePoolSize = ((Number) body.get("corePoolSize")).intValue();
-        int maxPoolSize = ((Number) body.get("maxPoolSize")).intValue();
+        int corePoolSize = (int) whole(body.get("corePoolSize"), "corePoolSize", Integer.MAX_VALUE);
+        int maxPoolSize = (int) whole(body.get("maxPoolSize"), "maxPoolSize", Integer.MAX_VALUE);
         return ResponseEntity.ok(service.resizePool(poolId, corePoolSize, maxPoolSize));
     }
 
@@ -66,19 +69,19 @@ public class ThreadPoolController {
 
     @PostMapping("/sim/submit")
     public ResponseEntity<?> simSubmit(@RequestBody Map<String, Object> body) {
-        int step = ((Number) body.getOrDefault("step", 2)).intValue();
+        int step = (int) whole(body.getOrDefault("step", 2), "step", Integer.MAX_VALUE);
         return ResponseEntity.ok(service.simSubmit(step));
     }
 
     @PostMapping("/sim/release")
     public ResponseEntity<?> simRelease(@RequestBody Map<String, Object> body) {
-        int step = ((Number) body.getOrDefault("step", 7)).intValue();
+        int step = (int) whole(body.getOrDefault("step", 7), "step", Integer.MAX_VALUE);
         return ResponseEntity.ok(service.simReleaseOldest(step));
     }
 
     @PostMapping("/sim/shutdown")
     public ResponseEntity<?> simShutdown(@RequestBody(required = false) Map<String, Object> body) {
-        int step = body != null && body.containsKey("step") ? ((Number) body.get("step")).intValue() : 8;
+        int step = body != null && body.containsKey("step") ? (int) whole(body.get("step"), "step", Integer.MAX_VALUE) : 8;
         return ResponseEntity.ok(service.simShutdown(step));
     }
 
@@ -90,5 +93,20 @@ public class ThreadPoolController {
     @GetMapping("/sim/snapshot")
     public ResponseEntity<?> simGetSnapshot() {
         return ResponseEntity.ok(service.getSimSnapshot());
+    }
+
+    private static long whole(Object value, String name, long maximum) {
+        if (!(value instanceof Byte || value instanceof Short || value instanceof Integer
+                || value instanceof Long || value instanceof java.math.BigInteger)) {
+            throw invalid(name + " must be a nonnegative whole JSON integer");
+        }
+        try {
+            long parsed = value instanceof java.math.BigInteger big ? big.longValueExact() : ((Number) value).longValue();
+            if (parsed < 0 || parsed > maximum) throw invalid(name + " is out of range");
+            return parsed;
+        } catch (ArithmeticException e) { throw invalid(name + " is out of range"); }
+    }
+    private static com.lld.threadpool.exception.InvalidPoolConfigException invalid(String message) {
+        return new com.lld.threadpool.exception.InvalidPoolConfigException(message);
     }
 }

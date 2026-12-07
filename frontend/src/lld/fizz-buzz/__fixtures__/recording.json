@@ -1,0 +1,875 @@
+{
+  "runId" : "199df42f-2c6d-4503-9d2f-26e36d9fe2bb",
+  "n" : 30,
+  "threadCount" : 4,
+  "result" : "1 2 Fizz 4 Buzz Fizz 7 8 Fizz Buzz 11 Fizz 13 14 FizzBuzz 16 17 Fizz 19 Buzz Fizz 22 23 Fizz Buzz 26 Fizz 28 29 FizzBuzz",
+  "startedAt" : 1.796662051294138E9,
+  "finishedAt" : 1.7966620512966158E9,
+  "durationMillis" : 2,
+  "elapsedNanos" : 2616220,
+  "events" : [ {
+    "sequence" : 1,
+    "timestamp" : 1.7966620512946293E9,
+    "elapsedNanos" : 493078,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_ATTEMPT",
+    "token" : null,
+    "n" : 1
+  }, {
+    "sequence" : 2,
+    "timestamp" : 1.7966620512946336E9,
+    "elapsedNanos" : 496708,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_PRINTED",
+    "token" : "1",
+    "n" : 1
+  }, {
+    "sequence" : 3,
+    "timestamp" : 1.7966620512946348E9,
+    "elapsedNanos" : 497981,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_ATTEMPT",
+    "token" : null,
+    "n" : 2
+  }, {
+    "sequence" : 4,
+    "timestamp" : 1.796662051294648E9,
+    "elapsedNanos" : 510919,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_PRINTED",
+    "token" : "2",
+    "n" : 2
+  }, {
+    "sequence" : 5,
+    "timestamp" : 1.7966620512946482E9,
+    "elapsedNanos" : 511155,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_ATTEMPT",
+    "token" : null,
+    "n" : 3
+  }, {
+    "sequence" : 6,
+    "timestamp" : 1.7966620512946687E9,
+    "elapsedNanos" : 532239,
+    "threadName" : "fizz-thread",
+    "type" : "FIZZ_ATTEMPT",
+    "token" : null,
+    "n" : 3
+  }, {
+    "sequence" : 7,
+    "timestamp" : 1.7966620512946708E9,
+    "elapsedNanos" : 533970,
+    "threadName" : "fizz-thread",
+    "type" : "FIZZ_PRINTED",
+    "token" : "Fizz",
+    "n" : 3
+  }, {
+    "sequence" : 8,
+    "timestamp" : 1.796662051294682E9,
+    "elapsedNanos" : 544972,
+    "threadName" : "fizz-thread",
+    "type" : "FIZZ_ATTEMPT",
+    "token" : null,
+    "n" : 4
+  }, {
+    "sequence" : 9,
+    "timestamp" : 1.7966620512946959E9,
+    "elapsedNanos" : 558819,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_ATTEMPT",
+    "token" : null,
+    "n" : 4
+  }, {
+    "sequence" : 10,
+    "timestamp" : 1.7966620512946973E9,
+    "elapsedNanos" : 560266,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_PRINTED",
+    "token" : "4",
+    "n" : 4
+  }, {
+    "sequence" : 11,
+    "timestamp" : 1.7966620512946987E9,
+    "elapsedNanos" : 561797,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_ATTEMPT",
+    "token" : null,
+    "n" : 5
+  }, {
+    "sequence" : 12,
+    "timestamp" : 1.796662051294703E9,
+    "elapsedNanos" : 566069,
+    "threadName" : "fizz-thread",
+    "type" : "FIZZ_ATTEMPT",
+    "token" : null,
+    "n" : 5
+  }, {
+    "sequence" : 13,
+    "timestamp" : 1.7966620512949843E9,
+    "elapsedNanos" : 847664,
+    "threadName" : "fizzbuzz-thread",
+    "type" : "FIZZBUZZ_ATTEMPT",
+    "token" : null,
+    "n" : 5
+  }, {
+    "sequence" : 14,
+    "timestamp" : 1.796662051294998E9,
+    "elapsedNanos" : 861461,
+    "threadName" : "buzz-thread",
+    "type" : "BUZZ_ATTEMPT",
+    "token" : null,
+    "n" : 5
+  }, {
+    "sequence" : 15,
+    "timestamp" : 1.7966620512950006E9,
+    "elapsedNanos" : 863490,
+    "threadName" : "buzz-thread",
+    "type" : "BUZZ_PRINTED",
+    "token" : "Buzz",
+    "n" : 5
+  }, {
+    "sequence" : 16,
+    "timestamp" : 1.7966620512950375E9,
+    "elapsedNanos" : 900679,
+    "threadName" : "buzz-thread",
+    "type" : "BUZZ_ATTEMPT",
+    "token" : null,
+    "n" : 6
+  }, {
+    "sequence" : 17,
+    "timestamp" : 1.7966620512950475E9,
+    "elapsedNanos" : 910710,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_ATTEMPT",
+    "token" : null,
+    "n" : 6
+  }, {
+    "sequence" : 18,
+    "timestamp" : 1.79666205129508E9,
+    "elapsedNanos" : 943259,
+    "threadName" : "fizz-thread",
+    "type" : "FIZZ_ATTEMPT",
+    "token" : null,
+    "n" : 6
+  }, {
+    "sequence" : 19,
+    "timestamp" : 1.7966620512950816E9,
+    "elapsedNanos" : 944753,
+    "threadName" : "fizz-thread",
+    "type" : "FIZZ_PRINTED",
+    "token" : "Fizz",
+    "n" : 6
+  }, {
+    "sequence" : 20,
+    "timestamp" : 1.7966620512951052E9,
+    "elapsedNanos" : 968397,
+    "threadName" : "fizz-thread",
+    "type" : "FIZZ_ATTEMPT",
+    "token" : null,
+    "n" : 7
+  }, {
+    "sequence" : 21,
+    "timestamp" : 1.7966620512951152E9,
+    "elapsedNanos" : 978462,
+    "threadName" : "fizzbuzz-thread",
+    "type" : "FIZZBUZZ_ATTEMPT",
+    "token" : null,
+    "n" : 7
+  }, {
+    "sequence" : 22,
+    "timestamp" : 1.7966620512951562E9,
+    "elapsedNanos" : 1019674,
+    "threadName" : "buzz-thread",
+    "type" : "BUZZ_ATTEMPT",
+    "token" : null,
+    "n" : 7
+  }, {
+    "sequence" : 23,
+    "timestamp" : 1.796662051295189E9,
+    "elapsedNanos" : 1052022,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_ATTEMPT",
+    "token" : null,
+    "n" : 7
+  }, {
+    "sequence" : 24,
+    "timestamp" : 1.7966620512951915E9,
+    "elapsedNanos" : 1054464,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_PRINTED",
+    "token" : "7",
+    "n" : 7
+  }, {
+    "sequence" : 25,
+    "timestamp" : 1.796662051295209E9,
+    "elapsedNanos" : 1072072,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_ATTEMPT",
+    "token" : null,
+    "n" : 8
+  }, {
+    "sequence" : 26,
+    "timestamp" : 1.7966620512952096E9,
+    "elapsedNanos" : 1072602,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_PRINTED",
+    "token" : "8",
+    "n" : 8
+  }, {
+    "sequence" : 27,
+    "timestamp" : 1.79666205129521E9,
+    "elapsedNanos" : 1072893,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_ATTEMPT",
+    "token" : null,
+    "n" : 9
+  }, {
+    "sequence" : 28,
+    "timestamp" : 1.796662051295231E9,
+    "elapsedNanos" : 1094553,
+    "threadName" : "fizz-thread",
+    "type" : "FIZZ_ATTEMPT",
+    "token" : null,
+    "n" : 9
+  }, {
+    "sequence" : 29,
+    "timestamp" : 1.796662051295233E9,
+    "elapsedNanos" : 1096060,
+    "threadName" : "fizz-thread",
+    "type" : "FIZZ_PRINTED",
+    "token" : "Fizz",
+    "n" : 9
+  }, {
+    "sequence" : 30,
+    "timestamp" : 1.7966620512952552E9,
+    "elapsedNanos" : 1118265,
+    "threadName" : "fizz-thread",
+    "type" : "FIZZ_ATTEMPT",
+    "token" : null,
+    "n" : 10
+  }, {
+    "sequence" : 31,
+    "timestamp" : 1.796662051295265E9,
+    "elapsedNanos" : 1128177,
+    "threadName" : "fizzbuzz-thread",
+    "type" : "FIZZBUZZ_ATTEMPT",
+    "token" : null,
+    "n" : 10
+  }, {
+    "sequence" : 32,
+    "timestamp" : 1.7966620512953045E9,
+    "elapsedNanos" : 1167672,
+    "threadName" : "buzz-thread",
+    "type" : "BUZZ_ATTEMPT",
+    "token" : null,
+    "n" : 10
+  }, {
+    "sequence" : 33,
+    "timestamp" : 1.7966620512953067E9,
+    "elapsedNanos" : 1169737,
+    "threadName" : "buzz-thread",
+    "type" : "BUZZ_PRINTED",
+    "token" : "Buzz",
+    "n" : 10
+  }, {
+    "sequence" : 34,
+    "timestamp" : 1.7966620512953231E9,
+    "elapsedNanos" : 1186182,
+    "threadName" : "buzz-thread",
+    "type" : "BUZZ_ATTEMPT",
+    "token" : null,
+    "n" : 11
+  }, {
+    "sequence" : 35,
+    "timestamp" : 1.796662051295342E9,
+    "elapsedNanos" : 1205239,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_ATTEMPT",
+    "token" : null,
+    "n" : 11
+  }, {
+    "sequence" : 36,
+    "timestamp" : 1.7966620512953432E9,
+    "elapsedNanos" : 1206309,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_PRINTED",
+    "token" : "11",
+    "n" : 11
+  }, {
+    "sequence" : 37,
+    "timestamp" : 1.7966620512953575E9,
+    "elapsedNanos" : 1220612,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_ATTEMPT",
+    "token" : null,
+    "n" : 12
+  }, {
+    "sequence" : 38,
+    "timestamp" : 1.7966620512953823E9,
+    "elapsedNanos" : 1245536,
+    "threadName" : "fizz-thread",
+    "type" : "FIZZ_ATTEMPT",
+    "token" : null,
+    "n" : 12
+  }, {
+    "sequence" : 39,
+    "timestamp" : 1.796662051295384E9,
+    "elapsedNanos" : 1247047,
+    "threadName" : "fizz-thread",
+    "type" : "FIZZ_PRINTED",
+    "token" : "Fizz",
+    "n" : 12
+  }, {
+    "sequence" : 40,
+    "timestamp" : 1.7966620512954135E9,
+    "elapsedNanos" : 1276727,
+    "threadName" : "fizz-thread",
+    "type" : "FIZZ_ATTEMPT",
+    "token" : null,
+    "n" : 13
+  }, {
+    "sequence" : 41,
+    "timestamp" : 1.7966620512954214E9,
+    "elapsedNanos" : 1284630,
+    "threadName" : "fizzbuzz-thread",
+    "type" : "FIZZBUZZ_ATTEMPT",
+    "token" : null,
+    "n" : 13
+  }, {
+    "sequence" : 42,
+    "timestamp" : 1.796662051295453E9,
+    "elapsedNanos" : 1316400,
+    "threadName" : "buzz-thread",
+    "type" : "BUZZ_ATTEMPT",
+    "token" : null,
+    "n" : 13
+  }, {
+    "sequence" : 43,
+    "timestamp" : 1.7966620512954834E9,
+    "elapsedNanos" : 1346462,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_ATTEMPT",
+    "token" : null,
+    "n" : 13
+  }, {
+    "sequence" : 44,
+    "timestamp" : 1.7966620512954843E9,
+    "elapsedNanos" : 1347317,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_PRINTED",
+    "token" : "13",
+    "n" : 13
+  }, {
+    "sequence" : 45,
+    "timestamp" : 1.7966620512955008E9,
+    "elapsedNanos" : 1363946,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_ATTEMPT",
+    "token" : null,
+    "n" : 14
+  }, {
+    "sequence" : 46,
+    "timestamp" : 1.7966620512955015E9,
+    "elapsedNanos" : 1364486,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_PRINTED",
+    "token" : "14",
+    "n" : 14
+  }, {
+    "sequence" : 47,
+    "timestamp" : 1.7966620512955017E9,
+    "elapsedNanos" : 1364806,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_ATTEMPT",
+    "token" : null,
+    "n" : 15
+  }, {
+    "sequence" : 48,
+    "timestamp" : 1.7966620512955217E9,
+    "elapsedNanos" : 1384882,
+    "threadName" : "fizz-thread",
+    "type" : "FIZZ_ATTEMPT",
+    "token" : null,
+    "n" : 15
+  }, {
+    "sequence" : 49,
+    "timestamp" : 1.7966620512955537E9,
+    "elapsedNanos" : 1416741,
+    "threadName" : "fizzbuzz-thread",
+    "type" : "FIZZBUZZ_ATTEMPT",
+    "token" : null,
+    "n" : 15
+  }, {
+    "sequence" : 50,
+    "timestamp" : 1.7966620512955554E9,
+    "elapsedNanos" : 1418318,
+    "threadName" : "fizzbuzz-thread",
+    "type" : "FIZZBUZZ_PRINTED",
+    "token" : "FizzBuzz",
+    "n" : 15
+  }, {
+    "sequence" : 51,
+    "timestamp" : 1.796662051295571E9,
+    "elapsedNanos" : 1434159,
+    "threadName" : "fizzbuzz-thread",
+    "type" : "FIZZBUZZ_ATTEMPT",
+    "token" : null,
+    "n" : 16
+  }, {
+    "sequence" : 52,
+    "timestamp" : 1.7966620512955885E9,
+    "elapsedNanos" : 1451579,
+    "threadName" : "buzz-thread",
+    "type" : "BUZZ_ATTEMPT",
+    "token" : null,
+    "n" : 16
+  }, {
+    "sequence" : 53,
+    "timestamp" : 1.7966620512956188E9,
+    "elapsedNanos" : 1482041,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_ATTEMPT",
+    "token" : null,
+    "n" : 16
+  }, {
+    "sequence" : 54,
+    "timestamp" : 1.7966620512956195E9,
+    "elapsedNanos" : 1482620,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_PRINTED",
+    "token" : "16",
+    "n" : 16
+  }, {
+    "sequence" : 55,
+    "timestamp" : 1.7966620512956345E9,
+    "elapsedNanos" : 1497771,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_ATTEMPT",
+    "token" : null,
+    "n" : 17
+  }, {
+    "sequence" : 56,
+    "timestamp" : 1.7966620512956352E9,
+    "elapsedNanos" : 1498291,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_PRINTED",
+    "token" : "17",
+    "n" : 17
+  }, {
+    "sequence" : 57,
+    "timestamp" : 1.7966620512956355E9,
+    "elapsedNanos" : 1498577,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_ATTEMPT",
+    "token" : null,
+    "n" : 18
+  }, {
+    "sequence" : 58,
+    "timestamp" : 1.7966620512956595E9,
+    "elapsedNanos" : 1522872,
+    "threadName" : "fizz-thread",
+    "type" : "FIZZ_ATTEMPT",
+    "token" : null,
+    "n" : 18
+  }, {
+    "sequence" : 59,
+    "timestamp" : 1.7966620512956612E9,
+    "elapsedNanos" : 1524372,
+    "threadName" : "fizz-thread",
+    "type" : "FIZZ_PRINTED",
+    "token" : "Fizz",
+    "n" : 18
+  }, {
+    "sequence" : 60,
+    "timestamp" : 1.79666205129569E9,
+    "elapsedNanos" : 1553351,
+    "threadName" : "fizz-thread",
+    "type" : "FIZZ_ATTEMPT",
+    "token" : null,
+    "n" : 19
+  }, {
+    "sequence" : 61,
+    "timestamp" : 1.796662051295698E9,
+    "elapsedNanos" : 1561256,
+    "threadName" : "fizzbuzz-thread",
+    "type" : "FIZZBUZZ_ATTEMPT",
+    "token" : null,
+    "n" : 19
+  }, {
+    "sequence" : 62,
+    "timestamp" : 1.7966620512957287E9,
+    "elapsedNanos" : 1591983,
+    "threadName" : "buzz-thread",
+    "type" : "BUZZ_ATTEMPT",
+    "token" : null,
+    "n" : 19
+  }, {
+    "sequence" : 63,
+    "timestamp" : 1.7966620512957582E9,
+    "elapsedNanos" : 1621458,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_ATTEMPT",
+    "token" : null,
+    "n" : 19
+  }, {
+    "sequence" : 64,
+    "timestamp" : 1.7966620512957594E9,
+    "elapsedNanos" : 1622389,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_PRINTED",
+    "token" : "19",
+    "n" : 19
+  }, {
+    "sequence" : 65,
+    "timestamp" : 1.7966620512957783E9,
+    "elapsedNanos" : 1641458,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_ATTEMPT",
+    "token" : null,
+    "n" : 20
+  }, {
+    "sequence" : 66,
+    "timestamp" : 1.7966620512957983E9,
+    "elapsedNanos" : 1661456,
+    "threadName" : "fizz-thread",
+    "type" : "FIZZ_ATTEMPT",
+    "token" : null,
+    "n" : 20
+  }, {
+    "sequence" : 67,
+    "timestamp" : 1.7966620512958298E9,
+    "elapsedNanos" : 1692863,
+    "threadName" : "fizzbuzz-thread",
+    "type" : "FIZZBUZZ_ATTEMPT",
+    "token" : null,
+    "n" : 20
+  }, {
+    "sequence" : 68,
+    "timestamp" : 1.7966620512958717E9,
+    "elapsedNanos" : 1735056,
+    "threadName" : "buzz-thread",
+    "type" : "BUZZ_ATTEMPT",
+    "token" : null,
+    "n" : 20
+  }, {
+    "sequence" : 69,
+    "timestamp" : 1.796662051295875E9,
+    "elapsedNanos" : 1738183,
+    "threadName" : "buzz-thread",
+    "type" : "BUZZ_PRINTED",
+    "token" : "Buzz",
+    "n" : 20
+  }, {
+    "sequence" : 70,
+    "timestamp" : 1.7966620512959044E9,
+    "elapsedNanos" : 1767469,
+    "threadName" : "buzz-thread",
+    "type" : "BUZZ_ATTEMPT",
+    "token" : null,
+    "n" : 21
+  }, {
+    "sequence" : 71,
+    "timestamp" : 1.7966620512959123E9,
+    "elapsedNanos" : 1775381,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_ATTEMPT",
+    "token" : null,
+    "n" : 21
+  }, {
+    "sequence" : 72,
+    "timestamp" : 1.7966620512959445E9,
+    "elapsedNanos" : 1807585,
+    "threadName" : "fizz-thread",
+    "type" : "FIZZ_ATTEMPT",
+    "token" : null,
+    "n" : 21
+  }, {
+    "sequence" : 73,
+    "timestamp" : 1.7966620512959454E9,
+    "elapsedNanos" : 1808506,
+    "threadName" : "fizz-thread",
+    "type" : "FIZZ_PRINTED",
+    "token" : "Fizz",
+    "n" : 21
+  }, {
+    "sequence" : 74,
+    "timestamp" : 1.7966620512959654E9,
+    "elapsedNanos" : 1828555,
+    "threadName" : "fizz-thread",
+    "type" : "FIZZ_ATTEMPT",
+    "token" : null,
+    "n" : 22
+  }, {
+    "sequence" : 75,
+    "timestamp" : 1.796662051295975E9,
+    "elapsedNanos" : 1838229,
+    "threadName" : "fizzbuzz-thread",
+    "type" : "FIZZBUZZ_ATTEMPT",
+    "token" : null,
+    "n" : 22
+  }, {
+    "sequence" : 76,
+    "timestamp" : 1.7966620512960155E9,
+    "elapsedNanos" : 1878938,
+    "threadName" : "buzz-thread",
+    "type" : "BUZZ_ATTEMPT",
+    "token" : null,
+    "n" : 22
+  }, {
+    "sequence" : 77,
+    "timestamp" : 1.796662051296048E9,
+    "elapsedNanos" : 1911135,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_ATTEMPT",
+    "token" : null,
+    "n" : 22
+  }, {
+    "sequence" : 78,
+    "timestamp" : 1.7966620512960489E9,
+    "elapsedNanos" : 1911987,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_PRINTED",
+    "token" : "22",
+    "n" : 22
+  }, {
+    "sequence" : 79,
+    "timestamp" : 1.7966620512960725E9,
+    "elapsedNanos" : 1935654,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_ATTEMPT",
+    "token" : null,
+    "n" : 23
+  }, {
+    "sequence" : 80,
+    "timestamp" : 1.796662051296077E9,
+    "elapsedNanos" : 1940168,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_PRINTED",
+    "token" : "23",
+    "n" : 23
+  }, {
+    "sequence" : 81,
+    "timestamp" : 1.7966620512960775E9,
+    "elapsedNanos" : 1940535,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_ATTEMPT",
+    "token" : null,
+    "n" : 24
+  }, {
+    "sequence" : 82,
+    "timestamp" : 1.7966620512960973E9,
+    "elapsedNanos" : 1960440,
+    "threadName" : "fizz-thread",
+    "type" : "FIZZ_ATTEMPT",
+    "token" : null,
+    "n" : 24
+  }, {
+    "sequence" : 83,
+    "timestamp" : 1.7966620512960982E9,
+    "elapsedNanos" : 1961358,
+    "threadName" : "fizz-thread",
+    "type" : "FIZZ_PRINTED",
+    "token" : "Fizz",
+    "n" : 24
+  }, {
+    "sequence" : 84,
+    "timestamp" : 1.796662051296113E9,
+    "elapsedNanos" : 1976141,
+    "threadName" : "fizz-thread",
+    "type" : "FIZZ_ATTEMPT",
+    "token" : null,
+    "n" : 25
+  }, {
+    "sequence" : 85,
+    "timestamp" : 1.7966620512961307E9,
+    "elapsedNanos" : 1993833,
+    "threadName" : "fizzbuzz-thread",
+    "type" : "FIZZBUZZ_ATTEMPT",
+    "token" : null,
+    "n" : 25
+  }, {
+    "sequence" : 86,
+    "timestamp" : 1.7966620512961705E9,
+    "elapsedNanos" : 2033870,
+    "threadName" : "buzz-thread",
+    "type" : "BUZZ_ATTEMPT",
+    "token" : null,
+    "n" : 25
+  }, {
+    "sequence" : 87,
+    "timestamp" : 1.7966620512961736E9,
+    "elapsedNanos" : 2036522,
+    "threadName" : "buzz-thread",
+    "type" : "BUZZ_PRINTED",
+    "token" : "Buzz",
+    "n" : 25
+  }, {
+    "sequence" : 88,
+    "timestamp" : 1.7966620512962027E9,
+    "elapsedNanos" : 2065860,
+    "threadName" : "buzz-thread",
+    "type" : "BUZZ_ATTEMPT",
+    "token" : null,
+    "n" : 26
+  }, {
+    "sequence" : 89,
+    "timestamp" : 1.7966620512962108E9,
+    "elapsedNanos" : 2074073,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_ATTEMPT",
+    "token" : null,
+    "n" : 26
+  }, {
+    "sequence" : 90,
+    "timestamp" : 1.796662051296212E9,
+    "elapsedNanos" : 2074915,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_PRINTED",
+    "token" : "26",
+    "n" : 26
+  }, {
+    "sequence" : 91,
+    "timestamp" : 1.7966620512962291E9,
+    "elapsedNanos" : 2092301,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_ATTEMPT",
+    "token" : null,
+    "n" : 27
+  }, {
+    "sequence" : 92,
+    "timestamp" : 1.796662051296242E9,
+    "elapsedNanos" : 2105114,
+    "threadName" : "fizz-thread",
+    "type" : "FIZZ_ATTEMPT",
+    "token" : null,
+    "n" : 27
+  }, {
+    "sequence" : 93,
+    "timestamp" : 1.7966620512962432E9,
+    "elapsedNanos" : 2106215,
+    "threadName" : "fizz-thread",
+    "type" : "FIZZ_PRINTED",
+    "token" : "Fizz",
+    "n" : 27
+  }, {
+    "sequence" : 94,
+    "timestamp" : 1.7966620512962627E9,
+    "elapsedNanos" : 2125803,
+    "threadName" : "fizz-thread",
+    "type" : "FIZZ_ATTEMPT",
+    "token" : null,
+    "n" : 28
+  }, {
+    "sequence" : 95,
+    "timestamp" : 1.7966620512962723E9,
+    "elapsedNanos" : 2135547,
+    "threadName" : "fizzbuzz-thread",
+    "type" : "FIZZBUZZ_ATTEMPT",
+    "token" : null,
+    "n" : 28
+  }, {
+    "sequence" : 96,
+    "timestamp" : 1.796662051296309E9,
+    "elapsedNanos" : 2172166,
+    "threadName" : "buzz-thread",
+    "type" : "BUZZ_ATTEMPT",
+    "token" : null,
+    "n" : 28
+  }, {
+    "sequence" : 97,
+    "timestamp" : 1.796662051296341E9,
+    "elapsedNanos" : 2204216,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_ATTEMPT",
+    "token" : null,
+    "n" : 28
+  }, {
+    "sequence" : 98,
+    "timestamp" : 1.796662051296342E9,
+    "elapsedNanos" : 2205076,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_PRINTED",
+    "token" : "28",
+    "n" : 28
+  }, {
+    "sequence" : 99,
+    "timestamp" : 1.796662051296356E9,
+    "elapsedNanos" : 2219010,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_ATTEMPT",
+    "token" : null,
+    "n" : 29
+  }, {
+    "sequence" : 100,
+    "timestamp" : 1.7966620512963564E9,
+    "elapsedNanos" : 2219552,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_PRINTED",
+    "token" : "29",
+    "n" : 29
+  }, {
+    "sequence" : 101,
+    "timestamp" : 1.7966620512963567E9,
+    "elapsedNanos" : 2219822,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_ATTEMPT",
+    "token" : null,
+    "n" : 30
+  }, {
+    "sequence" : 102,
+    "timestamp" : 1.7966620512963736E9,
+    "elapsedNanos" : 2236775,
+    "threadName" : "fizz-thread",
+    "type" : "FIZZ_ATTEMPT",
+    "token" : null,
+    "n" : 30
+  }, {
+    "sequence" : 103,
+    "timestamp" : 1.7966620512964077E9,
+    "elapsedNanos" : 2270824,
+    "threadName" : "fizzbuzz-thread",
+    "type" : "FIZZBUZZ_ATTEMPT",
+    "token" : null,
+    "n" : 30
+  }, {
+    "sequence" : 104,
+    "timestamp" : 1.796662051296409E9,
+    "elapsedNanos" : 2271863,
+    "threadName" : "fizzbuzz-thread",
+    "type" : "FIZZBUZZ_PRINTED",
+    "token" : "FizzBuzz",
+    "n" : 30
+  }, {
+    "sequence" : 105,
+    "timestamp" : 1.7966620512964242E9,
+    "elapsedNanos" : 2287220,
+    "threadName" : "fizzbuzz-thread",
+    "type" : "FIZZBUZZ_ATTEMPT",
+    "token" : null,
+    "n" : 31
+  }, {
+    "sequence" : 106,
+    "timestamp" : 1.7966620512964544E9,
+    "elapsedNanos" : 2317933,
+    "threadName" : "buzz-thread",
+    "type" : "BUZZ_ATTEMPT",
+    "token" : null,
+    "n" : 31
+  }, {
+    "sequence" : 107,
+    "timestamp" : 1.7966620512964692E9,
+    "elapsedNanos" : 2332338,
+    "threadName" : "number-thread",
+    "type" : "NUMBER_ATTEMPT",
+    "token" : null,
+    "n" : 31
+  }, {
+    "sequence" : 108,
+    "timestamp" : 1.7966620512965908E9,
+    "elapsedNanos" : 2454027,
+    "threadName" : "fizz-thread",
+    "type" : "FIZZ_ATTEMPT",
+    "token" : null,
+    "n" : 31
+  } ]
+}

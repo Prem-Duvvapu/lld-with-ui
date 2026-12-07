@@ -111,7 +111,7 @@ export default {
     },
     {
       name: 'Immutability — TraceEvent / RunResult',
-      description: 'Both are Java records: once an event is appended it can never be mutated, which is what makes "replay the trace" a safe, side-effect-free operation on the frontend.',
+      description: 'TraceEvent is an immutable value record. RunResult holds a detached completed event list; a record declaration does not itself make the list immutable. Replaying those values is a side-effect-free frontend operation.',
       alternative: 'Could use mutable DTOs updated in place, but that would make concurrent recording from two threads unsafe without extra locking.'
     }
   ],
@@ -128,6 +128,8 @@ export default {
     }
   ],
   tradeoffs: [
+    'ATTEMPT is recorded before acquire and does not prove blocking; PRINTED is recorded before handing off the other semaphore. Neither event reports a current permit count or a currently running thread.',
+    'The browser replays a completed Java experiment. Pause, rewind and stepping do not stop server threads; stopping the wait or leaving the tab does not roll back server work. Each new experiment owns a fresh printer and thread pair.',
     'Built the primitive from scratch on two Semaphores rather than a single shared lock with two Conditions, because the ping-pong handoff is the cleanest expression of "give the other thread exactly one turn."',
     'Runs are synchronous (the HTTP call blocks until the run finishes) rather than streamed, so n is capped (<= 1000) to keep every run in the seconds range.',
     'The trace records both an ATTEMPT and a PRINTED event per repetition per thread — twice the event volume of the bare minimum — because seeing the attempt-then-block-then-proceed shape is what makes the alternation visible in the replay, not just the final string.'

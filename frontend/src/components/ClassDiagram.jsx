@@ -263,8 +263,9 @@ export default function ClassDiagram({ module, customData }) {
               const labelWidth = Math.max(labelText.length * 7 + 16, 50);
 
               return (
-                <g key={i} style={{ opacity: highlighted ? 1 : 0.08, transition: 'opacity 0.2s ease' }}>
+                <g key={i}>
                   <path
+                    style={{ opacity: highlighted ? 1 : 0.08, transition: 'opacity 0.2s ease' }}
                     d={`M${x1},${y1} Q${midX},${midY} ${x2},${y2}`}
                     fill="none"
                     stroke={highlighted ? (activeTarget ? 'var(--accent)' : 'var(--border-primary)') : 'var(--border-primary)'}
@@ -320,8 +321,7 @@ export default function ClassDiagram({ module, customData }) {
                   aria-pressed={isSelected}
                   className={`cd-class-box ${highlighted ? 'highlighted' : 'dimmed'}`}
                   style={{
-                    borderTopColor: classColors[cls.name].identity,
-                    opacity: highlighted ? 1 : 0.18,
+                    borderTopColor: highlighted ? classColors[cls.name].identity : 'var(--border-primary)',
                     boxShadow: (isSelected || isHovered)
                       ? `0 0 18px ${classColors[cls.name].identity}`
                       : 'var(--shadow-md)',
