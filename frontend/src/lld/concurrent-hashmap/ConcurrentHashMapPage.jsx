@@ -3,7 +3,7 @@ import ConcurrentHashMapReplay from './ConcurrentHashMapReplay';
 
 export default function ConcurrentHashMapPage() {
   return (
-    <LldPage module="concurrent-hashmap" title="Concurrent HashMap System" icon="🗺️" tabs={['app', 'simulation', 'diagram', 'sequence', 'design']}>
+    <LldPage module="concurrent-hashmap" title="Concurrent HashMap System" icon="🗺️" tabs={[{ id: 'app', label: 'Backend experiment' }, { id: 'simulation', label: 'Recorded replay' }, 'diagram', 'sequence', 'design']}>
       {activeTab => (activeTab === 'simulation' || activeTab === 'app') && <ConcurrentHashMapReplay key={activeTab} />}
     </LldPage>
   );

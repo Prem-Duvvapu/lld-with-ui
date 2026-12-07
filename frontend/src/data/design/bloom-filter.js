@@ -5,26 +5,26 @@
 export default {
   title: 'Concurrent Bloom Filter — Design Details',
   tldr: [
-    'A genuine Bloom filter built from scratch on java.util.BitSet — two independent, fully deterministic hash functions (String.hashCode() and a hand-written 32-bit FNV-1a) combined via Kirsch–Mitzenmacher double hashing to derive k bit positions per item',
+    'A Bloom filter built from BitSet and two distinct deterministic functions, String.hashCode() and FNV-1a over UTF-8, combined as floorMod(h1 + i*h2, bitSize). This implementation does not establish statistical independence or a false-positive-rate theorem.',
     'A single ReentrantLock guards the shared BitSet, since BitSet is not thread-safe and multiple adder threads set bits concurrently — every attempt, per-bit check and completion is recorded from inside the critical section so reported bit counts are never racy',
     'A run service spins up real adder Thread objects that add a fixed deterministic word batch, then deterministically hunts down a genuine false positive by scanning probe-0..probe-999 against the real, populated filter and stopping at the first hit',
-    'The central design property is the asymmetric probabilistic guarantee: mightContain() NEVER false-negatives for an item genuinely added, but CAN false-positive for an item never added — because a shared bit can be set by more than one item\'s hash positions',
+    'After a successful completed insertion, the same filter with no deletion or reset has no false negatives for that item. A never-added item can still be a false positive when its positions are already set.',
     'The frontend replays the exact recorded trace it gets back from POST /run and renders the discovered false positive with real visual weight, since watching a Bloom filter "lie" about presence is the whole point of the demo'
   ],
   requirements: [
     'add(item) must insert an item into the filter by setting k deterministically-derived bit positions',
-    'mightContain(item) must return false with 100% certainty for anything genuinely never added (no false negatives, ever)',
+    'After a completed successful insertion, mightContain(item) must return false on that same filter with no deletion or reset. False means definitely absent; true means possibly present, including false positives.',
     'mightContain(item) may return true for an item never added, if all of its k positions happen to already be set by other items (a false positive) — this must be observable, not hidden',
-    'The two hash functions must be independent of each other and of JVM identity hashing, and fully deterministic across runs so a discovered false positive reliably reproduces',
+    'Both hash computations must be deterministic and independent of JVM identity hashing. Distinct algorithms do not by themselves prove statistical independence.',
     'Multiple threads must be able to add() concurrently without corrupting the shared bit array',
     'Every meaningful state transition (attempt, per-bit set/collision, completion, query hit/miss/result) must be observable with a timestamp and thread identity for diagnostics/visualization',
-    'A run must complete in bounded time (seconds) so it can be driven synchronously over HTTP',
+    'Input ceilings bound work and response size. Normal success joins the workers; nominal join deadlines and interrupt requests do not guarantee a hard wall-clock limit or joined worker exit after failure.',
     'The false-positive search itself must be a genuine, traced query against the real filter — not a canned or precomputed answer'
   ],
   entities: [
     {
       name: 'BloomFilter',
-      description: 'The primitive itself. A fixed-size BitSet guarded by one ReentrantLock, with two independent hash functions combined via double hashing to compute k positions per item.',
+      description: 'A fixed-size BitSet guarded by one ReentrantLock, with two distinct deterministic hash computations combined to derive k positions.',
       fields: [
         { name: 'bitSize (m)', type: 'int', description: 'Total number of bits in the underlying array' },
         { name: 'hashCount (k)', type: 'int', description: 'Number of bit positions derived and set/checked per item' },
@@ -40,10 +40,10 @@ export default {
     },
     {
       name: 'Double Hashing (Kirsch–Mitzenmacher)',
-      description: 'Rather than implementing k independent hash functions, the filter derives all k positions from exactly two: position_i = floorMod(h1 + i*h2, bitSize) for i in 0..k-1. This is a well-known technique proven to give false-positive rates statistically indistinguishable from k truly independent hashes, at a fraction of the implementation cost.',
+      description: 'Derives position i as floorMod(h1 + i*h2, bitSize) using exactly two deterministic hash computations. Repeated positions and parameter-dependent collisions are possible; this demo proves recorded examples, not a statistical rate bound.',
       fields: [
         { name: 'h1(item)', type: 'int', description: 'Java\'s specified String.hashCode() polynomial — deterministic per the JDK spec, not JVM identity hashing' },
-        { name: 'h2(item)', type: 'int', description: 'Hand-written 32-bit FNV-1a over the UTF-8 bytes (offset basis 0x811c9dc5, prime 0x01000193) — fully independent of h1' }
+        { name: 'h2(item)', type: 'int', description: 'Hand-written 32-bit FNV-1a over UTF-8 bytes (offset basis 0x811c9dc5, prime 0x01000193); deterministic and distinct from the String.hashCode polynomial.' }
       ],
       methods: []
     },
@@ -83,16 +83,16 @@ export default {
       description: 'Orchestrates one run: builds a fresh BloomFilter, starts real adder Threads against it round-robin over a fixed deterministic word batch, joins them, then deterministically searches for a false positive and assembles every QueryOutcome.',
       fields: [
         { name: 'ITEM_BATCH', type: 'List<String>', description: 'Fixed 10-word batch every run adds, e.g. apple/banana/cherry/... — deterministic so results reproduce' },
-        { name: 'TRUE_NEGATIVE_CANDIDATES', type: 'List<String>', description: 'Fixed words guaranteed absent from ITEM_BATCH, used to demonstrate correct negatives' },
-        { name: 'MAX_BIT_SIZE / MAX_HASH_COUNT / MAX_ADD_THREADS', type: 'int', description: 'Safety ceilings so a run always finishes in seconds, not longer' }
+        { name: 'TRUE_NEGATIVE_CANDIDATES', type: 'List<String>', description: 'Words not in the added batch; any can still report possibly present and must then be labelled a false positive.' },
+        { name: 'MAX_BIT_SIZE / MAX_HASH_COUNT / MAX_ADD_THREADS', type: 'int', description: 'Input ceilings bound bit array, hash count and adder thread count; the 20-second join deadline is nominal, not a hard completion guarantee.' }
       ],
       methods: [
-        { name: 'run(RunRequest)', returns: 'RunResult', description: 'Validates parameters, starts adder threads, joins, hunts probe-0..probe-999 for a genuine false positive (stopping at the first hit), queries every added/true-negative/found-probe item, returns the full ordered trace' }
+        { name: 'run(RunRequest)', returns: 'RunResult', description: 'Validates parameters, starts adders and joins on normal success, then probes at most 1000 candidates and records sample outcomes. Failure requests interruption without joining worker exit; lock() and adder loops do not generally stop on interruption.' }
       ]
     },
     {
       name: 'BloomFilterController',
-      description: 'REST facade — POST /api/concurrency/bloom-filter/run executes a bounded, synchronous run and returns the RunResult as JSON.',
+      description: 'REST facade: POST /api/concurrency/bloom-filter/run synchronously returns trace, query outcomes and falsePositiveDemonstrated on normal completion.',
       fields: [],
       methods: [
         { name: 'run(RunRequest)', returns: 'ResponseEntity<RunResult>', description: 'Delegates to BloomFilterService.run and returns 200 with the full trace' }
@@ -116,9 +116,9 @@ export default {
       explanation: 'BloomFilterService hides thread creation, round-robin item assignment, the deterministic false-positive search, and trace assembly behind one run(RunRequest) call; the controller and callers never touch Thread or BitSet directly.'
     },
     {
-      name: 'Strategy (double hashing in place of k independent hash functions)',
+      name: 'Double hashing (algorithm, not a Strategy implementation)',
       used: true,
-      explanation: 'Rather than hard-coding k separate hash implementations, the Kirsch–Mitzenmacher combination treats "how to derive position i" as a single reusable formula parameterized by h1, h2 and i — extensible to any k without new code.'
+      explanation: 'The two hash functions and position formula are private hardcoded methods. hashCount changes a loop bound; there is no interchangeable policy abstraction, so no Strategy implementation is claimed.'
     }
   ],
   principles: [
@@ -155,9 +155,9 @@ export default {
       alternative: 'Could bake thread orchestration and the false-positive search into the filter itself, but that would defeat the point of demonstrating the primitive in isolation.'
     },
     {
-      name: 'Immutability — TraceEvent / QueryOutcome / RunResult',
-      description: 'All three are Java records: once an event or outcome is appended it can never be mutated, which is what makes "replay the trace" and "trust the reported false positive" safe, side-effect-free operations on the frontend.',
-      alternative: 'Could use mutable DTOs updated in place, but that would make concurrent recording from multiple adder threads unsafe without extra locking.'
+      name: 'Immutable scalar outcomes and mutable result collections',
+      description: 'TraceEvent and QueryOutcome have immutable scalar components. RunResult has final record references but its queries and trace lists are mutable; itemsAdded is an immutable fixed list. Serialized browser responses are separate values, not live Java aliases.',
+      alternative: 'A deeply immutable result would need defensive immutable collection copies. Record syntax alone does not provide that guarantee.'
     }
   ],
   extensibility: [
@@ -184,9 +184,9 @@ export default {
   ],
   tradeoffs: [
     'Built the primitive from scratch on BitSet + two hand-rolled hash functions instead of a probabilistic-structures library, because the whole point of this module is to demonstrate the double-hashing technique itself, not to re-export someone else\'s implementation.',
-    'Chose double hashing (2 real hash functions combined k ways) over implementing k truly independent hash functions — Kirsch–Mitzenmacher proves this gives statistically equivalent false-positive rates at a fraction of the code.',
+    'Double hashing derives k positions from two fixed deterministic computations. It can repeat positions; these examples do not establish independence or statistically equivalent rates for this finite implementation.',
     'The item batch, true-negative candidates, and false-positive search are all fixed/deterministic rather than client-supplied, trading flexibility for reproducibility — the demonstrated false positive must be the same every time for a given bitSize/hashCount, not a coin flip.',
-    'Query phase runs single-threaded on the calling thread after the concurrent add phase joins, since the interesting concurrency story is entirely in the adds — querying gains nothing from parallelism and this keeps the false-positive search simple to reason about.',
+    'Queries execute on the calling thread after adders join normally. This keeps recorded sample interpretation straightforward; it is not a measured claim that parallel querying can never help.',
     'A smaller bitSize relative to the item count is what makes the false-positive demo reliable (more collisions) — this is presented honestly as the accuracy/space trade-off, not smoothed over: shrink bitSize or grow hashCount and the story changes.'
   ],
   solid: [

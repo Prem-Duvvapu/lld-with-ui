@@ -6,17 +6,17 @@ export default {
   title: 'Print Zero Even Odd — Design Details',
   tldr: [
     'A genuine three-thread coordination primitive built from scratch on three counting Semaphores — zeroSemaphore(1), oddSemaphore(0), evenSemaphore(0) — the classic interview solution, not a scripted animation',
-    'The zero thread always goes first for every number: it prints "0", then releases exactly one of oddSemaphore/evenSemaphore based on parity, so zero structurally cannot be skipped or reordered',
+    'On normal completion, zero prints "0" before each number and releases the odd or even semaphore according to Java parity logic. A failed or interrupted run is not a completed sequence.',
     'A run service spins up three real Thread objects and every attempt/print is recorded with a real timestamp, thread name and position — a genuine execution trace',
     'The frontend replays the exact recorded trace it gets back from POST /run, so what you see on screen is what genuinely happened on the JVM'
   ],
   requirements: [
     'Three threads (zero, odd, even) must jointly produce the exact interleave 0 1 0 2 0 3 0 4 ... up to n',
-    'The zero thread must print "0" immediately before every single number, with no exceptions',
+    'On normal completion, the printed trace must contain one zero immediately before each number from 1 through n.',
     'The odd thread prints only odd numbers, in increasing order; the even thread prints only even numbers, in increasing order',
     'The solution must use real thread synchronization primitives (semaphores), not a shared flag polled in a busy loop',
     'Every meaningful state transition (attempt, printed) must be observable with a timestamp and thread identity for diagnostics/visualization',
-    'A run must complete in bounded time (seconds) so it can be driven synchronously over HTTP'
+    'Input ceilings bound work and response size. Normal success joins the workers; nominal join deadlines and interrupt requests do not guarantee a hard wall-clock limit or joined worker exit after failure.'
   ],
   entities: [
     {
@@ -58,16 +58,16 @@ export default {
       name: 'ZeroEvenOddService',
       description: 'Orchestrates one run: builds a fresh ZeroEvenOddPrinter, starts the three real Threads against it, waits for completion, and assembles the ordered RunResult.',
       fields: [
-        { name: 'MAX_N', type: 'int', description: 'Safety ceiling so a run always finishes in seconds' },
-        { name: 'RUN_TIMEOUT_SECONDS', type: 'long', description: 'Upper bound the service waits on Thread.join() before treating the run as a server-side fault' }
+        { name: 'MAX_N', type: 'int', description: 'Input ceiling n <= 2000 bounds generated output and trace size; it does not guarantee completion within seconds.' },
+        { name: 'RUN_TIMEOUT_SECONDS', type: 'long', description: 'Nominal 15-second shared join deadline, measured with wall-clock time. Failure interrupts all three workers without joining their exits.' }
       ],
       methods: [
-        { name: 'run(RunRequest)', returns: 'RunResult', description: 'Validates n, starts zero/odd/even threads, blocks until all three finish, returns the full ordered trace plus the assembled sequence' }
+        { name: 'run(RunRequest)', returns: 'RunResult', description: 'Validates n before starting threads; normal success joins all three and returns their recording. Interrupted or timed-out joins throw after requesting worker interruption.' }
       ]
     },
     {
       name: 'ZeroEvenOddController',
-      description: 'REST facade — POST /api/concurrency/zero-even-odd/run executes a bounded, synchronous run and returns the RunResult as JSON.',
+      description: 'REST facade: POST /api/concurrency/zero-even-odd/run returns the complete events collection after a normally completed synchronous run.',
       fields: [],
       methods: [
         { name: 'run(RunRequest)', returns: 'ResponseEntity<RunResult>', description: 'Delegates to ZeroEvenOddService.run and returns 200 with the full trace' }
@@ -112,9 +112,9 @@ export default {
       alternative: 'Could expose the StringBuilder directly, but that would let a caller mutate it outside the dispatch contract.'
     },
     {
-      name: 'Immutability — TraceEvent / RunResult',
-      description: 'Both are Java records: once an event is appended it can never be mutated, which is what makes "replay the trace" a safe, side-effect-free operation on the frontend.',
-      alternative: 'Could use mutable DTOs updated in place, but that would make concurrent recording from three threads unsafe without extra locking.'
+      name: 'Record components and mutable result collections',
+      description: 'TraceEvent has immutable scalar components. RunResult is a record with final references, but its result lists remain mutable Java collections. Serialized browser responses are separate values; records alone do not make collections deeply immutable.',
+      alternative: 'Deeply immutable collections would require defensive copies or immutable list construction; this result does not provide that contract.'
     }
   ],
   extensibility: [
@@ -125,13 +125,13 @@ export default {
     },
     {
       area: 'Timed variants',
-      description: 'Add a tryAcquire(timeout) path so a stuck partner thread degrades to a typed timeout error instead of blocking the HTTP call forever.',
+      description: 'A future timed-acquisition protocol would need coordinated partner cleanup and an explicit error policy. The current service already has a nominal join timeout, not a hard server-cancellation guarantee.',
       difficulty: 'Easy'
     }
   ],
   tradeoffs: [
     'Built the primitive from scratch on three Semaphores rather than one lock with three Conditions, because a dedicated permit per role makes the "who goes next" decision explicit at every release site.',
-    'Runs are synchronous (the HTTP call blocks until the run finishes) rather than streamed, so n is capped (<= 2000) to keep every run in the seconds range.',
+    'The synchronous API returns a completed recording on normal success. The n <= 2000 ceiling bounds work; its nominal 15-second join deadline requests interruption on failure without joining worker exit. Browser Stop waiting is not JVM cancellation.',
     'odd() and even() each loop only over their own numbers (i += 2), relying entirely on zero\'s dispatch to hand them exactly the right count of turns — this is what keeps the thread bodies simple instead of needing a shared "whose turn" check inside odd/even themselves.'
   ],
   solid: [

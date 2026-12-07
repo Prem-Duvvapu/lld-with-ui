@@ -87,8 +87,15 @@ export default {
         '- valueAfter: String',
         '- segmentIndex: int',
         '- segmentSize: int',
-        '- mapSize: int'
+        '- mapSize: int',
+        '- mapScope: MapScope'
       ],
+      methods: []
+    },
+    {
+      name: 'MapScope',
+      stereotype: 'enum',
+      fields: ['COUNTERS', 'CONFIG'],
       methods: []
     },
     {
@@ -130,6 +137,7 @@ export default {
     { from: 'StripedHashMap<K,V>', to: 'TraceRecorder', label: 'reports every event to' },
     { from: 'TraceRecorder', to: 'TraceEvent', label: 'appends' },
     { from: 'TraceEvent', to: 'EventType', label: 'typed by' },
+    { from: 'TraceEvent', to: 'MapScope', label: 'identifies independent map' },
     { from: 'RunResult', to: 'TraceEvent', label: 'contains ordered' },
     { from: 'ConcurrentHashMapController', to: 'RunRequest', label: 'accepts' },
     { from: 'ConcurrentHashMapController', to: 'RunResult', label: 'returns' }
