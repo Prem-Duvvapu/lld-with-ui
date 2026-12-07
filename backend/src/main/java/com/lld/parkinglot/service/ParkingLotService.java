@@ -68,6 +68,7 @@ public class ParkingLotService {
     // Step 1: Scan Ticket at Exit Gate (Calculates & shows price preview, spot NOT released yet)
     public Ticket scanTicket(String gateId, String ticketNumber, String pricingStrategyName) {
         requireGate(gateId, Gate.GateType.EXIT);
+        requireTicketNumber(ticketNumber);
 
         Ticket ticket = repository.getTicket(ticketNumber);
         if (ticket == null) throw new TicketNotFoundException(ticketNumber);
@@ -100,6 +101,7 @@ public class ParkingLotService {
         requireGate(gateId, Gate.GateType.EXIT);
 
         PricingStrategy pricingStrategy = pricingStrategyFactory.getStrategy(pricingStrategyName);
+        requireTicketNumber(ticketNumber);
         Ticket ticket = repository.completeExit(ticketNumber, LocalDateTime.now(), pricingStrategy, paymentMethod);
         repository.releaseSpot(ticket.getSpotId());
 
@@ -136,10 +138,19 @@ public class ParkingLotService {
     }
 
     private Gate requireGate(String gateId, Gate.GateType expectedType) {
+        if (gateId == null || gateId.isBlank()) {
+            throw new InvalidParkingRequestException("Gate ID cannot be null or blank");
+        }
         Gate gate = repository.getGate(gateId);
         if (gate == null) throw new GateNotFoundException(gateId);
         if (gate.getType() != expectedType) throw new InvalidGateTypeException(gateId, expectedType);
         return gate;
+    }
+
+    private void requireTicketNumber(String ticketNumber) {
+        if (ticketNumber == null || ticketNumber.isBlank()) {
+            throw new InvalidParkingRequestException("Ticket number cannot be null or blank");
+        }
     }
 
     private VehicleType parseVehicleType(String vehicleTypeStr) {

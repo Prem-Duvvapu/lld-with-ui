@@ -115,6 +115,7 @@ public class ParkingLotSimService {
     public Map<String, Object> scan(String ticketNumber, String pricingStrategyName) {
         stateLock.lock();
         try {
+            requireTicketNumber(ticketNumber);
             Ticket ticket = simTickets.get(ticketNumber);
             if (ticket == null) throw new TicketNotFoundException(ticketNumber);
             if (ticket.getPaymentStatus() == Ticket.PaymentStatus.PAID || ticket.getExitTime() != null) {
@@ -144,6 +145,7 @@ public class ParkingLotSimService {
         stateLock.lock();
         try {
             PricingStrategy pricingStrategy = pricingStrategyFactory.getStrategy(pricingStrategyName);
+            requireTicketNumber(ticketNumber);
 
             Ticket ticket;
             ticket = simTickets.get(ticketNumber);
@@ -213,6 +215,12 @@ public class ParkingLotSimService {
         return simEventLog.stream().map(event -> new SimEvent(event.getId(), event.getTimestamp(),
                 event.getEventType(), event.getActorName(), event.getDescription(),
                 event.getData() == null ? null : new HashMap<>(event.getData()))).collect(Collectors.toList());
+    }
+
+    private void requireTicketNumber(String ticketNumber) {
+        if (ticketNumber == null || ticketNumber.isBlank()) {
+            throw new InvalidParkingRequestException("Ticket number cannot be null or blank");
+        }
     }
 
     private VehicleType parseVehicleType(String vehicleTypeStr) {
