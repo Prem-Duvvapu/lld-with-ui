@@ -12,7 +12,7 @@ public interface TraceRecorder {
     /**
      * @param type          what happened
      * @param item          "H", "O", or the molecule id (e.g. "H2O-3") for a bond
-     * @param outputLengthNow the bonded-output character count at this instant
+     * @param outputLengthNow the bonded-output token count at this instant
      */
     void record(EventType type, String item, int outputLengthNow);
 

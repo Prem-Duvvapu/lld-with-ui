@@ -30,8 +30,8 @@ export default {
         { name: 'moleculeCount', type: 'AtomicInteger', description: 'How many H2O molecules have bonded so far' }
       ],
       methods: [
-        { name: 'hydrogen()', returns: 'void', description: 'Acquire hydrogenSemaphore, await the barrier, release hydrogenSemaphore' },
-        { name: 'oxygen()', returns: 'void', description: 'Acquire oxygenSemaphore, await the barrier, release oxygenSemaphore' },
+        { name: 'hydrogen()', returns: 'void', description: 'Acquire hydrogenSemaphore, then await and record departure; release the acquired permit in finally' },
+        { name: 'oxygen()', returns: 'void', description: 'Acquire oxygenSemaphore, then await and record departure; release the acquired permit in finally' },
         { name: 'bond()', returns: 'void', description: 'Barrier action: appends H, O, H in fixed canonical order — runs exactly once per trip, synchronized against concurrent trace reads' },
         { name: 'getResult()', returns: 'String', description: 'The fully assembled space-separated H/O output once every thread finishes' }
       ]
@@ -113,12 +113,12 @@ export default {
   oopConcepts: [
     {
       name: 'Encapsulation — dual-monitor guarded state',
-      description: 'output is only ever mutated inside the synchronized bond() method, and only ever read externally through the equally-synchronized currentOutputLength() — no caller can observe a torn (partially-appended) trio.',
+      description: 'output is mutated inside synchronized bond(); concurrent recorder reads use synchronized currentOutputLength(), while getResult() is read after the service joins the workers — no caller can observe a torn (partially-appended) trio.',
       alternative: 'Could skip synchronizing bond() since CyclicBarrier itself is thread-safe, but that would leave a genuine race against concurrent trace reads from a different trio\'s threads — verified and fixed during development (see RCA log).'
     },
     {
       name: 'Immutability — TraceEvent / RunResult',
-      description: 'Both are Java records: once an event is appended it can never be mutated.',
+      description: 'TraceEvent is an immutable value record. RunResult holds a detached completed event list; declaring a record does not itself make that list immutable.',
       alternative: 'Could use mutable DTOs updated in place, but that would make concurrent recording from many H/O threads unsafe without extra locking.'
     }
   ],
@@ -135,6 +135,9 @@ export default {
     }
   ],
   tradeoffs: [
+    'The browser replays a completed Java experiment. Pause, rewind and stepping do not control server threads; stopping the wait or leaving a tab does not roll back server work. A new run uses a fresh bonder.',
+    'ACQUIRED records acquisition, not proven arrival at the barrier. MOLECULE_BONDED records a bond, not atom departure. DEPARTED is recorded before the matching semaphore release, so the replay does not calculate current permits.',
+    'After successful acquisition, finally releases the matching permit on normal or exceptional exit. This does not reset a broken barrier or roll back output/count already committed before a failing bond recorder. An interrupted acquire must not add a permit.',
     'Chose to have the barrier action itself perform the canonical H,O,H append (rather than let each of the 3 released threads print independently) specifically to eliminate any possibility of a 3-in-a-row run at a trio boundary — the simpler "each thread prints itself" variant is correct per-trio but not correct for every sliding window.',
     'Threads are started in shuffled order (not "all H then all O") specifically to stress-test the coordination under a genuinely randomised arrival pattern rather than a convenient one.',
     'Runs are synchronous (the HTTP call blocks until the run finishes) rather than streamed, so moleculeCount is capped (<= 150, i.e. <= 450 threads) to keep every run in the seconds range.'

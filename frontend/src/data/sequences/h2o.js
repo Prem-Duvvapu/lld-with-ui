@@ -8,13 +8,13 @@
 export default {
   title: 'Building H2O — Semaphore-Throttled Barrier Rendezvous',
   description:
-    'How H2OService#run spins up named hydrogen ("H-1", "H-2", ...) and oxygen ("O-1", ...) threads against one H2OBonder. Each hydrogen thread first acquires hydrogenSemaphore (2 permits) and each oxygen thread acquires oxygenSemaphore (1 permit) before reaching the shared CyclicBarrier(3) — throttling ensures at most 2 H and 1 O are ever mid-rendezvous. The barrier releases all three together and runs bond() exactly once per trip.',
+    'How H2OService#run spins up named hydrogen ("H-1", "H-2", ...) and oxygen ("O-1", ...) threads against one H2OBonder. Each hydrogen thread first acquires hydrogenSemaphore (2 permits) and each oxygen thread acquires oxygenSemaphore (1 permit) before reaching the shared CyclicBarrier(3) — throttling ensures at most 2 H and 1 O are ever mid-rendezvous. The barrier action runs once per successful trip before await() returns. This is one illustrative successful schedule, not a recorded arrival or departure order.',
   flows: [
     {
       id: 'h2o-semaphore-throttled-barrier',
       label: 'POST /run — 2 Hydrogen + 1 Oxygen throttle through semaphores, then bond at the barrier',
       description:
-        'A run request seeds enough H and O threads for 1 molecule. H-1 and H-2 each acquire a hydrogenSemaphore permit (2 available) and arrive at the barrier; O-1 acquires the sole oxygenSemaphore permit and arrives third, tripping the barrier — which runs bond() synchronized on the same monitor as the output list, then releases all three, each of which releases its own semaphore permit back for the next molecule (H2OServiceTest asserts every 3 consecutive trace outputs are exactly 2 H + 1 O).',
+        'A run request seeds enough H and O threads for 1 molecule. H-1 and H-2 each acquire a hydrogenSemaphore permit (2 available) and arrive at the barrier; O-1 acquires the sole oxygenSemaphore permit and arrives third, tripping the barrier — which runs bond() synchronized on the same monitor as the output list, then lets await() return; each thread records its own DEPARTED event before releasing its matching semaphore in finally (H2OServiceTest asserts every 3 consecutive trace outputs are exactly 2 H + 1 O).',
       participants: [
         { id: 'client', name: 'Client', kind: 'actor' },
         { id: 'controller', name: 'H2OController', kind: 'component', stereotype: 'controller' },
@@ -34,11 +34,12 @@ export default {
         { from: 'h2', to: 'bonder', text: 'hydrogenSemaphore.acquire() (1→0); barrier.await() — 2/3 arrived' },
         { from: 'o1', to: 'bonder', text: 'oxygenSemaphore.acquire() (1→0); barrier.await() — 3/3 arrived, BARRIER TRIPS' },
         { from: 'bonder', to: 'bonder', text: 'bond() runs ONCE (by the triggering thread): output.add("H","O","H"); moleculeCount++; record MOLECULE_BONDED' },
-        { from: 'bonder', to: 'h1', text: 'barrier.await() returns for all 3; H-1 releases hydrogenSemaphore (0→1)', deactivate: 'bonder' },
-        { from: 'h2', to: 'bonder', text: 'H-2 releases hydrogenSemaphore (1→2)', activate: 'bonder', deactivate: 'bonder' },
-        { from: 'o1', to: 'bonder', text: 'O-1 releases oxygenSemaphore (0→1) — both semaphores back to full, ready for the next molecule', activate: 'bonder', deactivate: 'bonder' },
+        { from: 'bonder', to: 'h1', text: 'H-1 await() returns; record HYDROGEN_DEPARTED; finally release hydrogenSemaphore', deactivate: 'bonder' },
+        { from: 'h2', to: 'bonder', text: 'H-2 await() returns; record HYDROGEN_DEPARTED; finally release hydrogenSemaphore', activate: 'bonder', deactivate: 'bonder' },
+        { from: 'o1', to: 'bonder', text: 'O-1 await() returns; record OXYGEN_DEPARTED; finally release oxygenSemaphore', activate: 'bonder', deactivate: 'bonder' },
+        { type: 'note', over: ['h1', 'o1'], text: 'Illustrative departure order only. MOLECULE_BONDED does not announce atom departure or current permits. Each successful acquisition has matching finally release, including exceptional exits; an interrupted acquire adds no permit. A broken barrier is not reset, and already committed bonded output is not rolled back.' },
         { from: 'service', to: 'h1', text: 'thread.join() on all H/O threads' },
-        { from: 'service', to: 'controller', text: 'return RunResult {moleculesBonded: 1, orderedTrace[]}', type: 'return', deactivate: 'service' },
+        { from: 'service', to: 'controller', text: 'return RunResult {moleculeCount: 1, hydrogenCount: 2, oxygenCount: 1, threadCount: 3, result: "H O H", events[]}', type: 'return', deactivate: 'service' },
         { from: 'controller', to: 'client', text: '200 OK — full ordered trace for replay', type: 'return' },
       ],
     },
