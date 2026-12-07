@@ -201,6 +201,10 @@ public class CustomThreadPool {
                 } else {
                     boolean signalled = notEmpty.await(keepAliveMillis, TimeUnit.MILLISECONDS);
                     if (!signalled) {
+                        // Keep ownership until the final callback. A submission may enqueue
+                        // while this normal idle exit is in flight; its callback can ensure
+                        // a consumer once this tracked worker has actually left the loop.
+                        worker.markIdleRetirement();
                         return null; // idle past keep-alive — this extra worker retires
                     }
                 }
@@ -235,8 +239,13 @@ public class CustomThreadPool {
     void workerTerminated(Worker worker) {
         lock.lock();
         try {
-            workers.remove(worker);
-            workerCount--;
+            if (workers.remove(worker)) {
+                workerCount--;
+                if (worker.isIdleRetirement() && worker.hasExitedNormally()
+                        && !terminatingNow && workerCount == 0 && !queue.isEmpty()) {
+                    spawnWorker(workerCount < corePoolSize, null);
+                }
+            }
             if ((shuttingDown || terminatingNow) && workers.isEmpty() && queue.isEmpty()) {
                 terminated = true;
                 terminationLatch.countDown();
