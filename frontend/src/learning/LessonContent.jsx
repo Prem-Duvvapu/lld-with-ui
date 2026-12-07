@@ -68,6 +68,7 @@ export default function LessonContent({ lesson, metadata }) {
         <a href="#lesson-understand">Understand</a>
         {lesson.diagram && <a href="#lesson-diagram">{lessonDiagramLabel(lesson.diagram.kind)}</a>}
         <a href="#lesson-visual">Visualize</a>
+        {lesson.interviewPractice && <a href="#interview-practice-title">Interview practice</a>}
         {lesson.classModel && <a href="#lesson-class-model">Class model</a>}
         <a href="#lesson-code">Read Java</a><a href="#lesson-exercise">Practise</a><a href="#lesson-review">Review</a>
       </nav>
@@ -169,10 +170,18 @@ export default function LessonContent({ lesson, metadata }) {
         <p role="status">{saved.reviewed ? 'Marked reviewed. This records your own review, not mastery or a test score.' : 'Mark reviewed when you have explained the example in your own words.'}</p>
         <nav aria-label="Lesson sequence" className="learn-actions">
           {previous && <Link state={location.state} to={`/learn/${previous.id}`}>← {previous.title}</Link>}
-          {next ? <Link state={location.state} to={`/learn/${next.id}`}>Next: {next.title} →</Link> : <Link {...catalogReturn(location.state)}>Back to lessons and roadmap →</Link>}
+          {next ? <Link state={location.state} to={`/learn/${next.id}`}>Next: {next.title} →</Link> : <Link {...catalogReturn(location.state)}>{nextPlanned ? 'Back to lessons and roadmap →' : 'Back to all lessons →'}</Link>}
           <Link to="/learning-path">Continue with system practice →</Link>
         </nav>
         {!next && nextPlanned && <p className="learn-muted">Next planned concept: {nextPlanned.title}. It is not published yet.</p>}
+        {!next && !nextPlanned && <aside className="learn-callout" aria-labelledby="curriculum-practice-title">
+          <h3 id="curriculum-practice-title">Keep practising with a new problem</h3>
+          <p>You have reached the end of this guided sequence. Choose another requirement, explain a design, then check its behavior.</p>
+          <nav className="learn-actions" aria-label="Curriculum practice">
+            <Link state={location.state} to="/learn/pattern-review">Compare design choices →</Link>
+            <Link state={location.state} to="/learn/uml-review">Reconcile five UML views →</Link>
+          </nav>
+        </aside>}
       </section>
       <section aria-labelledby="references-title">
         <h2 id="references-title">Further reading</h2>

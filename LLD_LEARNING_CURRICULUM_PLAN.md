@@ -1,12 +1,14 @@
 # LLD Learning Curriculum Plan
 
-Saved: 2026-10-17. Updated: 2026-12-01. Status: **68 published / 1 planned topics**.
-All previously published lessons and eighteen concurrency lessons have canonical
-Java, recorded results and source-curated class models. The **interview lesson**
-remains planned; its draft is not published. Pattern comparison/application and
-recurring-domain UML practice are delivered. PR #199 closes the scoped pattern
-release. Concurrency combined regression, browser and production release checks,
-whole-curriculum integration and the **59 remaining module audits** stay open.
+Saved: 2026-10-17. Updated: 2026-12-07. Status: **69 published / 0 planned topics**.
+All requested topics and five labeled additions now have canonical Java,
+recorded results, source-curated class models, assessment and independent practice.
+The **interview lesson** adds the ten-step framework, worked Parking reasoning,
+guided and independent mocks, optional timing and manual self-assessment.
+Pattern comparison/application and recurring-domain UML practice are delivered.
+PR #201 and the expanded eight-context browser review close the scoped
+**18 concurrency topics** release gate. Interview actual-route visual/CI/deployed
+checks, whole-curriculum integration and the **59 remaining module audits** stay open.
 
 This plan covers the requested learning curriculum inside `lld-with-ui`. It is
 separate from the existing 60-module implementation roadmap and the UI/UX work
@@ -29,10 +31,11 @@ Factory is implemented.
 Proposed navigation:
 - Learn LLD: `/learn` and `/learn/:lessonId` (implemented for the published lessons).
 - Practice Systems: existing module library and `/learning-path`.
-- Interview Preparation: `/interview-prep`.
+- Interview Preparation: `/learn/answering-lld-interviews`, within the shared curriculum.
 - My Learning: resume, bookmarks, revision, and lesson progress within the learning experience.
 
-Interview preparation remains proposed. My Learning currently means local notes,
+Interview preparation is delivered within its lesson rather than a separate dashboard.
+My Learning currently means local notes,
 bookmarks, resume, and review marks in the lesson/catalog, not a separate dashboard.
 Only published lessons open as content; planned topics remain visibly unavailable.
 
@@ -201,11 +204,13 @@ is still open; published content and release verification remain separate gates.
   comparison/application assessment are delivered and locally reviewed. PR #198
   released structural lessons; PR #199 completed behavioral/practice release
   checks with the production evidence recorded below.
-- [ ] **Phase 5 — Concurrency:** all eighteen foundations, primitives, challenges
-  and patterns lessons are delivered with bounded Java experiments and recorded
-  observations. Combined regression, browser and production release checks remain pending.
-- [ ] **Phase 6 — Interview preparation:** deliver the framework, worked example,
-  guided and independent mocks, timing, and self-assessment rubric.
+- [x] **Phase 5 — Concurrency:** all eighteen lessons are delivered with bounded
+  Java experiments and recorded observations. PR #201 passed all seven checks;
+  full local regression and 2488 browser checks across all eighteen lessons,
+  both themes and four widths pass. Scoped deployed review and both deployments pass.
+- [ ] **Phase 6 — Interview preparation:** the framework, worked example, guided
+  and independent mocks, optional timing and manual self-assessment are implemented.
+  Focused contracts and UI checks pass; actual-route visual and release checks remain.
 - [ ] **Phase 7 — Integration and release:** verify complete topic coverage,
   practice links, navigation, accessibility, mobile usability, performance,
   persistence behavior, and regression safety across existing routes. Complete
@@ -901,3 +906,37 @@ deployments succeeded. Read-only real-network review passed 892 behavioral,
 local review this closes Phase 4 and the scoped recurring-domain UML release,
 not the whole-curriculum or module-audit gates. Earlier dated counts and pending
 release notes are historical checkpoints superseded by this entry.
+
+
+## Complete topic publication and interview practice — 2026-12-07
+
+The canonical manifest records **69 published / 0 planned topics**. All 69 stable
+IDs, five proposed-addition labels and prerequisite order are retained. The final
+interview lesson follows Reader–Writer and offers explicit pattern/UML/system
+practice links; reaching the final page does not mark anything reviewed or mastered.
+The catalog labels its full view Full curriculum and preserves existing roadmap
+URLs without falsely displaying missing topics. Unknown routes still recover safely.
+
+E86 records five canonical interview Java files, exact output/five scalar states,
+a curated class model, ten worked reasoning steps and two distinct mock domains.
+The Java checks pass 14 cases, the dedicated lesson UI passes eight and the timed
+practice component passes 22. Independent peer probes cover contracts, maximum
+escaped notes, manual export, timer sampling and cleanup. The timer is optional,
+uses monotonic elapsed time and never submits or grades work. Session drafts and
+manual reflections survive related-lesson visits/reload when storage is available;
+timers reset on departure. RCA-155 records consistent bounded serialization.
+
+PR #201 merged as 06c596072447f19c453fcab3311c6d14d53249a4 after seven green checks
+at d18286e. Maven package passes 3476 tests /365 suites; frontend passes 1518 /122.
+Vercel 8348971310 and backend 8348964536 deployments succeeded. Production review
+passes 152 representative checks /four contexts with 176 correct-MIME assets.
+Expanded frozen-main review passes **2488 checks /eight contexts**, covering all
+18 concurrency lessons at 320/390/768/1280 in light/dark themes. Seven contexts
+completed before a capture timeout/exit143; the final context was resumed against
+the same source/build with capture animations disabled. Earlier incomplete logs
+are retained and not claimed as a complete pass; external exit causation is unproven.
+
+The interview actual-route browser, combined regression, CI and production checks
+remain before its scoped release. The recurring-domain UML requirement is delivered;
+Phase 7 still requires the complete integration audit, and the independent module
+matrix retains 59 open local signoffs. Later checkpoints supersede historical counts.
