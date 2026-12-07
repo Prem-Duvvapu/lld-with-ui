@@ -2,11 +2,11 @@
 
 Audited: 2026-10-23, with source corrections from #167, KV runtime ordering from
 #168, and the OOP lesson deliveries below. This is the Phase 0 source and
-delivery-gap audit. Updated 2026-12-01: there are 68 published lessons
-and one undelivered interview topic. Publication does not complete release or module-audit gates. The canonical IDs, publication status, grouping and
+delivery-gap audit. Updated 2026-12-07: there are 69 published lessons
+and zero undelivered topics. Publication does not complete release or module-audit gates. The canonical IDs, publication status, grouping and
 prerequisite graph live in `frontend/src/learning/curriculum.js`.
 
-All 68 published lessons also include source-curated class models with
+All 69 published lessons also include source-curated class models with
 selectable typed connectors and complete text alternatives. This foundational
 view does not substitute for the dedicated UML lessons and their delivery gates.
 
@@ -165,7 +165,7 @@ payment provider or asynchronous processing that the Java module does not implem
 
 | Topic ID and title | Learning outcome | Prerequisites | Inspected evidence and intended practice | Exercise / assessment | Missing delivery |
 |---|---|---|---|---|---|
-| `answering-lld-interviews` — How to Answer a LLD Interview Problem | Work from scope/use cases through invariants, objects, contracts, interactions, failures, concurrency, tests and tradeoffs. | `how-to-learn-lld`, `solid-code`, `class-diagram`, `sequence-diagram`, `race-conditions` | [E22](#e22), [E24](#e24): system designs, diagrams and learning path are practice assets; no dedicated interview-prep experience is published. | Explain a complete Parking design without being prompted for a pattern, then assess it against a weak/strong-answer rubric. | G: ten-step framework, worked reasoning, guided and independent mocks, configurable timing and self-assessment. |
+| `answering-lld-interviews` — How to Answer a LLD Interview Problem | Work from scope/use cases through invariants, objects, contracts, interactions, failures, concurrency, tests and tradeoffs. | `how-to-learn-lld`, `solid-code`, `class-diagram`, `sequence-diagram`, `race-conditions` | [E86](#e86): canonical bounded Parking model and actual source comparison; ten worked steps, optional timed practice and explicit storage/cleanup limits. [E22](#e22), [E24](#e24) remain bounded module assets. | Explain the complete Parking design, complete a partially guided tool-inventory mock, then independently model assigned expense review; compare each with weak/strong reasoning and a manual rubric. | Delivered: `/learn/answering-lld-interviews`, five canonical Java files, exact output/five scalar observations, class model, distinct feedback, guided/independent mocks, optional monotonic timebox, bounded separate tab notes and manual self-assessment/export. Actual-route release checks remain a separate gate. |
 
 ## Evidence register
 
@@ -1542,3 +1542,40 @@ Canonical sources and recorded fixtures: [SnapshotStore.java](frontend/src/learn
 [UI checks](frontend/src/__tests__/readerWriterLesson.test.jsx) cover recorded values, feedback and readable model alternatives.
 The matrix records the independent transfer exercise. E14 is an exclusive-segment contrast. E10 lifecycle shared admission also admits per-key writes; SnapshotStore alone supplies the textbook data-write-exclusive example.
 Browser steps replay Java observations; they do not execute a JVM. Author checks do not replace combined release gates.
+
+<a id="e86"></a>
+### E86 — Interview reasoning and timed independent practice
+
+[Lesson](frontend/src/learning/lessons/answering-lld-interviews.js),
+[curated class model](frontend/src/learning/class-models/answering-lld-interviews.js)
+and [practice data](frontend/src/learning/interview-practice/data.js) connect the
+full ten-step answer to one bounded Parking owner. Canonical
+[InterviewParkingLot.java](frontend/src/learning/examples/interview/InterviewParkingLot.java),
+[ParkingTicket.java](frontend/src/learning/examples/interview/ParkingTicket.java),
+[ParkingSnapshot.java](frontend/src/learning/examples/interview/ParkingSnapshot.java),
+[InterviewWalkthrough.java](frontend/src/learning/examples/interview/InterviewWalkthrough.java)
+and [InterviewDemo.java](frontend/src/learning/examples/interview/InterviewDemo.java)
+provide immutable receipts/counts, validated input, whole-invariant locking,
+read-only preview, rejected-repeat preservation and checked overflow boundaries.
+Exact [output](frontend/src/learning/examples/interview-output.txt) and
+[five recorded steps](frontend/src/learning/examples/interview-snapshots.json)
+are verified by [14 Java checks](backend/src/test/java/com/lld/learning/InterviewLessonExampleTest.java),
+including independent clients, real owned races, public-record validation and
+negative private-access compilation. This does not claim durability, provider
+payments, authentication, fairness or recovery from JVM resource exhaustion.
+
+The inspected production Parking workflow uses gate/type/strategy selection,
+separate ticket/spot locks and mutable internal models. A one-winner test does not
+prove a cross-resource transaction or rollback if an arbitrary pricing strategy
+throws. This contrast is explicit rather than an invented production pattern.
+
+[Lesson UI checks](frontend/src/__tests__/interviewLesson.test.jsx) pass eight;
+[practice UI checks](frontend/src/__tests__/interviewPractice.test.jsx) pass 22.
+The guided tool inventory and independent expense-review mocks require distinct
+invariants, request/failure traces and justified extension choices. Weak/strong
+answers support manual reflection, not a score. Timing is optional with explicit
+start/pause/resume/reset, monotonic elapsed sampling and owned interval cleanup.
+Case-specific notes and reflections use their own bounded session draft; lesson
+and module progress stay separate. Export remains usable when saving fails.
+RCA-155 covers worst-case JSON escaping and non-destructive hydration. Source/UI
+checks do not substitute for actual-route visual and production release evidence.

@@ -37,7 +37,8 @@ Dashboard visitor totals were not inspected. See `COMPLETION_HANDOFF.md` for evi
 ## Learn LLD concepts
 
 Open **Learn LLD concepts** from the homepage or the system learning path. `/learn`
-has a searchable curriculum catalog and sixty-eight published lessons: the
+has a searchable catalog with 69 implemented lessons and no planned topics. It
+covers the
 **How to Learn LLD** guide, **Classes and Objects**, **Constructors and
 Initialization**, **Access Modifiers**, **Enums**, **Interfaces**,
 **Encapsulation**, **Abstraction**, **Inheritance**, **Polymorphism**,
@@ -74,21 +75,34 @@ It then continues Adapter → Bridge → Composite → Decorator → Facade → 
 It continues Iterator → Observer → Strategy → Command → State → Template Method →
 Visitor → Mediator → Memento → Chain of Responsibility → Interpreter.
 It then continues through all eighteen concurrency lessons, from Introduction to
-Concurrency through Reader-Writer. The final page suggests the planned interview
-lesson.
+Concurrency through Reader-Writer, then finishes with **Answering LLD Interviews**
+at `/learn/answering-lld-interviews`.
 The SOLID pair shares five before/after responsibility pictures, canonical Java,
 verified recorded results and separate assessments. Release evidence and remaining
 gates are tracked in `COMPLETION_HANDOFF.md`. The catalog
-supports available/roadmap views, outcome search, section/review/bookmark filters,
+supports available/full-curriculum views, outcome search, section/review/bookmark filters,
 sorting, direct bookmarks and return navigation. Reading times and outcomes come
-from the curriculum manifest. The interview lesson remains explicitly planned;
-five proposed additions retain their labels. The capstone follows all fifteen
+from the curriculum manifest. The five proposed additions retain their labels. The capstone follows all fifteen
 individual concepts with linked reviews and an independent modeling exercise.
-All sixty-eight lessons include source-curated class models, selectable typed
+All sixty-nine lessons include source-curated class models, selectable typed
 relationships, zoom/fullscreen controls and readable text alternatives. Phase 2
 content and local visual review are complete; all UML and principles content is
 implemented, along with all 23 design patterns and eighteen concurrency topics.
-Interview content and later release/audit gates remain open.
+Phase 5 concurrency release is complete, with PR #201 and an expanded local review
+of 2488 browser checks across all eighteen lessons, both themes and four screen
+widths. Interview content is implemented; the Phase 6 interview release,
+whole-curriculum integration and the 59 remaining module audits stay open.
+
+**Answering LLD Interviews** works through ten Parking design steps, from scope
+and invariants to tests and tradeoffs, then offers two distinct mocks: partially
+guided workshop tool rental and independent expense review. Its five canonical
+Java sources in `frontend/src/learning/examples/interview/` are checked by
+`InterviewLessonExampleTest` for recorded results, contracts and contention.
+Each mock saves notes (up to 6000 characters) plus manual reflections in this tab’s
+session storage (`lld-interview-practice-v1`), separately from lesson notes and
+module progress. Reload can restore drafts when storage is available; export a
+copy to keep them. The optional timer resets when you leave or reload and never
+submits or grades an answer. Reflection labels are personal checks, not mastery.
 
 Practice responsibility choices at `/learn/pattern-review` with ten comparison
 cases and an independent equipment-loan exercise. At `/learn/uml-review`, reconcile
@@ -133,7 +147,7 @@ recovery for failed page imports and render errors instead of a blank applicatio
 `LLD_LEARNING_CURRICULUM_PLAN.md` tracks delivery, and
 `LLD_CURRICULUM_COVERAGE.md` audits all 69 topics' outcomes, prerequisites, existing
 source, exercises and missing content. Completing that mapping and the first lesson
-does not complete the curriculum or the separate 60-module UI/UX audit. The audit
+does not complete release and integration or the 59 remaining module UI/UX audits. The audit
 also corrects ATM's fictional transaction execution method and distinguishes KV's
 per-key atomic updates/in-memory replay from stronger progress/persistence claims.
 
@@ -519,8 +533,8 @@ A domain exception never maps to a 5xx — a rule violation is the caller's prob
 ## Testing
 
 ```bash
-cd backend  && mvn test        # 3476 tests across 365 suites
-cd frontend && npx vitest run  # 1518 tests across 122 files
+cd backend  && mvn test        # 3491 tests across 367 suites
+cd frontend && npx vitest run  # 1554 tests across 124 files
 ```
 
 Six suites are cross-cutting rather than per-module, and they exist because each one

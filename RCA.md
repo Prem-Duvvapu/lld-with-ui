@@ -10021,6 +10021,141 @@ Update source evidence, lesson prose, coverage and their semantic assertions in
 one integration concern. Run the affected lesson suite after reconciling an
 external source fix, before treating earlier author checks as final release proof.
 
+## RCA-163: Queue trace coverage depended on an optional thread schedule
+
+### 1. Overview & Severity
+Moderate test reliability defect blocking release validation. A valid producer/consumer execution could fail an assertion requiring every possible blocking narration event.
+
+### 2. Symptoms & Error Logs
+The interview release package ran 3490 tests with one failure in BlockingQueueServiceTest.traceCoversEveryEventTypeForASmallContendedRun: a legal schedule omitted empty-queue blocking events. Original report and log are preserved in /home/prem/validation/blocking-queue-trace-coverage/.
+
+### 3. Root Cause
+Capacity one and multiple producers/consumers do not guarantee that both sides encounter a wait. The test confused possible trace paths with mandatory events of every legal run.
+
+### 4. Diagnostic Commands
+Inspect BoundedBlockingQueue, TraceRecorder and the service test. Run the three blocking-queue suites under the shared Maven lock; independently omit each blocked callback in temporary source copies to check the new test detects missing narration.
+
+### 5. Step-by-Step Resolution
+1. Keep service checks for exactly one attempt/success per operation, actual item identities and global FIFO. Preserve both existing stress tests.
+2. Add a real core-queue protocol: fill a capacity-one queue, observe a blocked producer, drain it, then observe an empty-queue consumer before supplying its item. Recorder callbacks only signal; they never wait while holding the queue lock.
+3. Own both non-daemon workers, interrupt and join them in finally, and verify all eight events, occupancy, ordering and monotonic elapsed time.
+4. All 13 focused checks pass. Both isolated omitted-blocked-event controls fail at their expected bounded assertion and leave zero owned workers alive. Full package and pinned-head CI remain required before merge.
+
+### 6. Preventative Measures
+Use controlled synchronization to cover optional concurrency paths. Keep schedule-independent orchestration assertions separate from forced primitive-path coverage; do not retry until a preferred schedule occurs.
+
+## RCA-168: Logging recovery test confused error clearing with reset completion
+
+### 1. Overview & Severity
+Moderate test synchronization defect blocking interview release CI. The Logging sandbox correctly kept its form frozen while reset was pending; its test sometimes asserted readiness too early.
+
+### 2. Symptoms & Error Logs
+Push CI47870243868 failed loggingSimulation.test.jsx:106 with expect(element).not.toBeDisabled(): Received element is disabled: select. The paired pull-request run passed the same head6f609b6. Both files were unchanged by the interview feature. The original failure is retained in /home/prem/validation/lld-interview-ci-frontend-failure.log.
+
+### 3. Root Cause
+useSimulationPlayback clears the previous error before awaiting the reset operation. The test waited only for the error alert to disappear, then assumed reset had completed. Error visibility and operation completion are distinct states; the form should remain disabled until busy clears.
+
+### 4. Diagnostic Commands
+Inspect useSimulationPlayback.run and LoggingSimulation's disabled fieldset. Run loggingSimulation.test.jsx with the configuration-failure test selected. A controlled deferred reset makes the old enabled assertion fail deterministically without sleeps; red.log is retained in /home/prem/validation/lld-logging-reset-readiness/.
+
+### 5. Step-by-Step Resolution
+1. Hold the second reset response with a test-owned deferred Promise while preserving its normal mock implementation.
+2. Verify the error clears, the draft remains and the settings remain disabled during the pending reset.
+3. Release the Promise in finally, then wait for the actual enabled settings before advancing the walkthrough. No product code or timeout setting changes.
+4. All seven focused Logging checks pass. Full frontend validation, unchanged-backend source verification and normal pinned-head CI remain release gates.
+
+### 6. Preventative Measures
+Synchronize recovery assertions with the state they promise to the user, rather than an intermediate notice disappearing. Use controlled pending/completion phases to prove request guards; preserve request counts, drafts and cleanup instead of retrying an unchanged flaky assertion.
+
+## RCA-155: Interview draft reload rejected valid escaped notes
+
+### 1. Overview & Severity
+Moderate pre-release data-loss defect in the unpublished interview practice.
+A successful tab save could not be restored by the same component.
+
+### 2. Symptoms & Error Logs
+Both real practice cases accept 6000 UTF-16 code units of notes. Filling each with
+U+0001 produced 72139 JSON characters before manual reviews, exceeding the old
+30000-character read guard. A reload silently returned an empty draft despite a
+successful write. The focused reproduction and final checks are retained in
+`/tmp/lld-interview-practice-ui-frozen.log` and the independent review log.
+
+### 3. Root Cause
+The reader capped serialized JSON using a limit unrelated to the per-case input
+bounds. JSON escaping can require six characters per UTF-16 code unit, and review
+metadata adds overhead. The writer did not enforce the same serialization budget.
+
+### 4. Diagnostic Commands
+Render InterviewPractice with its real two-case model, fill both bounded notes,
+inspect the serialized sessionStorage value and remount. Run the dedicated
+interviewPractice Vitest file and independently probe draftStorage.js.
+
+### 5. Step-by-Step Resolution
+1. Derive a shared read/write budget from worst-case note escaping, all known
+   review keys/values and the longest valid selected case ID.
+2. Keep per-field limits and validate restored IDs/reviews. Do not overwrite old
+   storage merely by hydrating; show recovery/write-failure notices and retain
+   editable in-memory notes with explicit selectable export.
+3. Verify maximum escaped notes and all twenty reflections round-trip. The final
+   component suite passes 22 checks; independent probes restore a 72732-character
+   valid draft and reject an over-budget value without changing its old save.
+4. Verify delayed timer sampling, pause/resume, expiry focus and owned interval
+   cleanup alongside persistence; scoped lint passes. Actual-route visual and
+   complete release checks remain separate gates.
+
+### 6. Preventative Measures
+Use one serialization budget for reads and writes, account for encoding overhead,
+and test worst-case supported strings rather than only plain ASCII. Preserve
+existing data on hydration failure and distinguish tab draft persistence from
+lesson/module progress and transient timer state.
+
+## RCA-162: Catalog return lost its originating focus after reload
+
+### 1. Overview & Severity
+Moderate keyboard continuity defect. Returning from a reloaded lesson focused the catalog heading instead of the lesson entry that opened it.
+
+### 2. Symptoms & Error Logs
+The actual-route interview browser review timed out waiting for lesson-answering-lld-interviews to receive focus after reload and the All lessons breadcrumb. The isolated catalog regression failed before the correction. Evidence: /home/prem/validation/lld-catalog-reload-focus-red.log.
+
+### 3. Root Cause
+Catalog positions live in a bounded transient module map. Reload or eviction removes the exact position. History state still retained a valid canonical lesson ID, but the return effect ignored it when the map lookup failed.
+
+### 4. Diagnostic Commands
+Inspect Learn.jsx and catalogNavigation.js; exercise filtered catalog to lesson, reload, then breadcrumb. Run learnCatalog.test.jsx and interviewLesson.test.jsx with one Vitest worker.
+
+### 5. Step-by-Step Resolution
+1. Retain exact position restoration when transient metadata exists.
+2. Otherwise validate the history lesson ID against published lessons, focus its real catalog entry and scroll that entry into view. Exact former scroll is not promised after reload.
+3. Add a regression that evicts the transient position while preserving history and query context. Clarify the interview worked-section assertion with its intended heading level.
+4. Both focused files pass all 46 checks. Frozen-build browser and complete regression remain release gates. Evidence: /home/prem/validation/lld-catalog-reload-and-interview-heading-green.log.
+
+### 6. Preventative Measures
+Test navigation after transient state disappears as well as ordinary Back. Reuse validated history context without adding persistence or clearing user progress.
+
+## RCA-165: Interview worktree index became zero-filled across a WSL restart
+
+### 1. Overview & Severity
+Moderate local environment interruption: Git could not inspect the interview worktree index after WSL restarted. Committed objects and working files remained available; no data loss is claimed.
+
+### 2. Symptoms & Error Logs
+Git status reported "error: bad signature 0x00000000" and "fatal: index file corrupt".
+The 415426-byte worktree index consisted entirely of zero bytes. Native WSL uptime was about 63 seconds on inspection; the previously live Maven process and session were absent, and its new package log was empty. The earlier complete 1554-test frontend result remained intact. The first restarted package then failed at Surefire classpath scan with ClassFormatError: Truncated class file. Inspection found 99 generated class files with invalid headers, mostly zero-length. Evidence: /home/prem/validation/lld-wsl-index-recovery/recovery.json and invalid-generated-classes.json.
+
+### 3. Root Cause
+The direct Git failure was an invalid zero-filled index in the shared metadata directory on /mnt/c. WSL had restarted between observations. The restarted build also reused incomplete generated class files from target. The restart cause and mechanisms that damaged these files are unproven; this does not establish a OneDrive, disk, Maven or application defect.
+
+### 4. Diagnostic Commands
+Inspect /proc/uptime and live process command lines; run git rev-parse HEAD and git rev-parse --git-path index without loading the index. Inspect its bytes, preserve the original file and working tree, then run git fsck --full --no-reflogs --no-dangling.
+
+### 5. Step-by-Step Resolution
+1. Preserve the exact corrupt index plus a source/working-file tar archive before modifying metadata.
+2. Build a temporary GIT_INDEX_FILE using git read-tree HEAD. Replace only the index; do not reset or overwrite working files.
+3. Confirm recovered status contains the two expected documentation edits. HEAD remains c73baf5; full Git fsck exits zero without findings.
+4. Preserve the empty interrupted log and the first restart failure. Inventory the 99 invalid generated class files, move the entire target directory into the recovery evidence folder, and rebuild cleanly from unchanged sources. Do not delete source or dependency caches. Earlier completed frontend results are not rerun solely because the session interrupted. The final clean Maven package passes 3491 tests /367 suites with zero failures/errors/skips and successful JAR packaging. CI and deployed checks remain release gates.
+
+### 6. Preventative Measures
+Keep branch commits and independent source backups before metadata recovery. Verify process state after interruption instead of treating a timeout as termination. Diagnose missing index metadata separately from object/source integrity; never use a hard reset to recover staging metadata or guess an external restart cause.
+
 ## RCA-153: Admitted pool work could lose its consumer
 
 ### 1. Overview & Severity

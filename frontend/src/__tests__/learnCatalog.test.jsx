@@ -8,6 +8,7 @@ import Lesson from '../pages/Lesson';
 import { LESSONS, PUBLISHED_LESSONS } from '../learning/curriculum';
 import { LESSON_STORAGE_KEY, useLessonProgress } from '../learning/useLessonProgress';
 import { loadLesson } from '../learning/lessonLoader';
+import { rememberCatalog } from '../learning/catalogNavigation';
 
 vi.mock('../learning/lessonLoader', () => ({ loadLesson: vi.fn() }));
 
@@ -50,11 +51,11 @@ afterEach(cleanup);
 describe('Learning catalog discovery', () => {
   it('starts with published lessons in prerequisite order and a clearly named start action', () => {
     renderCatalog();
-    expect(screen.getByRole('button', { name: 'Available lessons (68)' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Full roadmap (69)' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: 'Available lessons (69)' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Full curriculum (69)' })).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByRole('link', { name: 'Start learning →' })).toHaveAttribute('href', '/learn/how-to-learn-lld');
-    expect(screen.getByText(/0 of 68 available lessons marked reviewed/)).toBeVisible();
-    expectCount(68);
+    expect(screen.getByText(/0 of 69 available lessons marked reviewed/)).toBeVisible();
+    expectCount(69);
     expect(cardTitles()).toEqual(PUBLISHED_LESSONS.map(lesson => lesson.title));
     for (const lesson of PUBLISHED_LESSONS) {
       const card = screen.getByRole('article', { name: lesson.title });
@@ -93,7 +94,7 @@ describe('Learning catalog discovery', () => {
     expect(search).toHaveValue('');
     expect(screen.getByRole('combobox', { name: 'Review status' })).toHaveValue('all');
     expect(screen.getByRole('checkbox', { name: 'Bookmarked only' })).not.toBeChecked();
-    expectCount(68);
+    expectCount(69);
   });
 
   it('searches section metadata and lesson outcomes as well as titles', () => {
@@ -118,15 +119,42 @@ describe('Learning catalog discovery', () => {
     expect(new URLSearchParams(router.state.location.search).has('sort')).toBe(false);
   });
 
-  it('keeps only the interview as an explicitly planned roadmap result without loading content', () => {
+  it('offers the published interview card lazily in both views without a planned-only CTA', () => {
     const router = renderCatalog('/learn?section=interview&q=interview');
-    expectCount(0);
-    fireEvent.click(screen.getByRole('button', { name: 'View matching roadmap topics' }));
-    expect(screen.getByRole('button', { name: 'Full roadmap (69)' })).toHaveAttribute('aria-pressed', 'true');
+    const title = 'How to Answer a LLD Interview Problem';
+    const checkCard = () => {
+      expectCount(1);
+      expect(cardTitles()).toEqual([title]);
+      const card = screen.getByRole('article', { name: title });
+      expect(within(card).getByRole('link', { name: title, exact: true })).toHaveAttribute('href', '/learn/answering-lld-interviews');
+      expect(card).toHaveTextContent('45–60 minutes');
+      expect(within(card).getByText('Available', { exact: true })).toBeVisible();
+      expect(screen.queryByRole('button', { name: 'View matching roadmap topics' })).not.toBeInTheDocument();
+      expect(screen.queryByText(/planned.*not published|no available lessons match/i)).not.toBeInTheDocument();
+      expect(loadLesson).not.toHaveBeenCalled();
+    };
+    checkCard();
+    fireEvent.click(screen.getByRole('button', { name: 'Full curriculum (69)' }));
+    expect(screen.getByRole('button', { name: 'Full curriculum (69)' })).toHaveAttribute('aria-pressed', 'true');
+    expect(new URLSearchParams(router.state.location.search).get('view')).toBe('roadmap');
     expect(new URLSearchParams(router.state.location.search).get('section')).toBe('interview');
-    expect(screen.getByText('How to Answer a LLD Interview Problem', { exact: true })).toBeVisible();
-    expect(screen.queryByRole('link', { name: 'How to Answer a LLD Interview Problem', exact: true })).not.toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('0 available lessons · 1 planned topics · Interview preparation');
+    expect(new URLSearchParams(router.state.location.search).get('q')).toBe('interview');
+    expect(screen.getByRole('status')).toHaveTextContent('1 available lessons · 0 planned topics · Interview preparation');
+    checkCard();
+  });
+
+  it('preserves the old full-roadmap URL with all 69 real cards and five proposed-addition labels', () => {
+    renderCatalog('/learn?view=roadmap');
+    expect(screen.getByRole('button', { name: 'Full curriculum (69)' })).toHaveAttribute('aria-pressed', 'true');
+    expectCount(69);
+    expect(new Set(cardTitles())).toEqual(new Set(PUBLISHED_LESSONS.map(entry => entry.title)));
+    expect(screen.getAllByRole('article')).toHaveLength(69);
+    expect(screen.getAllByText('Proposed addition', { exact: true })).toHaveLength(5);
+    for (const entry of PUBLISHED_LESSONS)
+      expect(within(screen.getByRole('article', { name: entry.title })).getByRole('link', { name: entry.title, exact: true })).toHaveAttribute('href', '/learn/' + entry.id);
+    expect(screen.queryByText(/planned topics — not published|topics remain planned/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('About this curriculum & your saved progress', { selector: 'summary' }));
+    expect(screen.getByText(/69 lessons are available now\. All curriculum topics have published lessons/)).toBeVisible();
     expect(loadLesson).not.toHaveBeenCalled();
   });
 
@@ -149,21 +177,25 @@ describe('Learning catalog discovery', () => {
     clear.focus();
     fireEvent.click(clear);
     expect(screen.getByRole('searchbox', { name: 'Search lessons' })).toHaveFocus();
-    expectCount(68);
+    expectCount(69);
   });
 
-  it('preserves a selected roadmap section on switching views and lets Clear recover the empty available view', () => {
-    const router = renderCatalog('/learn?view=roadmap&section=interview');
-    fireEvent.click(screen.getByRole('button', { name: 'Available lessons (68)' }));
+  it('preserves the interview and filter context when switching an old roadmap URL to available lessons', () => {
+    const router = renderCatalog('/learn?view=roadmap&section=interview&q=interview&sort=alphabetical');
+    fireEvent.click(screen.getByRole('button', { name: 'Available lessons (69)' }));
     expect(screen.getByRole('combobox', { name: 'Section' })).toHaveValue('interview');
-    expectCount(0);
-    expect(screen.queryAllByRole('article')).toHaveLength(0);
+    expect(screen.getByRole('searchbox', { name: 'Search lessons' })).toHaveValue('interview');
+    expect(screen.getByRole('combobox', { name: 'Sort lessons' })).toHaveValue('alphabetical');
+    expectCount(1);
+    expect(cardTitles()).toEqual(['How to Answer a LLD Interview Problem']);
     expect(new URLSearchParams(router.state.location.search).get('section')).toBe('interview');
+    expect(new URLSearchParams(router.state.location.search).get('q')).toBe('interview');
     expect(new URLSearchParams(router.state.location.search).has('view')).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Clear lesson filters' }));
     expect(screen.getByRole('combobox', { name: 'Section' })).toHaveValue('');
-    expectCount(68);
+    expectCount(69);
     expect(router.state.location.search).toBe('');
+    expect(loadLesson).not.toHaveBeenCalled();
   });
 
   it('offers all five creational lessons as real links without importing their content', () => {
@@ -203,7 +235,7 @@ describe('Learning catalog discovery', () => {
     expect(cardTitles()).toEqual(['SOLID Principles with Pictures', 'SOLID Principles with Code']);
     expectCount(2);
     change('Search lessons', '');
-    fireEvent.click(screen.getByRole('button', { name: 'Full roadmap (69)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Full curriculum (69)' }));
     expect(screen.getByRole('combobox', { name: 'Section' })).toHaveValue('principles');
     expect(new URLSearchParams(router.state.location.search).get('section')).toBe('principles');
     expect(screen.getByRole('status')).toHaveTextContent('5 available lessons · 0 planned topics');
@@ -230,7 +262,7 @@ describe('Learning catalog discovery', () => {
     expect(cardTitles()).toEqual(titles);
     expectCount(5);
     for (const title of titles) expect(screen.getByRole('link', { name: title, exact: true })).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'Full roadmap (69)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Full curriculum (69)' }));
     expect(screen.getByRole('status')).toHaveTextContent('5 available lessons · 0 planned topics · UML');
     expect(screen.queryByText(/planned.*not published/i)).not.toBeInTheDocument();
     expect(loadLesson).not.toHaveBeenCalled();
@@ -264,7 +296,7 @@ describe('Learning catalog continuity', () => {
     expect(new URLSearchParams(router.state.location.search).get('q')).toBe('interfaces');
     fireEvent.click(screen.getByRole('button', { name: 'Clear lesson filters' }));
     expect(router.state.location.search).toBe('');
-    expectCount(68);
+    expectCount(69);
     await act(() => router.navigate(-1));
     await screen.findByRole('heading', { name: 'Before catalog' });
   });
@@ -355,10 +387,10 @@ describe('Learning catalog continuity', () => {
     const resume = screen.getByRole('link', { name: 'Continue learning →' });
     expect(resume).toHaveAttribute('href', '/learn/interfaces');
     expect(screen.getAllByText('Interfaces', { exact: true }).length).toBeGreaterThan(1);
-    expect(screen.getByText(/68 of 68 available lessons marked reviewed/)).toBeVisible();
+    expect(screen.getByText(/69 of 69 available lessons marked reviewed/)).toBeVisible();
     expect(screen.queryByRole('link', { name: /Next unreviewed/ })).not.toBeInTheDocument();
     expect(cardTitles()).toHaveLength(PUBLISHED_LESSONS.length);
-    expect(screen.queryByText(/69 of 69|curriculum complete|mastered all/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/curriculum complete|mastered all|mastery achieved/i)).not.toBeInTheDocument();
   });
 
   it.each(['breadcrumb', 'browser Back'])('restores catalog query, scroll and focus using %s', async returnMethod => {
@@ -375,6 +407,19 @@ describe('Learning catalog continuity', () => {
     expect(cardTitles()).toEqual(['Enums']);
     await waitFor(() => expect(screen.getByRole('link', { name: 'Enums', exact: true })).toHaveFocus());
     expect(window.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 420 }));
+  });
+
+  it('recovers the originating lesson when transient catalog positions are unavailable', async () => {
+    const query = '?q=enum&section=oop&sort=alphabetical';
+    const router = renderCatalog(`/learn${query}`);
+    fireEvent.click(screen.getByRole('link', { name: 'Enums', exact: true }));
+    // A reload clears the module map. Eviction reaches the same public fallback
+    // without remounting the router or adding a test-only reset API.
+    for (let index = 0; index < 31; index++) rememberCatalog(`other-entry-${index}`, 'classes-and-objects');
+    fireEvent.click(screen.getByRole('link', { name: '← All lessons' }));
+    expect(router.state.location.search).toBe(query);
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Enums', exact: true })).toHaveFocus());
+    expect(cardTitles()).toEqual(['Enums']);
   });
 
   it.each(['primary', 'next'])('restores the originating %s hero action instead of an offscreen lesson card', async action => {
@@ -453,7 +498,7 @@ describe('Learning catalog continuity', () => {
 
   it('does not load any lesson content while browsing the full roadmap and changing filters', () => {
     renderCatalog();
-    fireEvent.click(screen.getByRole('button', { name: `Full roadmap (${LESSONS.length})` }));
+    fireEvent.click(screen.getByRole('button', { name: `Full curriculum (${LESSONS.length})` }));
     change('Search lessons', 'concurrency');
     change('Section', 'concurrency-basics');
     change('Sort lessons', 'alphabetical');

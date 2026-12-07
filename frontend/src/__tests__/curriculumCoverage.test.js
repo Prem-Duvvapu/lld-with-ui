@@ -108,8 +108,8 @@ describe('Curriculum evidence audit', () => {
       expect(row[5]).toContain(`Delivered: \`/learn/${id}\``);
       expect(row[5]).toContain('released in PR #198');
     }
-    expect(coverage.filter(row => row[5].startsWith('Delivered'))).toHaveLength(68);
-    expect(coverage.filter(row => row[5].startsWith('G:'))).toHaveLength(1);
+    expect(coverage.filter(row => row[5].startsWith('Delivered'))).toHaveLength(69);
+    expect(coverage.filter(row => row[5].startsWith('G:'))).toHaveLength(0);
     const audit = read('LLD_CURRICULUM_COVERAGE.md');
     for (const evidence of ['e50', 'e51', 'e52', 'e53', 'e54', 'e55', 'e56'])
       expect(audit).toContain(`<a id="${evidence}"></a>`);
@@ -119,16 +119,18 @@ describe('Curriculum evidence audit', () => {
       expect(audit).toContain(`<a id="e${57 + index}"></a>`);
     }
     const plan = read('LLD_LEARNING_CURRICULUM_PLAN.md').replace(/\s+/g, ' ');
-    expect(plan).toContain('68 published / 1 planned topics');
+    expect(plan).toContain('69 published / 0 planned topics');
     expect(plan).toContain('- [x] **Phase 4 — Patterns:**');
-    expect(plan).toContain('- [ ] **Phase 5 — Concurrency:**');
+    expect(plan).toContain('- [x] **Phase 5 — Concurrency:**');
+    expect(plan).toContain('- [ ] **Phase 6 — Interview preparation:**');
+    expect(plan).toContain('- [ ] **Phase 7 — Integration and release:**');
     expect(plan).toContain('all 23 pattern lessons');
     expect(plan).toContain('cross-pattern comparison/application assessment');
     expect(plan).toContain('**18 concurrency topics**');
     expect(plan).toContain('**interview lesson**');
   });
 
-  it('records all eighteen delivered concurrency lessons without publishing the interview draft', () => {
+  it('records all eighteen delivered concurrency lessons and the separate Interview evidence', () => {
     const ids = ["introduction-to-concurrency", "concurrency-vs-parallelism", "processes-vs-threads", "thread-lifecycle", "race-conditions", "mutex", "semaphores", "condition-variables", "locking-granularity", "reentrant-locks", "deadlock", "livelock", "timed-locking", "compare-and-swap", "signaling", "producer-consumer", "thread-pool-pattern", "reader-writer"];
     const coverage = rows();
     const audit = read('LLD_CURRICULUM_COVERAGE.md');
@@ -137,7 +139,10 @@ describe('Curriculum evidence audit', () => {
       expect(row[5]).toContain('Delivered: `/learn/' + id + '`');
       expect(audit).toContain('<a id="e' + (68 + index) + '"></a>');
     });
-    expect(coverage.find(row => row[0].includes('answering-lld-interviews'))[5]).toMatch(/^G:/);
+    const interview = coverage.find(row => row[0].includes('answering-lld-interviews'));
+    expect(interview[5]).toContain('Delivered: `/learn/answering-lld-interviews`');
+    expect(interview[3]).toContain('[E86](#e86)');
+    expect(audit).toContain('<a id="e86"></a>');
   });
 
   it('distinguishes real singleton state instances and rule interpretation from labels alone', () => {
@@ -152,7 +157,10 @@ describe('Curriculum evidence audit', () => {
 
   it('does not confuse unknown teaching coverage with completed topics or different concurrency contracts', () => {
     const audit = read('LLD_CURRICULUM_COVERAGE.md').replace(/\s+/g, ' ');
-    expect(audit).toContain('68 published lessons and one undelivered interview topic');
+    const introduction = audit.split('## Reading the matrix')[0];
+    expect(introduction).toContain('69 published lessons');
+    expect(introduction).not.toContain('undelivered interview');
+    expect(introduction).toContain('Publication does not complete release or module-audit gates');
     expect(audit).toContain('not a claim of repository-wide absence');
     expect(audit).toContain('not a timed lock acquisition');
     expect(audit).toContain('not JVM thread states');

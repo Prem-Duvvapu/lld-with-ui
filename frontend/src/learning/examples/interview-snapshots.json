@@ -1,0 +1,134 @@
+[
+  {
+    "title": "Execute the sequential baseline",
+    "explanation": "A local available count is decremented for one entry and incremented for exit. It returns to one; the simple flat fee is 25 teaching units.",
+    "items": [
+      {
+        "label": "parking",
+        "typeLabel": "Recorded interview trace",
+        "fields": [
+          {
+            "name": "available",
+            "value": 1
+          },
+          {
+            "name": "fee",
+            "value": 25
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Admit and return a receipt",
+    "explanation": "The one-bay lot admits Ada and returns immutable open ticket 1. Its snapshot records one active ticket and zero available bays.",
+    "items": [
+      {
+        "label": "parking",
+        "typeLabel": "Recorded interview trace",
+        "fields": [
+          {
+            "name": "ticketId",
+            "value": 1
+          },
+          {
+            "name": "active",
+            "value": 1
+          },
+          {
+            "name": "available",
+            "value": 0
+          },
+          {
+            "name": "closed",
+            "value": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Reject full admission and preview",
+    "explanation": "Ben cannot enter while full. Preview returns the recorded fee without closing Ada’s ticket or changing occupancy.",
+    "items": [
+      {
+        "label": "parking",
+        "typeLabel": "Recorded interview trace",
+        "fields": [
+          {
+            "name": "fullRejected",
+            "value": true
+          },
+          {
+            "name": "previewFee",
+            "value": 25
+          },
+          {
+            "name": "active",
+            "value": 1
+          },
+          {
+            "name": "available",
+            "value": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Finalize exactly one logical exit",
+    "explanation": "Closing ticket 1 returns a new closed receipt, decrements active and increments completed while holding the same instance lock. No payment provider is called.",
+    "items": [
+      {
+        "label": "parking",
+        "typeLabel": "Recorded interview trace",
+        "fields": [
+          {
+            "name": "closed",
+            "value": true
+          },
+          {
+            "name": "active",
+            "value": 0
+          },
+          {
+            "name": "available",
+            "value": 1
+          },
+          {
+            "name": "completed",
+            "value": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Reject a repeat and reuse the bay",
+    "explanation": "Another exit for ticket 1 is rejected. Ben then receives ticket 2; completed stays one. This is rejection semantics, not an idempotent distributed payment API.",
+    "items": [
+      {
+        "label": "parking",
+        "typeLabel": "Recorded interview trace",
+        "fields": [
+          {
+            "name": "duplicateRejected",
+            "value": true
+          },
+          {
+            "name": "nextTicketId",
+            "value": 2
+          },
+          {
+            "name": "active",
+            "value": 1
+          },
+          {
+            "name": "completed",
+            "value": 1
+          }
+        ]
+      }
+    ]
+  }
+]

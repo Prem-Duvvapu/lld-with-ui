@@ -100,10 +100,21 @@ describe('Logging sandbox walkthrough', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Threshold unavailable');
     expect(api.simEmitLog).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Next step' })).toBeDisabled();
+    const resetOperation = api.simReset.getMockImplementation();
+    let completeReset;
+    api.simReset.mockImplementationOnce(options => new Promise(resolve => {
+      completeReset = () => resolve(resetOperation(options));
+    }));
     fireEvent.click(screen.getByRole('button', { name: 'Reset sandbox' }));
-    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
-    expect(screen.getByLabelText('Simulation message')).toHaveValue('Keep this draft');
-    expect(screen.getByLabelText('Filter threshold')).not.toBeDisabled();
+    try {
+      await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+      expect(api.simReset).toHaveBeenCalledTimes(2);
+      expect(screen.getByLabelText('Simulation message')).toHaveValue('Keep this draft');
+      expect(screen.getByLabelText('Filter threshold')).toBeDisabled();
+    } finally {
+      await act(async () => completeReset?.());
+    }
+    await waitFor(() => expect(screen.getByLabelText('Filter threshold')).not.toBeDisabled());
     await advance(2);
     await advance(3);
     expect(screen.getByText('Accepted by the Java logger.')).toBeInTheDocument();
