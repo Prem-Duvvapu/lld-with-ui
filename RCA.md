@@ -10101,3 +10101,27 @@ Inspect BoundedBlockingQueue, TraceRecorder and the service test. Run the three 
 
 ### 6. Preventative Measures
 Use controlled synchronization to cover optional concurrency paths. Keep schedule-independent orchestration assertions separate from forced primitive-path coverage; do not retry until a preferred schedule occurs.
+
+## RCA-165: Interview worktree index became zero-filled across a WSL restart
+
+### 1. Overview & Severity
+Moderate local environment interruption: Git could not inspect the interview worktree index after WSL restarted. Committed objects and working files remained available; no data loss is claimed.
+
+### 2. Symptoms & Error Logs
+Git status reported "error: bad signature 0x00000000" and "fatal: index file corrupt".
+The 415426-byte worktree index consisted entirely of zero bytes. Native WSL uptime was about 63 seconds on inspection; the previously live Maven process and session were absent, and its new package log was empty. The earlier complete 1554-test frontend result remained intact. Evidence: /home/prem/validation/lld-wsl-index-recovery/recovery.json.
+
+### 3. Root Cause
+The direct Git failure was an invalid zero-filled index in the shared metadata directory on /mnt/c. WSL had restarted between observations. The restart cause and mechanism that zero-filled this specific file are unproven; this does not establish a OneDrive, disk, Maven or application defect.
+
+### 4. Diagnostic Commands
+Inspect /proc/uptime and live process command lines; run git rev-parse HEAD and git rev-parse --git-path index without loading the index. Inspect its bytes, preserve the original file and working tree, then run git fsck --full --no-reflogs --no-dangling.
+
+### 5. Step-by-Step Resolution
+1. Preserve the exact corrupt index plus a source/working-file tar archive before modifying metadata.
+2. Build a temporary GIT_INDEX_FILE using git read-tree HEAD. Replace only the index; do not reset or overwrite working files.
+3. Confirm recovered status contains the two expected documentation edits. HEAD remains c73baf5; full Git fsck exits zero without findings.
+4. Preserve the empty interrupted package log and restart only that run after confirming no process/session survives. Earlier completed test results are not rerun solely because the session interrupted. Final package and release checks remain separate gates.
+
+### 6. Preventative Measures
+Keep branch commits and independent source backups before metadata recovery. Verify process state after interruption instead of treating a timeout as termination. Diagnose missing index metadata separately from object/source integrity; never use a hard reset to recover staging metadata or guess an external restart cause.
