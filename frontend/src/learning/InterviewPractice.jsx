@@ -154,7 +154,7 @@ export default function InterviewPractice({ model }) {
       <details><summary>Weak and strong answers: manual self-assessment</summary>
         <p>Choose a description for each step after checking your own explanation. These choices record reflection, not a score or mastery.</p>
         <ol>{model.steps.map(step => <li key={step.id}>
-          <h4>{step.title}</h4><p>{step.prompt}</p>
+          <h4>{step.title.replace(/^\d+\.\s*/, '')}</h4><p>{step.prompt}</p>
           <p><strong>Weak answer:</strong> {step.weak}</p>
           <p><strong>Stronger answer:</strong> {step.strong}</p>
           <label>{step.title} self-assessment

@@ -118,11 +118,11 @@ manifest; an audit row is not a published lesson. The coverage test also guards
 the corrected ATM/KV teaching contracts and shrinkable shared pattern-card grid.
 
 `/learn` and `/learn/:lessonId` are lazy routes backed by the canonical publication
-manifest in `src/learning/curriculum.js`. Sixty-eight lessons are implemented: How to
+manifest in `src/learning/curriculum.js`. Sixty-nine lessons are implemented: How to
 Learn LLD plus all fifteen OOP/relationship concepts (including the four proposed
 supplemental fundamentals), followed by their connected OOP capstone, the
-five dedicated UML lessons and DRY, YAGNI and KISS Principles plus connected SOLID Pictures and Code lessons and all five creational, seven structural and eleven behavioral patterns, plus all eighteen concurrency topics. The interview lesson remains planned. All
-sixty-eight lessons have source-curated class models with selectable typed connectors
+five dedicated UML lessons and DRY, YAGNI and KISS Principles plus connected SOLID Pictures and Code lessons and all five creational, seven structural and eleven behavioral patterns, plus all eighteen concurrency topics and Answering LLD Interviews. All 69 topics are implemented, with none planned. All
+sixty-nine lessons have source-curated class models with selectable typed connectors
 and complete text alternatives; Phase 2 content/assessment/local visual review is
 complete. All five dedicated UML lessons are implemented; later integration/release gates
 remain open. `OopOverviewExampleTest` compiles the
@@ -151,12 +151,36 @@ SOLID Pictures and Code share seven canonical `solid/` Java files, `solid-output
 
 The dedicated Sequence, Activity and State Machine lessons use canonical `sequence/`, `activity/` and `statemachine/` Java, verified output/scalars and their own curated class models. `SequenceDiagramLessonExampleTest`, `ActivityDiagramLessonExampleTest` and `StateMachineDiagramLessonExampleTest` check the displayed sources. Lazy diagram kinds `sequence`, `activity` and `state-machine` preserve complete normal-size text and all authored lifelines/nodes under selection. Sequence rejection is a normally returned value, not an exception; separate flow buttons are not an alt frame. Activity decisions/merges are not fork/join synchronization. State-machine time is explicit logical-minute input: only accepted commands advance lastMinute, so rejected confirm(22) can still be followed by valid confirm(13) after accepted minute12; cancel(22) and expire(22) can share an outcome. Final completion retains readable Java outcomes, not object destruction or JVM thread states. Keep internal inspection distinct from external renewal and preserve checked-overflow/rejection state. The provenance guard supports records while checking declaration-kind agreement. Next-planned hints use the first ready planned topic in canonical order, not a slice after the last published topic. Later curriculum and whole-module release/audit gates remain open.
 
-The creational batch adds canonical Singleton identity/lifetime, creator-subclass Factory Method, related-product Abstract Factory, validated incremental Builder and polymorphic Prototype copying. Keep simple selection factories distinct, copy-depth and compatibility limits explicit, and actual module practice bounded. Guided order continues from Prototype into Adapter. All eleven behavioral patterns and eighteen concurrency topics are implemented; the interview lesson remains.
+The creational batch adds canonical Singleton identity/lifetime, creator-subclass Factory Method, related-product Abstract Factory, validated incremental Builder and polymorphic Prototype copying. Keep simple selection factories distinct, copy-depth and compatibility limits explicit, and actual module practice bounded. Guided order continues from Prototype into Adapter. All eleven behavioral patterns and eighteen concurrency topics are implemented; interview content is implemented, with its final release gate still open.
 
-Structural lessons cover Adapter, Bridge, Composite, Decorator, Facade, Flyweight and Proxy with canonical Java/output/scalars, curated class models and independent assessments. Adapter translates a genuinely incompatible pager contract, preserves whitespace and documents validation precedence. Bridge has a direct baseline and two independently extensible axes; neither has a claimed positive production mapping. Composite allows shared acyclic nodes and counts occurrences, not unique tasks or exclusive ownership. Feature Flag AND/OR evaluate short-circuit while describe visits all nodes (RCA-143). Decorator keeps one component contract and makes wrapper order explicit; CoffeeMachine mapping is bounded. Facade simplifies workflow while actual Parking rules remain in their owners; completeExit then releaseSpot is not one cross-resource transaction. Flyweight separates immutable intrinsic style from per-use placement, with exact complete keys and explicit per-pool identity/retention limits. Proxy validates before refusal/acquisition, retries failed construction only on a later call and retains a successfully obtained delegate after read failure; no revocation, resource cleanup or concurrency guarantee is claimed. Flyweight/Proxy have no positive production mapping. Guided tail continues Adapter → Bridge → Composite → Decorator → Facade → Flyweight → Proxy, then Iterator. All eleven behavioral patterns and the cross-pattern assessment are implemented; the interview lesson and integration/module-audit gates remain open.
+Structural lessons cover Adapter, Bridge, Composite, Decorator, Facade, Flyweight and Proxy with canonical Java/output/scalars, curated class models and independent assessments. Adapter translates a genuinely incompatible pager contract, preserves whitespace and documents validation precedence. Bridge has a direct baseline and two independently extensible axes; neither has a claimed positive production mapping. Composite allows shared acyclic nodes and counts occurrences, not unique tasks or exclusive ownership. Feature Flag AND/OR evaluate short-circuit while describe visits all nodes (RCA-143). Decorator keeps one component contract and makes wrapper order explicit; CoffeeMachine mapping is bounded. Facade simplifies workflow while actual Parking rules remain in their owners; completeExit then releaseSpot is not one cross-resource transaction. Flyweight separates immutable intrinsic style from per-use placement, with exact complete keys and explicit per-pool identity/retention limits. Proxy validates before refusal/acquisition, retries failed construction only on a later call and retains a successfully obtained delegate after read failure; no revocation, resource cleanup or concurrency guarantee is claimed. Flyweight/Proxy have no positive production mapping. Guided tail continues Adapter → Bridge → Composite → Decorator → Facade → Flyweight → Proxy, then Iterator. All eleven behavioral patterns and the cross-pattern assessment are implemented; interview content is implemented, while final release and module-audit gates remain open.
 
 Behavioral lessons cover Iterator, Observer, Strategy, Command, State, Template Method, Visitor, Mediator, Memento, Chain of Responsibility and Interpreter with canonical Java, verified output/scalars, curated class models and independent assessment. Keep snapshot membership distinct from deep element copying; observer recipient snapshots and RuntimeException continuation distinct from Error propagation; state objects distinct from enum transition tables; Visitor double dispatch distinct from overload selection; and Interpreter evaluation short-circuiting distinct from complete descriptions. Actual module mappings remain bounded by each lesson.
 The lazy `/learn/pattern-review` and `/learn/uml-review` practice routes are outside the 69-topic manifest. Their App-level session providers preserve bounded drafts across related-lesson navigation, outside the pathname-keyed error boundary; reload/close clears them. Export is an explicit text snapshot. Do not persist these drafts in module/lesson storage or treat rubrics as mastery scores. UML practice shares one six-file canonical reservation protocol across all five views, six observations, three mismatch tasks and an independent decline-branch exercise. Optional nonempty `model.legend` paragraphs belong to the authored state-machine model; the shared renderer uses a neutral fallback (RCA-146). Source regions support keyboard scrolling.
+
+Answering LLD Interviews displays five canonical `examples/interview/` Java sources:
+`InterviewParkingLot`, `ParkingTicket`, `ParkingSnapshot`, `InterviewWalkthrough` and
+`InterviewDemo`. `InterviewLessonExampleTest` compiles the exact files with JDK 17
+and verifies output, five recorded scalar snapshots, independent contracts,
+preserved-state/overflow boundaries, compiler access and owned contention. Keep
+the standalone teaching lot separate from its bounded actual Parking comparison;
+no external payment recovery or cross-resource transaction guarantee is claimed.
+
+The ten worked Parking steps cover scope, use cases, invariants, responsibilities,
+contracts, interactions, failures, concurrency, tests and tradeoffs. Distinct mocks
+use partially guided workshop tool rental and independent expense review. Each mock
+has notes bounded to 6000 characters plus manual reflections. These drafts and the
+selected prompt use `sessionStorage` key `lld-interview-practice-v1`, separate from
+lesson storage and module progress/import/export. Reload can restore drafts when
+storage is available; explicit export keeps a separate copy. The optional monotonic
+timer resets on departure/reload and never submits or grades work. Manual reflection
+is not a mastery score.
+
+Phase 5 concurrency release is closed by PR #201 and the expanded frozen-main local
+grid: 2488 browser checks across all eighteen concurrency lessons, both themes and
+320/390/768/1280 widths (eight contexts). Phase 6 interview content is implemented,
+but its final release gate, Phase 7 integration and the 59 remaining module audits
+stay open. Concurrency evidence does not close the interview release.
 
 `useLessonProgress` owns the separate `lld-lessons-v1` key. Resume writes must read
 the current storage before merging, and notes are bounded at 2000 characters. Do not
