@@ -10062,3 +10062,26 @@ Use one serialization budget for reads and writes, account for encoding overhead
 and test worst-case supported strings rather than only plain ASCII. Preserve
 existing data on hydration failure and distinguish tab draft persistence from
 lesson/module progress and transient timer state.
+
+## RCA-162: Catalog return lost its originating focus after reload
+
+### 1. Overview & Severity
+Moderate keyboard continuity defect. Returning from a reloaded lesson focused the catalog heading instead of the lesson entry that opened it.
+
+### 2. Symptoms & Error Logs
+The actual-route interview browser review timed out waiting for lesson-answering-lld-interviews to receive focus after reload and the All lessons breadcrumb. The isolated catalog regression failed before the correction. Evidence: /home/prem/validation/lld-catalog-reload-focus-red.log.
+
+### 3. Root Cause
+Catalog positions live in a bounded transient module map. Reload or eviction removes the exact position. History state still retained a valid canonical lesson ID, but the return effect ignored it when the map lookup failed.
+
+### 4. Diagnostic Commands
+Inspect Learn.jsx and catalogNavigation.js; exercise filtered catalog to lesson, reload, then breadcrumb. Run learnCatalog.test.jsx and interviewLesson.test.jsx with one Vitest worker.
+
+### 5. Step-by-Step Resolution
+1. Retain exact position restoration when transient metadata exists.
+2. Otherwise validate the history lesson ID against published lessons, focus its real catalog entry and scroll that entry into view. Exact former scroll is not promised after reload.
+3. Add a regression that evicts the transient position while preserving history and query context. Clarify the interview worked-section assertion with its intended heading level.
+4. Both focused files pass all 46 checks. Frozen-build browser and complete regression remain release gates. Evidence: /home/prem/validation/lld-catalog-reload-and-interview-heading-green.log.
+
+### 6. Preventative Measures
+Test navigation after transient state disappears as well as ordinary Back. Reuse validated history context without adding persistence or clearing user progress.

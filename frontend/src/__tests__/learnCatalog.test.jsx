@@ -8,6 +8,7 @@ import Lesson from '../pages/Lesson';
 import { LESSONS, PUBLISHED_LESSONS } from '../learning/curriculum';
 import { LESSON_STORAGE_KEY, useLessonProgress } from '../learning/useLessonProgress';
 import { loadLesson } from '../learning/lessonLoader';
+import { rememberCatalog } from '../learning/catalogNavigation';
 
 vi.mock('../learning/lessonLoader', () => ({ loadLesson: vi.fn() }));
 
@@ -406,6 +407,19 @@ describe('Learning catalog continuity', () => {
     expect(cardTitles()).toEqual(['Enums']);
     await waitFor(() => expect(screen.getByRole('link', { name: 'Enums', exact: true })).toHaveFocus());
     expect(window.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 420 }));
+  });
+
+  it('recovers the originating lesson when transient catalog positions are unavailable', async () => {
+    const query = '?q=enum&section=oop&sort=alphabetical';
+    const router = renderCatalog(`/learn${query}`);
+    fireEvent.click(screen.getByRole('link', { name: 'Enums', exact: true }));
+    // A reload clears the module map. Eviction reaches the same public fallback
+    // without remounting the router or adding a test-only reset API.
+    for (let index = 0; index < 31; index++) rememberCatalog(`other-entry-${index}`, 'classes-and-objects');
+    fireEvent.click(screen.getByRole('link', { name: '← All lessons' }));
+    expect(router.state.location.search).toBe(query);
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Enums', exact: true })).toHaveFocus());
+    expect(cardTitles()).toEqual(['Enums']);
   });
 
   it.each(['primary', 'next'])('restores the originating %s hero action instead of an offscreen lesson card', async action => {

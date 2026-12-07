@@ -119,7 +119,7 @@ describe('Interview lesson content without publication assumptions', () => {
 
   it('renders explanation, lazy model, bounded module/source mapping and primary references', async () => {
     await open();
-    for (const section of lesson.explanation) expect(screen.getByRole('heading', { name: section.title })).toBeVisible();
+    for (const section of lesson.explanation) expect(screen.getByRole('heading', { name: section.title, level: 3 })).toBeVisible();
     expect(await screen.findByRole('heading', { name: lesson.classModel.title, level: 2 })).toBeVisible();
     expect(screen.getByText(lesson.module.text)).toBeVisible();
     expect(screen.getByRole('link', { name: `${lesson.module.title} →` })).toHaveAttribute('href', '/parking-lot');
