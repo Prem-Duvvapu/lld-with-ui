@@ -10,8 +10,12 @@ module-construction plan; its zero remaining modules does not mean the UI work i
   are integrated, bringing the manifest to **68 published /1 planned**. Their
   focused checks pass 157 Java and 104 UI checks; the seven global publication
   suites pass 241 distinct checks after correcting a new disclosure assertion.
-  Combined full checks and release CI are in progress; no whole-project closure
-  is claimed. PR #199 released all behavioral/practice work as `856c1ef` with
+  Combined Maven package passes 3476 tests /365 suites; the final full frontend
+  run passes 1518 tests /122 files (two workers, 30s CLI allowance; repository/CI
+  defaults unchanged). Lint has zero errors /14 existing warnings; build budgets
+  pass at 315022-byte entry /45643-byte largest non-entry. Representative browser
+  review passes 152 checks /four light-dark mobile-desktop contexts. Pinned-head
+  CI remains the release gate; no whole-project closure is claimed. PR #199 released all behavioral/practice work as `856c1ef` with
   both deployments successful and 1264 production browser checks /912 correct-MIME
   asset responses. PR #200 merged as `0f12225` with all seven checks green,
   3319 Java /347 suites and 1350 UI /104 files, lint/build/budgets and four UI

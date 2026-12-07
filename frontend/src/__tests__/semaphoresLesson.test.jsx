@@ -134,7 +134,10 @@ describe('Semaphores vertical slice without publication assumptions', () => {
   it('keeps the teaching claims within the verified evidence', () => {
     const explanation = lesson.explanation.map(section => section.text).join(' ');
     expect(explanation).toContain('no recursive owner bypass');
-    expect(lesson.module.text).toContain('In the inspected base');
+    expect(lesson.module.text).toContain('PR #200 fixes');
+    expect(lesson.module.text).toContain('matching finally release');
+    expect(lesson.module.text).toContain('leaves a broken barrier broken');
+    expect(lesson.module.text).not.toContain('not merged');
     expect(lesson.visual.summary).toContain('the browser does not execute Java');
   });
 

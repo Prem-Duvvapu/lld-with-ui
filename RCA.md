@@ -9988,3 +9988,35 @@ separate lifecycle obligations. Check every fallback with an independent client
 and verify exact exception/cancellation contracts. Do not transfer this example's
 Future-cancellation promise to the production raw-Runnable pool, whose explicit
 returned-work ownership and caller-run limits are recorded in RCA-150.
+
+## RCA-152: Released semaphore mapping retained a historical UI assertion
+
+### 1. Overview & Severity
+Moderate release integration failure: the lesson correctly described the merged
+H2O cleanup, but its evidence guard still required wording about the earlier base.
+
+### 2. Symptoms & Error Logs
+Push CI run 46730378824 passed backend checks and failed one frontend assertion:
+expected the module text to contain `In the inspected base`. The run passed the
+other 1517 tests. Its failed log is preserved in
+`/home/prem/validation/lld-concurrency-ci-initial-failure.log`.
+
+### 3. Root Cause
+Reconciliation with merged PR #200 updated the lesson and coverage, but omitted
+the dedicated UI assertion that encoded the previous unreleased-source narrative.
+
+### 4. Diagnostic Commands
+Inspect the failed GitHub Actions log and the evidence guard in
+`frontend/src/__tests__/semaphoresLesson.test.jsx`. Recheck that file with Vitest.
+
+### 5. Step-by-Step Resolution
+1. Confirm PR #200 is merged and its permit cleanup is independently verified.
+2. Align the guard with the released finally cleanup and retained broken-barrier
+   limitation; reject stale claims that the correction remains unmerged.
+3. The focused final recheck passes all six tests with scoped ESLint clean.
+   Full regression and pinned-head CI remain required before merge.
+
+### 6. Preventative Measures
+Update source evidence, lesson prose, coverage and their semantic assertions in
+one integration concern. Run the affected lesson suite after reconciling an
+external source fix, before treating earlier author checks as final release proof.
