@@ -1,0 +1,94 @@
+[
+  {
+    "title": "Execute the plain sequential baseline",
+    "explanation": "Two calls share one capacity object, but the first completes before the second begins.",
+    "items": [
+      {
+        "label": "sequential",
+        "typeLabel": "Capacity observations",
+        "fields": [
+          {
+            "name": "sequentialWins",
+            "value": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Hold two completed reads",
+    "explanation": "Two owned workers each read one before the coordinator releases either commit. These are actual controlled Java observations.",
+    "items": [
+      {
+        "label": "both reads",
+        "typeLabel": "IntroReport",
+        "fields": [
+          {
+            "name": "readsReady",
+            "value": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Break the whole claim invariant",
+    "explanation": "Each atomic get/set succeeds, yet both callers report a claim against one initial place. Zero remaining alone hides the double claim.",
+    "items": [
+      {
+        "label": "broken claim",
+        "typeLabel": "IntroReport",
+        "fields": [
+          {
+            "name": "brokenWins",
+            "value": 2
+          },
+          {
+            "name": "brokenRemaining",
+            "value": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Guard the complete operation",
+    "explanation": "One shared Capacity monitor protects the predicate and decrement together. Winner identity is intentionally unrecorded.",
+    "items": [
+      {
+        "label": "guarded claim",
+        "typeLabel": "IntroReport",
+        "fields": [
+          {
+            "name": "guardedWins",
+            "value": 1
+          },
+          {
+            "name": "guardedRemaining",
+            "value": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Own termination and interruption",
+    "explanation": "The waiting task handles interruption and exits; all owned experiment workers have been joined. This is not forced termination of arbitrary work.",
+    "items": [
+      {
+        "label": "cleanup",
+        "typeLabel": "IntroReport",
+        "fields": [
+          {
+            "name": "interruptedTaskStopped",
+            "value": true
+          },
+          {
+            "name": "workersStopped",
+            "value": true
+          }
+        ]
+      }
+    ]
+  }
+]

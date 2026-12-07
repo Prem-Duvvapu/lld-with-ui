@@ -1,0 +1,118 @@
+[
+  {
+    "title": "Direct map access",
+    "explanation": "One sequential owner can use a local map.",
+    "items": [
+      {
+        "label": "observed protocol",
+        "typeLabel": "Java experiment result",
+        "fields": [
+          {
+            "name": "plainStock",
+            "value": 1
+          },
+          {
+            "name": "workerCreated",
+            "value": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Readers overlap; writer refused",
+    "explanation": "Two real workers hold read leases simultaneously while a write tryLock fails.",
+    "items": [
+      {
+        "label": "observed protocol",
+        "typeLabel": "Java experiment result",
+        "fields": [
+          {
+            "name": "heldReaders",
+            "value": 2
+          },
+          {
+            "name": "writerAcquired",
+            "value": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Exclusive write and upgrade refusal",
+    "explanation": "An exclusive write lease refuses both access modes from a contender. Later, an unsafe blocking upgrade is explicitly rejected before waiting.",
+    "items": [
+      {
+        "label": "observed protocol",
+        "typeLabel": "Java experiment result",
+        "fields": [
+          {
+            "name": "stock",
+            "value": 2
+          },
+          {
+            "name": "unsafeUpgradeRefused",
+            "value": true
+          },
+          {
+            "name": "writerHeldReadRefused",
+            "value": true
+          },
+          {
+            "name": "writerHeldWriteRefused",
+            "value": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Downgrade retains read protection",
+    "explanation": "Read is acquired before write is released; another writer cannot enter during the downgraded lease.",
+    "items": [
+      {
+        "label": "observed protocol",
+        "typeLabel": "Java experiment result",
+        "fields": [
+          {
+            "name": "downgradedStock",
+            "value": 4
+          },
+          {
+            "name": "competingWriterAcquired",
+            "value": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Detached immutable history",
+    "explanation": "A retained immutable snapshot stays at six after current stock becomes seven. Every owned worker stops.",
+    "items": [
+      {
+        "label": "observed protocol",
+        "typeLabel": "Java experiment result",
+        "fields": [
+          {
+            "name": "retainedStock",
+            "value": 6
+          },
+          {
+            "name": "currentStock",
+            "value": 7
+          },
+          {
+            "name": "snapshotImmutable",
+            "value": true
+          },
+          {
+            "name": "ownedThreadsStopped",
+            "value": true
+          }
+        ]
+      }
+    ]
+  }
+]

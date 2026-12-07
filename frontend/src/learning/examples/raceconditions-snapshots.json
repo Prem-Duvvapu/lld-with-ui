@@ -1,0 +1,86 @@
+[
+  {
+    "title": "Execute the one-thread baseline",
+    "explanation": "Two sequential read-then-write increments preserve both updates without needing coordination with another thread.",
+    "items": [
+      {
+        "label": "plain",
+        "typeLabel": "Sequential result",
+        "fields": [
+          {
+            "name": "count",
+            "value": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Force both stale reads",
+    "explanation": "Two real workers each read zero. Only after both reads does the coordinator release writes of one: the controlled result loses an increment despite volatile visibility.",
+    "items": [
+      {
+        "label": "split",
+        "typeLabel": "Controlled result",
+        "fields": [
+          {
+            "name": "count",
+            "value": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Protect each complete increment",
+    "explanation": "Two real workers call synchronized increment. Their identity and acquisition order are unspecified; the total is two.",
+    "items": [
+      {
+        "label": "safe",
+        "typeLabel": "Critical-section result",
+        "fields": [
+          {
+            "name": "count",
+            "value": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Keep the capacity check with mutation",
+    "explanation": "The same monitor protects read, limit check and increment. Of two attempts on a capacity of one, exactly one succeeds.",
+    "items": [
+      {
+        "label": "capacity",
+        "typeLabel": "Invariant result",
+        "fields": [
+          {
+            "name": "winners",
+            "value": 1
+          },
+          {
+            "name": "count",
+            "value": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Observe completed worker ownership",
+    "explanation": "Every experiment-owned worker has been joined and is no longer alive before a result is returned.",
+    "items": [
+      {
+        "label": "ownership",
+        "typeLabel": "Cleanup result",
+        "fields": [
+          {
+            "name": "cleanedUp",
+            "value": true
+          }
+        ]
+      }
+    ]
+  }
+]

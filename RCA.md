@@ -9939,3 +9939,84 @@ there is no automatic replacement; termination tracks registered workers/queue,
 not an already-running submitting caller; returned pending Runnables are caller
 owned and this raw-Runnable API does not promise Future cancellation. Separate
 simReset/core-zero limitations were observed outside this change and remain open.
+
+## RCA-151: Teaching executor cleanup left discarded queued Futures pending
+
+### 1. Overview & Severity
+Moderate lifecycle defect in the unpublished Thread Pool Pattern Java example,
+found by independent peer review before publication. Stopping owned worker threads
+did not make an accepted but discarded queued Future terminal.
+
+### 2. Symptoms & Error Logs
+A public Java 17 probe held one running task, submitted another, then closed the
+example through its forced-shutdown path. The pool reported stopped while the
+queued Future remained neither done nor cancelled; bounded get timed out. The
+original independent probe is preserved under
+`/tmp/lld-progress-patterns-review-447jl2nz`.
+
+### 3. Root Cause
+OwnedPool called shutdownNow but ignored its returned queued Runnables. A removed
+FutureTask is neither executed nor automatically cancelled by that call. Joining
+the worker threads alone therefore did not settle the example's accepted work.
+
+### 4. Diagnostic Commands
+Compile the exact `frontend/src/learning/examples/threadpoolpattern/` sources
+with `javac --release 17` and run a separate held-worker/queued-Future client.
+Run the dedicated ThreadPoolPatternLessonExampleTest under the shared Maven
+validation flock. Compare ReaderWriter's owner-held read/write boundary prose
+with the JDK's reentrant write behavior.
+
+### 5. Step-by-Step Resolution
+1. Preserve the reproduction and inspect every forced-shutdown fallback path.
+2. Centralize shutdownNow cleanup and cancel every returned queued Future.
+   Explain that accepted but unstarted tasks may be discarded/cancelled, while
+   running tasks retain their own normal/exceptional outcomes.
+3. Add independent forced-close and interrupted-coordinator probes checking
+   terminal queued Futures, unchanged running failure outcomes, restored
+   interruption and bounded owned-thread termination.
+4. Qualify the separate ReaderWriter JavaDoc: a read-only owner cannot upgrade,
+   while an owner already holding the write lock may reenter it with a read hold.
+5. Final focused pool/reader suites pass 9 and 10 checks; unchanged signaling and
+   producer suites pass nine each (37 distinct Java checks total). All 20 UI
+   checks and scoped ESLint pass. Final logs are in
+   `/tmp/lld-concurrency-patterns-java-final.log` and related pattern logs.
+   Combined regression and release validation remain separate gates.
+
+### 6. Preventative Measures
+Treat queued work disposition, Future completion and worker termination as
+separate lifecycle obligations. Check every fallback with an independent client
+and verify exact exception/cancellation contracts. Do not transfer this example's
+Future-cancellation promise to the production raw-Runnable pool, whose explicit
+returned-work ownership and caller-run limits are recorded in RCA-150.
+
+## RCA-152: Released semaphore mapping retained a historical UI assertion
+
+### 1. Overview & Severity
+Moderate release integration failure: the lesson correctly described the merged
+H2O cleanup, but its evidence guard still required wording about the earlier base.
+
+### 2. Symptoms & Error Logs
+Push CI run 46730378824 passed backend checks and failed one frontend assertion:
+expected the module text to contain `In the inspected base`. The run passed the
+other 1517 tests. Its failed log is preserved in
+`/home/prem/validation/lld-concurrency-ci-initial-failure.log`.
+
+### 3. Root Cause
+Reconciliation with merged PR #200 updated the lesson and coverage, but omitted
+the dedicated UI assertion that encoded the previous unreleased-source narrative.
+
+### 4. Diagnostic Commands
+Inspect the failed GitHub Actions log and the evidence guard in
+`frontend/src/__tests__/semaphoresLesson.test.jsx`. Recheck that file with Vitest.
+
+### 5. Step-by-Step Resolution
+1. Confirm PR #200 is merged and its permit cleanup is independently verified.
+2. Align the guard with the released finally cleanup and retained broken-barrier
+   limitation; reject stale claims that the correction remains unmerged.
+3. The focused final recheck passes all six tests with scoped ESLint clean.
+   Full regression and pinned-head CI remain required before merge.
+
+### 6. Preventative Measures
+Update source evidence, lesson prose, coverage and their semantic assertions in
+one integration concern. Run the affected lesson suite after reconciling an
+external source fix, before treating earlier author checks as final release proof.

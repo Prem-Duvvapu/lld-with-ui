@@ -1,15 +1,12 @@
 # LLD Learning Curriculum Plan
 
-Saved: 2026-10-17. Updated: 2026-12-01. Status: 50 lessons implemented in the
-current integration: learning guide, all fifteen OOP/relationship concepts,
-the connected capstone, all five UML lessons, all five principles lessons,
-and all 23 patterns. All fifty have source-curated class models. The remaining
-19 planned topics are **18 concurrency topics** and the **interview lesson**.
-The pattern comparison/application assessment has ten requirement-driven cases,
-a plain-solution alternative, independent modeling task and self-check rubric.
-Combined behavioral review/release gates remain open. The recurring-domain UML
-assessment, whole-curriculum integration and independent 60-module UX audit remain
-open; scoped content deliveries do not close those requirements.
+Saved: 2026-10-17. Updated: 2026-12-01. Status: **68 published / 1 planned topics**.
+All previously published lessons and eighteen concurrency lessons have canonical
+Java, recorded results and source-curated class models. The **interview lesson**
+remains planned; its draft is not published. Pattern comparison/application and
+recurring-domain UML practice are delivered. PR #199 closes the scoped pattern
+release. Concurrency combined regression, browser and production release checks,
+whole-curriculum integration and the **59 remaining module audits** stay open.
 
 This plan covers the requested learning curriculum inside `lld-with-ui`. It is
 separate from the existing 60-module implementation roadmap and the UI/UX work
@@ -179,8 +176,8 @@ status and the other applications' storage.
 
 ## Delivery phases and exit gates
 
-The reference slice and the Phase 0 evidence mapping are implemented. Content delivery
-for the remaining topics is still open; an audited gap is not a published lesson.
+The reference slice and the Phase 0 evidence mapping are implemented. Interview content delivery
+is still open; published content and release verification remain separate gates.
 
 - [x] **Phase 0 — Coverage audit:** map every requested topic to source evidence,
   missing content, prerequisites, exercises, and intended module connections.
@@ -200,12 +197,13 @@ for the remaining topics is still open; an audited gap is not a published lesson
   content phases and the separate module UX audit remain open. This checkbox
   covers the individual lessons; the recurring-domain UML exercise is still an
   explicit Phase 7 integration requirement.
-- [ ] **Phase 4 — Patterns:** all 23 pattern lessons and the cross-pattern
-  comparison/application assessment are implemented. Complete combined semantic,
-  navigation, visual and release checks before closing this phase. Structural
-  release evidence is recorded in PR #198; behavioral integration is separate.
-- [ ] **Phase 5 — Concurrency:** deliver foundations, primitives, challenges,
-  and patterns, with accurately labeled illustrations and safe Java experiments.
+- [x] **Phase 4 — Patterns:** all 23 pattern lessons and the cross-pattern
+  comparison/application assessment are delivered and locally reviewed. PR #198
+  released structural lessons; PR #199 completed behavioral/practice release
+  checks with the production evidence recorded below.
+- [ ] **Phase 5 — Concurrency:** all eighteen foundations, primitives, challenges
+  and patterns lessons are delivered with bounded Java experiments and recorded
+  observations. Combined regression, browser and production release checks remain pending.
 - [ ] **Phase 6 — Interview preparation:** deliver the framework, worked example,
   guided and independent mocks, timing, and self-assessment rubric.
 - [ ] **Phase 7 — Integration and release:** verify complete topic coverage,
@@ -871,3 +869,35 @@ This closes combined local review for this batch. Normal CI, merge and productio
 resource checks remain before its release; Phase 4 stays open until those pass.
 The recurring-domain UML assessment is implemented and locally verified; it does
 not close the remaining whole-curriculum or 60-module UX audit requirements.
+
+
+## Concurrency publication and pattern release checkpoint — 2026-12-01
+
+The manifest records **68 published / 1 planned topics**, preserving 69 stable IDs,
+catalog grouping and five proposed-addition labels. Interview preparation stays
+planned. Guided order continues Interpreter → Introduction to Concurrency →
+Concurrency vs Parallelism → Processes vs Threads → Thread Lifecycle → Race
+Conditions → Mutex → Semaphores → Condition Variables → Locking Granularity →
+Reentrant Locks → Deadlock → Livelock → Timed Locking → CAS → Signaling →
+Producer–Consumer → Thread Pool → Reader–Writer. Deadlock precedes Timed Locking
+and Producer–Consumer precedes Thread Pool to satisfy existing prerequisites.
+Reading estimates and outcomes remain manifest metadata. E68–E85 record canonical
+sources, fixtures, dedicated tests, independent exercises and bounded mappings.
+
+The eighteen frozen author slices report **157 focused Java /104 focused UI checks**,
+including final pattern checks at 37 Java /20 UI. Global publication validation passes 241 distinct checks across seven files with
+one worker and a 30s test allowance; scoped lint has zero errors or warnings. The
+first run passed 240/241; a collapsed-roadmap test expectation was corrected and
+the affected catalog file then passed 36/36. Parent combined regression and release
+are separate.
+Phase 5 content is delivered while its combined release gates remain pending.
+Phase 6, Phase 7 and the independent 59 remaining module audits remain open.
+
+PR #199 merged as 856c1ef73a69a632138860a91361907a0c7c5d39 after all seven checks
+were green at head 9a6b4cf. Parent reports Vercel 8206257691 and backend 8206250225
+deployments succeeded. Read-only real-network review passed 892 behavioral,
+228 connected-UML and 144 pattern-practice checks, each across four light/dark
+390/1440px contexts with correct JavaScript/CSS MIME responses. Together with prior
+local review this closes Phase 4 and the scoped recurring-domain UML release,
+not the whole-curriculum or module-audit gates. Earlier dated counts and pending
+release notes are historical checkpoints superseded by this entry.

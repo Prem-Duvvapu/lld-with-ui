@@ -1,0 +1,118 @@
+[
+  {
+    "title": "Sequential prerequisite",
+    "explanation": "The local baseline sets a flag before reading it, without shared-memory coordination.",
+    "items": [
+      {
+        "label": "observed protocol",
+        "typeLabel": "Java experiment result",
+        "fields": [
+          {
+            "name": "plainReady",
+            "value": true
+          },
+          {
+            "name": "workerCreated",
+            "value": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Wait on a predicate",
+    "explanation": "The waiter entered await while ready was false; the coordinator then acquired the same lock. This is a protocol observation, not an inferred Thread.State.",
+    "items": [
+      {
+        "label": "observed protocol",
+        "typeLabel": "Java experiment result",
+        "fields": [
+          {
+            "name": "ready",
+            "value": false
+          },
+          {
+            "name": "passed",
+            "value": false
+          },
+          {
+            "name": "waitEntered",
+            "value": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Notification is not permission",
+    "explanation": "A nudge changes no predicate. Another wait entry records rechecking; spurious wakeups are also allowed.",
+    "items": [
+      {
+        "label": "observed protocol",
+        "typeLabel": "Java experiment result",
+        "fields": [
+          {
+            "name": "ready",
+            "value": false
+          },
+          {
+            "name": "passed",
+            "value": false
+          },
+          {
+            "name": "rechecked",
+            "value": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Publish and admit late arrival",
+    "explanation": "Publication admits the waiting worker and late arrivals, even with a zero waiting budget.",
+    "items": [
+      {
+        "label": "observed protocol",
+        "typeLabel": "Java experiment result",
+        "fields": [
+          {
+            "name": "ready",
+            "value": true
+          },
+          {
+            "name": "passed",
+            "value": true
+          },
+          {
+            "name": "lateArrivalPasses",
+            "value": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Interrupt and join",
+    "explanation": "A separate waiter handles interruption and stops. Its predicate remains false; all owned threads are joined.",
+    "items": [
+      {
+        "label": "observed protocol",
+        "typeLabel": "Java experiment result",
+        "fields": [
+          {
+            "name": "interrupted",
+            "value": true
+          },
+          {
+            "name": "ready",
+            "value": false
+          },
+          {
+            "name": "ownedThreadsStopped",
+            "value": true
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,5 @@
+{plainCompleted=2, workerCreated=false}
+{distinctWorkers=2, completed=0, heldTasks=2}
+{queued=1, saturatedRefused=true, completed=0}
+{completed=3, queuedTaskReusedWorker=true, shutdownRefused=true, stopped=true}
+{failureReported=true, sameWorkerContinued=true, ownedThreadsStopped=true}

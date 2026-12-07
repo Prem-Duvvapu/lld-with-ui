@@ -1,0 +1,6 @@
+plain sequential available: 0
+stale check with locked writes: -1
+whole invariant winners: 1, available=0, reserved=1
+rejection preserved: true, next worker progressed=true
+non-owner rejected: true, waiter interrupted=true, acquired=false, restored=true
+owned workers cleanedUp: true

@@ -1,0 +1,106 @@
+[
+  {
+    "title": "Plan independent work",
+    "explanation": "The immutable plan holds three and four; the expected sum of squares is computed independently of worker count.",
+    "items": [
+      {
+        "label": "plan",
+        "typeLabel": "TaskPlan",
+        "fields": [
+          {
+            "name": "expectedSum",
+            "value": 25
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Run one worker",
+    "explanation": "One real worker completes each task before starting the next; peak unfinished task count is one.",
+    "items": [
+      {
+        "label": "one worker",
+        "typeLabel": "WorkReport",
+        "fields": [
+          {
+            "name": "oneWorkers",
+            "value": 1
+          },
+          {
+            "name": "onePeak",
+            "value": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Hold two unfinished lifetimes",
+    "explanation": "Both workers increment unfinished before signaling the coordinator. Neither can complete until both have entered. This includes waiting, not simultaneous CPU work.",
+    "items": [
+      {
+        "label": "two workers",
+        "typeLabel": "WorkReport",
+        "fields": [
+          {
+            "name": "twoWorkers",
+            "value": 2
+          },
+          {
+            "name": "twoPeak",
+            "value": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Compare completed results",
+    "explanation": "Joining both runs yields two completed tasks and the same sum; no duration or speedup is measured.",
+    "items": [
+      {
+        "label": "results",
+        "typeLabel": "WorkReport",
+        "fields": [
+          {
+            "name": "oneCompleted",
+            "value": 2
+          },
+          {
+            "name": "twoCompleted",
+            "value": 2
+          },
+          {
+            "name": "oneSum",
+            "value": 25
+          },
+          {
+            "name": "twoSum",
+            "value": 25
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Join every owned worker",
+    "explanation": "Both runs report worker termination before returning observations. Multiple workers allow overlap without proving CPU parallelism.",
+    "items": [
+      {
+        "label": "cleanup",
+        "typeLabel": "WorkReport",
+        "fields": [
+          {
+            "name": "oneStopped",
+            "value": true
+          },
+          {
+            "name": "twoStopped",
+            "value": true
+          }
+        ]
+      }
+    ]
+  }
+]

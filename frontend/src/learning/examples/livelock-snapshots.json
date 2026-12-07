@@ -1,0 +1,90 @@
+[
+  {
+    "title": "Start with serial work",
+    "explanation": "Two serial acquisitions finish without polite retries.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Recorded Java result",
+        "fields": [
+          {
+            "name": "serialCompletions",
+            "value": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Synchronize polite retries",
+    "explanation": "Four deliberately coordinated rounds make both actors try a peer-owned lock.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Recorded Java result",
+        "fields": [
+          {
+            "name": "rounds",
+            "value": 4
+          },
+          {
+            "name": "attempts",
+            "value": 8
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Measure no useful work",
+    "explanation": "Every failed attempt releases its own lock. At the phase boundary the measured completion count is still zero.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Recorded Java result",
+        "fields": [
+          {
+            "name": "releasesWithoutWork",
+            "value": 8
+          },
+          {
+            "name": "progressBeforePriority",
+            "value": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Break the symmetry",
+    "explanation": "The leader works first and signals completion; the follower then works. This is an explicit priority policy.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Recorded Java result",
+        "fields": [
+          {
+            "name": "priorityCompletions",
+            "value": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "End the finite experiment",
+    "explanation": "Both workers terminate; no infinite retry loop or daemon thread remains.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Recorded Java result",
+        "fields": [
+          {
+            "name": "allStopped",
+            "value": true
+          }
+        ]
+      }
+    ]
+  }
+]

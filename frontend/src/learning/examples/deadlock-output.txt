@@ -1,0 +1,5 @@
+serial completions=2
+cycle observed=true; before recovery=0
+cancelled=1; recovered completions=1
+ordered completions=2
+all stopped=true

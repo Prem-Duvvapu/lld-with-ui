@@ -1,0 +1,5 @@
+{plainRemoved=local, plainSize=0}
+{size=1, producerCompleted=false, backpressure=true}
+{firstRemoved=A, size=1, producerCompleted=true}
+{dequeueOrder=B,C, completionOrder=C,B, size=0}
+{closedDrained=true, putRefused=true, interrupted=true, ownedThreadsStopped=true}

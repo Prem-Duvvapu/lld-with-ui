@@ -1,0 +1,118 @@
+[
+  {
+    "title": "Execute a plain baseline",
+    "explanation": "Two sequential attempts on one available unit leave zero available. A single-thread-confined ledger would not need a mutex.",
+    "items": [
+      {
+        "label": "plain",
+        "typeLabel": "Sequential result",
+        "fields": [
+          {
+            "name": "available",
+            "value": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Locking writes is too narrow",
+    "explanation": "Both workers check availability before either writes. Serialized decrements still consume the last unit twice because the read/check was outside the lock.",
+    "items": [
+      {
+        "label": "narrow scope",
+        "typeLabel": "Controlled result",
+        "fields": [
+          {
+            "name": "available",
+            "value": -1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Protect the entire invariant",
+    "explanation": "ReservationLedger holds the same private mutex across read, availability check and both field updates. Its snapshot copies both fields under that mutex.",
+    "items": [
+      {
+        "label": "ledger",
+        "typeLabel": "Reservation result",
+        "fields": [
+          {
+            "name": "winners",
+            "value": 1
+          },
+          {
+            "name": "capacity",
+            "value": 1
+          },
+          {
+            "name": "available",
+            "value": 0
+          },
+          {
+            "name": "reserved",
+            "value": 1
+          },
+          {
+            "name": "consistent",
+            "value": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Reject without leaking ownership",
+    "explanation": "Releasing two when only one is reserved throws before mutation. Finally releases the mutex, and another owned worker can release and reserve normally.",
+    "items": [
+      {
+        "label": "failure",
+        "typeLabel": "Recovery result",
+        "fields": [
+          {
+            "name": "preserved",
+            "value": true
+          },
+          {
+            "name": "progressed",
+            "value": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Interrupt an acquiring worker",
+    "explanation": "While its owner still holds a separate ReentrantLock, a queued interruptible waiter is cancelled and joined. A non-owner unlock is rejected; the waiter never unlocks an unacquired mutex.",
+    "items": [
+      {
+        "label": "ownership",
+        "typeLabel": "Acquisition result",
+        "fields": [
+          {
+            "name": "nonOwnerRejected",
+            "value": true
+          },
+          {
+            "name": "interrupted",
+            "value": true
+          },
+          {
+            "name": "acquired",
+            "value": false
+          },
+          {
+            "name": "restored",
+            "value": true
+          },
+          {
+            "name": "cleanedUp",
+            "value": true
+          }
+        ]
+      }
+    ]
+  }
+]

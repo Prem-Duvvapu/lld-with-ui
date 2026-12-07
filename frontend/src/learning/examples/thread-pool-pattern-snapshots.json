@@ -1,0 +1,122 @@
+[
+  {
+    "title": "Direct calls",
+    "explanation": "Two direct Runnable calls complete without a worker pool.",
+    "items": [
+      {
+        "label": "observed protocol",
+        "typeLabel": "Java experiment result",
+        "fields": [
+          {
+            "name": "plainCompleted",
+            "value": 2
+          },
+          {
+            "name": "workerCreated",
+            "value": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Hold both workers",
+    "explanation": "Two actual Thread references have entered held tasks; this is not proof of simultaneous CPU execution.",
+    "items": [
+      {
+        "label": "observed protocol",
+        "typeLabel": "Java experiment result",
+        "fields": [
+          {
+            "name": "distinctWorkers",
+            "value": 2
+          },
+          {
+            "name": "completed",
+            "value": 0
+          },
+          {
+            "name": "heldTasks",
+            "value": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Fill the waiting queue",
+    "explanation": "Both workers remain held, one task waits in the queue and abort rejection refuses a fourth.",
+    "items": [
+      {
+        "label": "observed protocol",
+        "typeLabel": "Java experiment result",
+        "fields": [
+          {
+            "name": "queued",
+            "value": 1
+          },
+          {
+            "name": "saturatedRefused",
+            "value": true
+          },
+          {
+            "name": "completed",
+            "value": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Drain after shutdown",
+    "explanation": "Shutdown refuses new work while the accepted tasks drain. The queued task uses an existing worker; close joins all workers.",
+    "items": [
+      {
+        "label": "observed protocol",
+        "typeLabel": "Java experiment result",
+        "fields": [
+          {
+            "name": "completed",
+            "value": 3
+          },
+          {
+            "name": "queuedTaskReusedWorker",
+            "value": true
+          },
+          {
+            "name": "shutdownRefused",
+            "value": true
+          },
+          {
+            "name": "stopped",
+            "value": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Observe failure and clean up",
+    "explanation": "A separate submitted failure is reported through Future.get. A later task uses the same worker; both pools terminate and all owned threads stop.",
+    "items": [
+      {
+        "label": "observed protocol",
+        "typeLabel": "Java experiment result",
+        "fields": [
+          {
+            "name": "failureReported",
+            "value": true
+          },
+          {
+            "name": "sameWorkerContinued",
+            "value": true
+          },
+          {
+            "name": "ownedThreadsStopped",
+            "value": true
+          }
+        ]
+      }
+    ]
+  }
+]

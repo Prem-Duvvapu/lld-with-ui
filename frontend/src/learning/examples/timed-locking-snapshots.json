@@ -1,0 +1,94 @@
+[
+  {
+    "title": "Try without waiting",
+    "explanation": "The owner has entered its callback and remains gated. Immediate tryRun returns false.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Recorded Java result",
+        "fields": [
+          {
+            "name": "immediateWhileHeld",
+            "value": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Wait within a budget",
+    "explanation": "The same owner stays gated until the timed attempt returns false; no edit callback ran.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Recorded Java result",
+        "fields": [
+          {
+            "name": "timedWhileHeld",
+            "value": false
+          },
+          {
+            "name": "editsWhileHeld",
+            "value": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Honor existing interruption",
+    "explanation": "A deliberately pre-interrupted worker calls the timed API. InterruptedException clears the flag; the worker records and restores it.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Recorded Java result",
+        "fields": [
+          {
+            "name": "interrupted",
+            "value": true
+          },
+          {
+            "name": "interruptClearedOnCatch",
+            "value": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Acquire after release",
+    "explanation": "The owner is released and joined before a new timed attempt succeeds exactly once.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Recorded Java result",
+        "fields": [
+          {
+            "name": "afterRelease",
+            "value": true
+          },
+          {
+            "name": "finalEdits",
+            "value": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Join every worker",
+    "explanation": "Owner and interruption worker have terminated. Acquisition timeout was never claimed to limit callback duration.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Recorded Java result",
+        "fields": [
+          {
+            "name": "allStopped",
+            "value": true
+          }
+        ]
+      }
+    ]
+  }
+]

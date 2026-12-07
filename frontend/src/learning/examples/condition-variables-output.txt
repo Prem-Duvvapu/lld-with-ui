@@ -1,0 +1,5 @@
+{plainReady=true, text=  ready  }
+{controllerAcquired=true, ready=false, readerCompleted=false}
+{signaled=true, ready=false, controllerStillOwns=true, readerCompleted=false}
+{recheckedFalse=true, ready=false, readerCompleted=false}
+{ready=true, readerCompleted=true, allStopped=true}

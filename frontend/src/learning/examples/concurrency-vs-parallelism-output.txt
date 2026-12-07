@@ -1,0 +1,5 @@
+expectedSum=25
+one: workers=1, peakUnfinished=1
+two: workers=2, peakUnfinished=2
+completed=2/2, sums=25/25
+workersStopped=true
