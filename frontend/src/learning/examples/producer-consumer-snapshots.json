@@ -1,0 +1,122 @@
+[
+  {
+    "title": "Direct local queue",
+    "explanation": "The local ArrayDeque baseline transfers one value without threads.",
+    "items": [
+      {
+        "label": "observed protocol",
+        "typeLabel": "Java experiment result",
+        "fields": [
+          {
+            "name": "plainRemoved",
+            "value": "local"
+          },
+          {
+            "name": "plainSize",
+            "value": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "A full channel applies backpressure",
+    "explanation": "Capacity one holds A; the producer actually awaits notFull for B.",
+    "items": [
+      {
+        "label": "observed protocol",
+        "typeLabel": "Java experiment result",
+        "fields": [
+          {
+            "name": "size",
+            "value": 1
+          },
+          {
+            "name": "producerCompleted",
+            "value": false
+          },
+          {
+            "name": "backpressure",
+            "value": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "One removal admits the producer",
+    "explanation": "Removing A lets B enter. Joining the producer confirms completion.",
+    "items": [
+      {
+        "label": "observed protocol",
+        "typeLabel": "Java experiment result",
+        "fields": [
+          {
+            "name": "firstRemoved",
+            "value": "A"
+          },
+          {
+            "name": "size",
+            "value": 1
+          },
+          {
+            "name": "producerCompleted",
+            "value": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Dequeue and completion differ",
+    "explanation": "The first consumer removes B and is deliberately held; C is removed and completed before B finishes. FIFO removal does not order completion.",
+    "items": [
+      {
+        "label": "observed protocol",
+        "typeLabel": "Java experiment result",
+        "fields": [
+          {
+            "name": "dequeueOrder",
+            "value": "B,C"
+          },
+          {
+            "name": "completionOrder",
+            "value": "C,B"
+          },
+          {
+            "name": "size",
+            "value": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Close, reject and cancel",
+    "explanation": "Closed-and-empty reports end-of-stream and refuses a put. A separate waiting consumer handles interruption; every owned thread stops.",
+    "items": [
+      {
+        "label": "observed protocol",
+        "typeLabel": "Java experiment result",
+        "fields": [
+          {
+            "name": "closedDrained",
+            "value": true
+          },
+          {
+            "name": "putRefused",
+            "value": true
+          },
+          {
+            "name": "interrupted",
+            "value": true
+          },
+          {
+            "name": "ownedThreadsStopped",
+            "value": true
+          }
+        ]
+      }
+    ]
+  }
+]

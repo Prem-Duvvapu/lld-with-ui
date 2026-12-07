@@ -1,0 +1,5 @@
+plain submitted=[  draft  ] enabled=false
+edited=[  draft  ] enabled=true
+rejected=foreign field text=[  draft  ]
+submitted=[  draft  ] text=[] enabled=false
+rejected=nothing to submit last=[  draft  ]

@@ -25,13 +25,16 @@ public class Worker implements Runnable {
 
     @Override
     public void run() {
-        PoolTask task = firstTask;
-        firstTask = null;
-        while (task != null || (task = pool.takeTask(this)) != null) {
-            pool.runTask(task, this);
-            task = null;
+        try {
+            PoolTask task = firstTask;
+            firstTask = null;
+            while (task != null || (task = pool.takeTask(this)) != null) {
+                pool.runTask(task, this);
+                task = null;
+            }
+        } finally {
+            pool.workerTerminated(this);
         }
-        pool.workerTerminated(this);
     }
 
     public boolean isCore() {

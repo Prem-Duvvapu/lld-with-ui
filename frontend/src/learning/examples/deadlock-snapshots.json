@@ -1,0 +1,90 @@
+[
+  {
+    "title": "Serial work finishes",
+    "explanation": "Without overlapping owners, the two ordinary ordered calls both finish.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Recorded Java result",
+        "fields": [
+          {
+            "name": "serialCompletions",
+            "value": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Close the wait cycle",
+    "explanation": "The controlled workers hold opposite first locks; each is queued for the lock owned by the other. Neither has completed.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Recorded Java result",
+        "fields": [
+          {
+            "name": "cycleObserved",
+            "value": true
+          },
+          {
+            "name": "beforeRecovery",
+            "value": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Interrupt one owner",
+    "explanation": "The designated left worker catches interruption and releases its first lock in finally; the right worker completes.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Recorded Java result",
+        "fields": [
+          {
+            "name": "cancelled",
+            "value": 1
+          },
+          {
+            "name": "recoveredCompletions",
+            "value": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Prevent circular wait",
+    "explanation": "Both requests use ascending lock IDs even when the requested order is reversed; both complete.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Recorded Java result",
+        "fields": [
+          {
+            "name": "orderedCompletions",
+            "value": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Verify lifecycle cleanup",
+    "explanation": "All four experiment workers have terminated before the result is returned.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Recorded Java result",
+        "fields": [
+          {
+            "name": "allStopped",
+            "value": true
+          }
+        ]
+      }
+    ]
+  }
+]

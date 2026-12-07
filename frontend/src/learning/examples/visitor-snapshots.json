@@ -1,0 +1,145 @@
+[
+  {
+    "title": "Execute the direct alternative",
+    "explanation": "For these two known types, direct arithmetic is enough. Both amounts are computed before any visitor is constructed.",
+    "items": [
+      {
+        "label": "plain quotes",
+        "typeLabel": "Direct results",
+        "fields": [
+          {
+            "name": "articleCents",
+            "value": 240
+          },
+          {
+            "name": "videoCents",
+            "value": 150
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Dispatch the cost operation",
+    "explanation": "Element.accept first selects the concrete element body. Its typed this selects one visit overload, whose implementation is chosen on the runtime visitor.",
+    "items": [
+      {
+        "label": "article",
+        "typeLabel": "Article",
+        "fields": [
+          {
+            "name": "title",
+            "value": "  Guide  "
+          },
+          {
+            "name": "words",
+            "value": 120
+          },
+          {
+            "name": "cents",
+            "value": 240
+          }
+        ],
+        "references": [
+          "cost : CostVisitor"
+        ]
+      },
+      {
+        "label": "video",
+        "typeLabel": "Video",
+        "fields": [
+          {
+            "name": "title",
+            "value": "Clip"
+          },
+          {
+            "name": "seconds",
+            "value": 30
+          },
+          {
+            "name": "cents",
+            "value": 150
+          }
+        ],
+        "references": [
+          "cost : CostVisitor"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Run an independent label operation",
+    "explanation": "The same elements accept a different visitor returning String. The title has two leading and two trailing spaces, retained inside the brackets.",
+    "items": [
+      {
+        "label": "labels",
+        "typeLabel": "Operation results",
+        "fields": [
+          {
+            "name": "articleLabel",
+            "value": "Article[  Guide  ]: 120 words"
+          },
+          {
+            "name": "videoLabel",
+            "value": "Video[Clip]: 30 seconds"
+          }
+        ],
+        "references": [
+          "label : LabelVisitor"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Reuse elements with a new rate policy",
+    "explanation": "A separate CostVisitor uses zero rates. Neither visitor mutates or retains the elements; the original cost operation still returns 240.",
+    "items": [
+      {
+        "label": "reuse",
+        "typeLabel": "Operation results",
+        "fields": [
+          {
+            "name": "freeArticleCents",
+            "value": 0
+          },
+          {
+            "name": "originalArticleCents",
+            "value": 240
+          },
+          {
+            "name": "words",
+            "value": 120
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Reject invalid construction and overflow",
+    "explanation": "Negative words reject construction. A huge article overflows a checked multiplication. The earlier article and cost visitor still work, with no partial accumulator to reset.",
+    "items": [
+      {
+        "label": "failures",
+        "typeLabel": "Validation results",
+        "fields": [
+          {
+            "name": "rejection",
+            "value": "words must be nonnegative"
+          },
+          {
+            "name": "overflowRejected",
+            "value": true
+          },
+          {
+            "name": "afterCents",
+            "value": 240
+          },
+          {
+            "name": "title",
+            "value": "  Guide  "
+          }
+        ]
+      }
+    ]
+  }
+]

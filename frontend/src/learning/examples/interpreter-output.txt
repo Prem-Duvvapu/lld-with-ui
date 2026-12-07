@@ -1,0 +1,10 @@
+plain eligible=true
+rule=((paid OR invited) AND NOT(blocked))
+first eligible=true
+changed eligible=false
+saved eligible=true
+skipped description=(paid OR missing)
+skipped result=true
+rejected: right is required
+rejected: Unknown variable: missing
+after rejection=true

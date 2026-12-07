@@ -1,0 +1,5 @@
+{plainCompleted=2}
+{admitted=2, available=0, completed=0}
+{interrupted=true, taskCalls=0, available=0}
+{completed=2, available=2, allStopped=true}
+{taskFailed=true, available=2, sameThreadReacquired=false, acquiredAfterOtherRelease=true, rawOverReleased=2}

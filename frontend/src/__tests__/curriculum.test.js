@@ -30,30 +30,46 @@ describe('Curriculum inventory and publication contract', () => {
   it('publishes content only when a matching lazy-loaded file exists', async () => {
     const files = Object.keys(import.meta.glob('../learning/lessons/*.js'));
     expect(files.sort()).toEqual(PUBLISHED_LESSONS.map(entry => `../learning/lessons/${entry.id}.js`).sort());
-    expect(PUBLISHED_LESSONS).toHaveLength(39);
-    expect(LESSONS.filter(entry => entry.status === 'planned')).toHaveLength(30);
-    expect(PUBLISHED_LESSONS.map(entry => entry.id)).toEqual(['how-to-learn-lld', 'classes-and-objects', 'constructors', 'access-modifiers', 'enums', 'interfaces', 'encapsulation', 'abstraction', 'inheritance', 'polymorphism', 'overloading-and-overriding', 'static-and-instance', 'association', 'aggregation', 'composition', 'dependency', 'oop-overview', 'class-diagram', 'use-case-diagram', 'dry', 'yagni', 'kiss', 'solid-pictures', 'solid-code', 'sequence-diagram', 'activity-diagram', 'state-machine-diagram', 'singleton', 'factory-method', 'abstract-factory', 'builder', 'prototype', 'adapter', 'bridge', 'composite', 'decorator', 'facade', 'flyweight', 'proxy']);
+    expect(PUBLISHED_LESSONS).toHaveLength(68);
+    expect(LESSONS.filter(entry => entry.status === 'planned')).toHaveLength(1);
+    expect(PUBLISHED_LESSONS.map(entry => entry.id)).toEqual(['how-to-learn-lld', 'classes-and-objects', 'constructors', 'access-modifiers', 'enums', 'interfaces', 'encapsulation', 'abstraction', 'inheritance', 'polymorphism', 'overloading-and-overriding', 'static-and-instance', 'association', 'aggregation', 'composition', 'dependency', 'oop-overview', 'class-diagram', 'use-case-diagram', 'dry', 'yagni', 'kiss', 'solid-pictures', 'solid-code', 'sequence-diagram', 'activity-diagram', 'state-machine-diagram', 'singleton', 'factory-method', 'abstract-factory', 'builder', 'prototype', 'adapter', 'bridge', 'composite', 'decorator', 'facade', 'flyweight', 'proxy', 'iterator', 'observer', 'strategy', 'command', 'state', 'template-method', 'visitor', 'mediator', 'memento', 'chain-of-responsibility', 'interpreter', 'introduction-to-concurrency', 'concurrency-vs-parallelism', 'processes-vs-threads', 'thread-lifecycle', 'race-conditions', 'mutex', 'semaphores', 'condition-variables', 'locking-granularity', 'reentrant-locks', 'deadlock', 'livelock', 'timed-locking', 'compare-and-swap', 'signaling', 'producer-consumer', 'thread-pool-pattern', 'reader-writer']);
     expect((await loadLesson(PUBLISHED_LESSONS[0].id)).id).toBe('how-to-learn-lld');
     expect(lesson.quiz.options.filter(option => option.correct)).toHaveLength(1);
     expect((await loadLesson('classes-and-objects')).id).toBe('classes-and-objects');
     expect((await loadLesson('enums')).id).toBe('enums');
     expect((await loadLesson('interfaces')).id).toBe('interfaces');
-    for (const id of ['abstraction', 'inheritance', 'polymorphism', 'association', 'aggregation', 'composition', 'dependency', 'overloading-and-overriding', 'static-and-instance', 'dry', 'yagni', 'kiss', 'solid-pictures', 'solid-code', 'sequence-diagram', 'activity-diagram', 'state-machine-diagram', 'singleton', 'factory-method', 'abstract-factory', 'builder', 'prototype', 'adapter', 'bridge', 'composite', 'decorator', 'facade', 'flyweight', 'proxy']) expect((await loadLesson(id)).id).toBe(id);
-    await expect(loadLesson('iterator')).rejects.toThrow('no published content');
+    for (const id of ['abstraction', 'inheritance', 'polymorphism', 'association', 'aggregation', 'composition', 'dependency', 'overloading-and-overriding', 'static-and-instance', 'dry', 'yagni', 'kiss', 'solid-pictures', 'solid-code', 'sequence-diagram', 'activity-diagram', 'state-machine-diagram', 'singleton', 'factory-method', 'abstract-factory', 'builder', 'prototype', 'adapter', 'bridge', 'composite', 'decorator', 'facade', 'flyweight', 'proxy', 'iterator', 'observer', 'strategy', 'command', 'state', 'template-method', 'visitor', 'mediator', 'memento', 'chain-of-responsibility', 'interpreter']) expect((await loadLesson(id)).id).toBe(id);
+    await expect(loadLesson('answering-lld-interviews')).rejects.toThrow('no published content');
   });
 
-  it('publishes the structural tail with reading estimates and leaves Iterator on the roadmap', () => {
+  it('publishes the structural block with its authored reading estimates', () => {
     const structural = ['adapter', 'bridge', 'composite', 'decorator', 'facade', 'flyweight', 'proxy'];
-    expect(PUBLISHED_LESSONS.slice(-8).map(entry => entry.id)).toEqual(['prototype', ...structural]);
+    expect(PUBLISHED_LESSONS.slice(PUBLISHED_LESSONS.findIndex(entry => entry.id === 'prototype'), PUBLISHED_LESSONS.findIndex(entry => entry.id === 'prototype') + 8).map(entry => entry.id)).toEqual(['prototype', ...structural]);
     expect(LESSONS.filter(entry => entry.group === 'structural').map(entry => entry.id)).toEqual(structural);
     expect(structural.map(id => findLesson(id).duration)).toEqual([
       '35–45 minutes', '35–45 minutes', '40–50 minutes', '35–45 minutes',
       '30–40 minutes', '30–40 minutes', '35–45 minutes',
     ]);
     expect(LESSONS.find(entry => entry.status === 'planned'
-      && entry.prerequisites.every(id => findLesson(id).status === 'published')).id).toBe('iterator');
-    expect(findLesson('iterator')).toMatchObject({ status: 'planned', duration: undefined });
-    expect(LESSONS.filter(entry => entry.group === 'behavioral').every(entry => entry.status === 'planned')).toBe(true);
+      && entry.prerequisites.every(id => findLesson(id).status === 'published')).id).toBe('answering-lld-interviews');
+    expect(findLesson('introduction-to-concurrency')).toMatchObject({ status: 'published', duration: '30–40 minutes' });
+    expect(LESSONS.filter(entry => entry.group === 'behavioral').every(entry => entry.status === 'published')).toBe(true);
+  });
+
+  it('continues through all eleven behavioral patterns before concurrency', () => {
+    expect(PUBLISHED_LESSONS.slice(39, 50).map(entry => entry.id)).toEqual(['iterator', 'observer', 'strategy', 'command', 'state', 'template-method', 'visitor', 'mediator', 'memento', 'chain-of-responsibility', 'interpreter']);
+    for (const id of ['iterator', 'observer', 'strategy', 'command', 'state', 'template-method', 'visitor', 'mediator', 'memento', 'chain-of-responsibility', 'interpreter']) expect(findLesson(id).duration).toMatch(/minutes$/);
+    expect(findLesson('interpreter')).toMatchObject({ proposed: true, status: 'published' });
+  });
+
+  it('publishes the eighteen integrated concurrency topics and leaves interview preparation planned', async () => {
+    const expected = ["introduction-to-concurrency", "concurrency-vs-parallelism", "processes-vs-threads", "thread-lifecycle", "race-conditions", "mutex", "semaphores", "condition-variables", "locking-granularity", "reentrant-locks", "deadlock", "livelock", "timed-locking", "compare-and-swap", "signaling", "producer-consumer", "thread-pool-pattern", "reader-writer"];
+    expect(PUBLISHED_LESSONS.slice(-18).map(entry => entry.id)).toEqual(expected);
+    expect(LESSONS.filter(entry => entry.status === 'planned').map(entry => entry.id)).toEqual(['answering-lld-interviews']);
+    expect(findLesson('answering-lld-interviews')).toMatchObject({ status: 'planned', duration: undefined });
+    for (const id of expected) expect((await loadLesson(id)).id).toBe(id);
+    expect(PUBLISHED_LESSONS.findIndex(entry => entry.id === 'deadlock')).toBeLessThan(PUBLISHED_LESSONS.findIndex(entry => entry.id === 'timed-locking'));
+    expect(PUBLISHED_LESSONS.findIndex(entry => entry.id === 'producer-consumer')).toBeLessThan(PUBLISHED_LESSONS.findIndex(entry => entry.id === 'thread-pool-pattern'));
   });
 
   it('uses the actual Java files and pins output and visual data to the Java contract tests', () => {
@@ -98,7 +114,8 @@ describe('Curriculum inventory and publication contract', () => {
       expect((await loadLesson(entry.id)).duration).toBeUndefined();
       for (const prerequisite of entry.prerequisites) {
         const earlier = PUBLISHED_LESSONS.findIndex(lesson => lesson.id === prerequisite);
-        if (earlier !== -1) expect(earlier).toBeLessThan(index);
+        expect(earlier).toBeGreaterThanOrEqual(0);
+        expect(earlier).toBeLessThan(index);
       }
     }
   });

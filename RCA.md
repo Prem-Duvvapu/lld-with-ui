@@ -9678,3 +9678,345 @@ step in the final frozen bundle. Scripts and logs are retained outside Git in
 Validate text geometry as well as page overflow. Use shared intrinsic column
 sizing for aligned field lists, retain stacked small-card layouts and complete
 text alternatives, and review existing lessons when shared illustration CSS changes.
+
+
+## RCA-145: Shared quiz label layout squeezed the pattern practice writing field
+
+### 1. Overview & Severity
+Moderate mobile usability issue in the new pattern comparison practice form.
+The writing area was functional but unnecessarily narrow.
+
+### 2. Symptoms & Error Logs
+The first 264 browser interaction checks passed with no horizontal page overflow.
+Native 320px screenshots nevertheless showed the Defend your decision label beside
+the textarea, leaving roughly half the available form width for writing. Before
+images and logs are preserved in /home/prem/validation/lld-pattern-review/before-notes-layout-fix/.
+
+### 3. Root Cause
+The shared .learn-quiz label rule gives all descendant labels a flex layout for
+radio choices. Its specificity overrode the .learn-notes grid layout when the new
+writing label was placed inside that form. Functional and overflow checks did
+not measure the actual usable input width.
+
+### 4. Diagnostic Commands
+Inspect computed display and label/textarea rectangles in the frozen practice
+route at 320px and 1440px. Run the pattern review browser script in the external
+validation folder and inspect its screenshots; no application server is started.
+
+### 5. Step-by-Step Resolution
+1. Give the practice writing label a scoped grid display, retaining the shared
+   radio-choice layout and existing theme tokens.
+2. Keep the label above a full-width textarea at both desktop and mobile sizes.
+3. Add real-browser geometry checks requiring the field to fill the form's
+   content width and its label text to end above the writing area.
+4. Rebuild and rerun both themes at 320/390/768/1440px. Final 264 checks pass,
+   including field geometry, case-specific drafts, real lesson/back continuity,
+   copy selection, bounded inputs and filtered catalog return. The 116 focused
+   integration checks also pass; full release regression remains separate.
+
+### 6. Preventative Measures
+Scope generic control-label rules by their role or override intentional note
+layouts explicitly. Inspect real writing areas, not only overflow and text
+presence; DOM-only form tests do not prove a usable input width.
+
+
+## RCA-146: Shared state-machine legend described only the original reservation
+
+### 1. Overview & Severity
+Moderate teaching-accuracy defect exposed while building the recurring-domain UML
+review. Reusing the viewer for a different lifecycle displayed unrelated policies.
+
+### 2. Symptoms & Error Logs
+LessonStateMachineDiagram hardcoded DRAFT, HELD, inspect, renew and logical-minute
+expiry in its Diagram legend. A request/approve/cancel model would still display
+those names even though its actual nodes and transitions did not contain them.
+The original lesson remained correct; reuse revealed the hidden coupling.
+
+### 3. Root Cause
+The reusable renderer owned both generic notation and the first lesson's authored
+semantics. Model-specific text was not part of the model, so changing the model
+could not replace that legend.
+
+### 4. Diagnostic Commands
+Inspect the renderer's legend and the original state-machine-diagram model.
+Run stateMachineLegend.test.jsx with stateMachineDiagramLesson.test.jsx through
+Vitest. The independent approval renderer fixture has different names and no
+reservation clock, making leaked text observable.
+
+### 5. Step-by-Step Resolution
+1. Move all three original reservation paragraphs unchanged into its model.legend.
+2. Render an authored legend when supplied; otherwise use domain-neutral notation
+   and refer readers to that model's guards, transitions and source definitions.
+3. Validate an optional legend as a nonempty array of nonblank strings.
+4. Verify the original wording, a second domain's neutral fallback, custom-legend
+   replacement on rerender, retained selection geometry and malformed data.
+   All 29 dedicated/existing checks pass. No Java or domain policy changes.
+
+### 6. Preventative Measures
+Keep domain-specific teaching claims with their authored model. Exercise shared
+viewers with at least two materially different domains; correct geometry and a
+single original model do not prove reusable semantic presentation.
+
+
+## RCA-147: Workflow context misclassified Coupon's eligibility chain
+
+### 1. Overview & Severity
+Moderate documentation accuracy defect found during the behavioral Chain of
+Responsibility lesson audit. Workflow context used the wrong stop/continue policy.
+
+### 2. Symptoms & Error Logs
+AGENTS.md contrasted cumulative approval roles with "coupon's claim-and-stop
+chain". EligibilityHandler.check instead returns immediately on a rejection and
+delegates to the next handler when the current rule passes. A passing rule does
+not claim the request and stop remaining eligibility checks.
+
+### 3. Root Cause
+A generic chain-shape comparison was treated as proof that every linked-handler
+chain shares the same acceptance/continuation policy. It did not inspect the
+actual Optional rejection contract.
+
+### 4. Diagnostic Commands
+Read coupon/chain/EligibilityHandler.java, MinCartValueHandler.java and the
+new ChainOfResponsibilityLessonExampleTest's actual Coupon service mapping.
+Search AGENTS.md, CLAUDE.md and README.md for claim-and-stop contrasts.
+
+### 5. Step-by-Step Resolution
+1. Verify rejection returns immediately while an empty Optional delegates.
+2. Confirm focused lesson tests check actual eligibility before redemption and
+   discount effects, not just a similarly named wrapper (10 Java checks pass).
+3. Correct the Workflow context comparison to reject-and-stop/pass-and-continue.
+   Keep its separate cumulative approval description and production code intact.
+
+### 6. Preventative Measures
+Describe request handling, acceptance, rejection and continuation separately.
+Verify each production chain's own contract before comparing it with other
+linked-handler structures; the common shape does not determine stop semantics.
+
+
+## RCA-148: Pattern practice prose omitted required construction and request contracts
+
+### 1. Overview & Severity
+Moderate learning-content coherence gaps found by independent peer review before
+release. Working examples and rendering checks alone did not prove complete
+comparison requirements or independently implementable exercises.
+
+### 2. Symptoms & Error Logs
+The initial nine decision cases never contrasted Builder with Factory Method and
+Abstract Factory, despite the coverage plan's explicit supporting-material rule.
+The Chain exercise requested a forbidden-name handler but its stated request had
+no filename. Peer review also found an omitted accepted draft edit in the State
+model summary and the inaccurate phrase inherited private Gate.next.
+
+### 3. Root Cause
+Authored comparison and exercise prose was checked for presence and rendering,
+but not fully reconciled with the requirement list, request schema or exact Java
+member/accepted-event contracts. Correct canonical examples did not validate
+these separate teaching claims.
+
+### 4. Diagnostic Commands
+Compare LLD_CURRICULUM_COVERAGE.md's supporting pattern comparisons with
+patternDecisions.js; inspect the Chain exercise and its request fields. Compare
+the State model summary with DraftState and the Gate association prose with its
+private next declaration. Peer review used plain source reads.
+
+### 5. Step-by-Step Resolution
+1. Add a tenth requirement-driven case for staged construction, explicit Builder
+   validation/reuse/ownership and Factory Method/Abstract Factory/constructor
+   contrasts; retain a justified plain-constructor alternative.
+2. Make the independent Chain extension explicitly add filename, place its gate
+   after media and before authentication, and specify safe/blocked/missing-name
+   outcomes while preserving earlier failure precedence. Align the audit matrix.
+3. State that draft editing is internal and only other unlisted events reject.
+   Describe next as the private field declared in Gate, not an inherited member.
+4. Recheck all ten cases (15 UI checks) and State/Chain rendering/assessment
+   (12 UI checks), preserving canonical Java and fixtures unchanged. Combined
+   browser and release evidence is recorded separately.
+
+### 6. Preventative Measures
+Audit every named comparison and every exercise input/output against its source
+requirement before marking a phase complete. Validate independent tasks as
+implementable contracts, and distinguish object state from Java inherited members.
+
+
+## RCA-149: H2O atom failures leaked acquired semaphore permits
+
+### 1. Overview & Severity
+High concurrency lifecycle defect in the H2O primitive. An atom that failed after
+successful acquisition could permanently retain capacity, preventing later work
+from entering. The cleanup fix does not reset a broken barrier or undo a bond.
+
+### 2. Symptoms & Error Logs
+The focused red suite ran 13 checks with nine failures and zero errors. Tests
+observed hydrogen/oxygen capacity below the initial 2/1 permits after interrupted
+barrier waits, broken peers and recorder exceptions. Earlier failures were
+preserved in `/home/prem/validation/h2o-cleanup-red.log` and its report.
+
+### 3. Root Cause
+Both atom methods acquired a semaphore, then invoked recorder/barrier operations
+before releasing it on the normal path. InterruptedException, wrapped
+BrokenBarrierException, RuntimeException or Error bypassed release after a
+successful acquisition. Moving release around acquisition itself would also be
+wrong: an interrupted acquire must not create an unearned permit.
+
+### 4. Diagnostic Commands
+Inspect `backend/src/main/java/com/lld/concurrency/h2o/model/H2OBonder.java`.
+Run from backend:
+`mvn -q -Dtest=H2OBonderCleanupTest,H2OBonderTest,H2OServiceTest test`.
+The author serialized Maven with the shared validation flock; no servers ran.
+
+### 5. Step-by-Step Resolution
+1. Reproduce missing capacity on actual atom threads, including interrupted
+   acquisition/waiting, broken peers and recorder failures at each phase.
+2. Put the recorder/barrier/departure body in try/finally strictly after a
+   successful semaphore acquisition, releasing the matching permit in finally.
+3. Keep exception identities and existing wrapped broken-barrier behavior.
+   Retain already committed output/count when the bond recorder throws; preserve
+   the broken barrier until a caller chooses a fresh primitive.
+4. Verify actual reacquisition, successful later trios when the barrier remains
+   usable, fresh-primitive recovery and bounded termination of all owned threads.
+   The focused final suite passes 19 checks (13 new and six existing), with zero
+   failures/errors. Green logs and reports are in
+   `/home/prem/validation/h2o-cleanup-green*`. Combined release checks are separate.
+
+### 6. Preventative Measures
+Pair every successful resource acquisition with finally cleanup. Test both
+pre-acquisition rejection and post-acquisition failure so cleanup cannot inflate
+capacity. Check real recovery behavior as well as counters, preserve exception
+contracts, and join every test-owned worker without relying on daemon exit.
+
+## RCA-150: Failed thread-pool workers retained lifecycle bookkeeping
+
+### 1. Overview & Severity
+High thread-pool lifecycle defect. An unchecked task failure could leave a dead
+worker registered, preventing reliable shutdown completion. Related termination
+and finished-attempt accounting gaps were reproduced separately before fixing.
+
+### 2. Symptoms & Error Logs
+The original focused cleanup suite failed all ten checks. After adding only
+Worker's finally cleanup, three focused accounting checks still failed: an empty
+worker set could report termination while pending work remained, and a failed
+CALLER_RUNS execution was absent from the finished count. Red and green reports
+remain in `/home/prem/validation/thread-pool-cleanup-*`.
+
+### 3. Root Cause
+Worker.run called workerTerminated only after its normal loop. runTask's finally
+marked a task COMPLETED and incremented completedCount, then allowed an unchecked
+failure to escape; that skipped worker deregistration. Termination checked the
+worker set without also checking the pending queue. Caller-runs updated completion
+only after a normal return, unlike worker executions. The UI called this count
+Completed without explaining that it included failed worker attempts, and ignored
+the already-reported terminated flag when displaying lifecycle status.
+
+### 4. Diagnostic Commands
+Read threadpool/model/{Worker,CustomThreadPool,TaskStatus,PoolStats}.java and run
+from backend:
+`mvn -q -Dtest=WorkerCleanupTest,CustomThreadPoolTest,RejectionPolicyTest,ThreadPoolRepositoryTest,ThreadPoolServiceTest,ThreadPoolConcurrencyTest,ThreadPoolControllerIntegrationTest test`.
+The focused author run used the shared validation flock. Independently compile
+changed classes and run bounded error/queue/caller-run contract probes.
+
+### 5. Step-by-Step Resolution
+1. Reproduce actual worker failure, exception identity, skipped bookkeeping and
+   shutdown behavior with owned workers joined in every test's finally cleanup.
+2. Put worker deregistration in the run method's outer finally, exactly once.
+   RuntimeException/Error still propagate; do not silently replace or retry work.
+3. Require both an empty registered-worker set and an empty pending queue before
+   declaring termination. If no worker survives, graceful shutdown remains
+   incomplete until explicit shutdownNow rejects and returns pending work.
+4. Count caller-run executions in finally as well. Document COMPLETED and
+   completedCount as ended attempts, including failures, rather than successes.
+5. Label live/sandbox counts Finished attempts, explain exceptions, and render
+   Terminated before Shutting Down using the backend flag. Align design prose.
+6. Final focused backend verification passes 49 checks across seven suites;
+   independent peer probes found no introduced blocker. The UI regression passes
+   one check covering running, waiting and terminated pools and honest counts.
+   Scoped ESLint is clean; combined regression/release checks remain separate.
+
+### 6. Preventative Measures
+Guard worker-registration ownership with finally, test unchecked failures and
+shutdown together, and verify pending-work disposition rather than worker counts
+alone. Distinguish execution ending from task success. Preserve explicit limits:
+there is no automatic replacement; termination tracks registered workers/queue,
+not an already-running submitting caller; returned pending Runnables are caller
+owned and this raw-Runnable API does not promise Future cancellation. Separate
+simReset/core-zero limitations were observed outside this change and remain open.
+
+## RCA-151: Teaching executor cleanup left discarded queued Futures pending
+
+### 1. Overview & Severity
+Moderate lifecycle defect in the unpublished Thread Pool Pattern Java example,
+found by independent peer review before publication. Stopping owned worker threads
+did not make an accepted but discarded queued Future terminal.
+
+### 2. Symptoms & Error Logs
+A public Java 17 probe held one running task, submitted another, then closed the
+example through its forced-shutdown path. The pool reported stopped while the
+queued Future remained neither done nor cancelled; bounded get timed out. The
+original independent probe is preserved under
+`/tmp/lld-progress-patterns-review-447jl2nz`.
+
+### 3. Root Cause
+OwnedPool called shutdownNow but ignored its returned queued Runnables. A removed
+FutureTask is neither executed nor automatically cancelled by that call. Joining
+the worker threads alone therefore did not settle the example's accepted work.
+
+### 4. Diagnostic Commands
+Compile the exact `frontend/src/learning/examples/threadpoolpattern/` sources
+with `javac --release 17` and run a separate held-worker/queued-Future client.
+Run the dedicated ThreadPoolPatternLessonExampleTest under the shared Maven
+validation flock. Compare ReaderWriter's owner-held read/write boundary prose
+with the JDK's reentrant write behavior.
+
+### 5. Step-by-Step Resolution
+1. Preserve the reproduction and inspect every forced-shutdown fallback path.
+2. Centralize shutdownNow cleanup and cancel every returned queued Future.
+   Explain that accepted but unstarted tasks may be discarded/cancelled, while
+   running tasks retain their own normal/exceptional outcomes.
+3. Add independent forced-close and interrupted-coordinator probes checking
+   terminal queued Futures, unchanged running failure outcomes, restored
+   interruption and bounded owned-thread termination.
+4. Qualify the separate ReaderWriter JavaDoc: a read-only owner cannot upgrade,
+   while an owner already holding the write lock may reenter it with a read hold.
+5. Final focused pool/reader suites pass 9 and 10 checks; unchanged signaling and
+   producer suites pass nine each (37 distinct Java checks total). All 20 UI
+   checks and scoped ESLint pass. Final logs are in
+   `/tmp/lld-concurrency-patterns-java-final.log` and related pattern logs.
+   Combined regression and release validation remain separate gates.
+
+### 6. Preventative Measures
+Treat queued work disposition, Future completion and worker termination as
+separate lifecycle obligations. Check every fallback with an independent client
+and verify exact exception/cancellation contracts. Do not transfer this example's
+Future-cancellation promise to the production raw-Runnable pool, whose explicit
+returned-work ownership and caller-run limits are recorded in RCA-150.
+
+## RCA-152: Released semaphore mapping retained a historical UI assertion
+
+### 1. Overview & Severity
+Moderate release integration failure: the lesson correctly described the merged
+H2O cleanup, but its evidence guard still required wording about the earlier base.
+
+### 2. Symptoms & Error Logs
+Push CI run 46730378824 passed backend checks and failed one frontend assertion:
+expected the module text to contain `In the inspected base`. The run passed the
+other 1517 tests. Its failed log is preserved in
+`/home/prem/validation/lld-concurrency-ci-initial-failure.log`.
+
+### 3. Root Cause
+Reconciliation with merged PR #200 updated the lesson and coverage, but omitted
+the dedicated UI assertion that encoded the previous unreleased-source narrative.
+
+### 4. Diagnostic Commands
+Inspect the failed GitHub Actions log and the evidence guard in
+`frontend/src/__tests__/semaphoresLesson.test.jsx`. Recheck that file with Vitest.
+
+### 5. Step-by-Step Resolution
+1. Confirm PR #200 is merged and its permit cleanup is independently verified.
+2. Align the guard with the released finally cleanup and retained broken-barrier
+   limitation; reject stale claims that the correction remains unmerged.
+3. The focused final recheck passes all six tests with scoped ESLint clean.
+   Full regression and pinned-head CI remain required before merge.
+
+### 6. Preventative Measures
+Update source evidence, lesson prose, coverage and their semantic assertions in
+one integration concern. Run the affected lesson suite after reconciling an
+external source fix, before treating earlier author checks as final release proof.

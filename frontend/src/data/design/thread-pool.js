@@ -34,8 +34,8 @@ export default {
       methods: [
         { name: 'submit(taskName, runnable)', returns: 'SubmitResult', description: 'The core/queue/max decision, in order, under lock; falls through to the configured RejectionPolicy only once none of the three paths has room' },
         { name: 'takeTask(worker)', returns: 'PoolTask', description: 'Called only by a worker\'s own thread: blocks for the next queued task, or returns null (telling the worker to retire) once idle-timeout or shutdown-with-nothing-left applies' },
-        { name: 'runTask(task, worker)', returns: 'void', description: 'Executes outside the lock: marks RUNNING, runs the Runnable, marks COMPLETED' },
-        { name: 'shutdown() / shutdownNow()', returns: 'void / List<PoolTask>', description: 'Graceful drain-then-stop vs. immediate queue-drop + worker interruption' },
+        { name: 'runTask(task, worker)', returns: 'void', description: 'Executes outside the lock: marks RUNNING, runs the Runnable and marks COMPLETED in finally; completedCount counts finished attempts, including failures, not successful results' },
+        { name: 'shutdown() / shutdownNow()', returns: 'void / List<PoolTask>', description: 'Graceful drain-then-stop vs. immediate queue-drop + worker interruption. Exceptionally exited workers are not replaced; with no surviving workers, queued work requires explicit shutdownNow to reject and return it before termination. Termination tracks registered workers and queued tasks, not already-running caller executions; drained Runnable ownership returns to the caller without a Future-cancellation promise' },
         { name: 'resize(core, max)', returns: 'void', description: 'Updates the two size fields; a larger core is grown lazily on the next submission, matching ThreadPoolExecutor rather than eagerly spinning up idle workers' }
       ]
     },
@@ -47,7 +47,7 @@ export default {
         { name: 'firstTask', type: 'PoolTask', description: 'A task handed directly at construction, run before ever calling takeTask() — how a freshly-spawned worker\'s own task bypasses the shared queue' }
       ],
       methods: [
-        { name: 'run()', returns: 'void', description: 'Runs firstTask if present, then loops on pool.takeTask(this) until it returns null' }
+        { name: 'run()', returns: 'void', description: 'Runs firstTask if present, then loops on pool.takeTask(this) until it returns null; finally deregisters exactly once, including unchecked task failure, which still propagates' }
       ]
     },
     {

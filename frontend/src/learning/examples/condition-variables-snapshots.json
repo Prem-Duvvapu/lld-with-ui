@@ -1,0 +1,122 @@
+[
+  {
+    "title": "Publish before waiting",
+    "explanation": "The plain ready-first case returns exact text immediately. A signal is not a stored event; the retained predicate is what matters.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Predicate observation",
+        "fields": [
+          {
+            "name": "plainReady",
+            "value": true
+          },
+          {
+            "name": "text",
+            "value": "  ready  "
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Release while awaiting",
+    "explanation": "The reader reaches its false-predicate loop; the controller subsequently acquires the same lock, which await released.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Predicate observation",
+        "fields": [
+          {
+            "name": "controllerAcquired",
+            "value": true
+          },
+          {
+            "name": "ready",
+            "value": false
+          },
+          {
+            "name": "readerCompleted",
+            "value": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Signal while retaining the lock",
+    "explanation": "The controller signals with ready still false. It continues to own the lock, so the reader cannot finish its guarded operation.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Predicate observation",
+        "fields": [
+          {
+            "name": "signaled",
+            "value": true
+          },
+          {
+            "name": "ready",
+            "value": false
+          },
+          {
+            "name": "controllerStillOwns",
+            "value": true
+          },
+          {
+            "name": "readerCompleted",
+            "value": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Recheck the predicate",
+    "explanation": "A false predicate was checked again and the reader has not completed. The experiment deliberately signaled without changing readiness; it does not prove a spontaneous JVM spurious wakeup occurred.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Predicate observation",
+        "fields": [
+          {
+            "name": "recheckedFalse",
+            "value": true
+          },
+          {
+            "name": "ready",
+            "value": false
+          },
+          {
+            "name": "readerCompleted",
+            "value": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Publish and finish",
+    "explanation": "The controller sets ready under the lock and signals. After reacquiring and checking the predicate, the reader completes and is joined.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Predicate observation",
+        "fields": [
+          {
+            "name": "ready",
+            "value": true
+          },
+          {
+            "name": "readerCompleted",
+            "value": true
+          },
+          {
+            "name": "allStopped",
+            "value": true
+          }
+        ]
+      }
+    ]
+  }
+]

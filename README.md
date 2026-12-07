@@ -37,7 +37,7 @@ Dashboard visitor totals were not inspected. See `COMPLETION_HANDOFF.md` for evi
 ## Learn LLD concepts
 
 Open **Learn LLD concepts** from the homepage or the system learning path. `/learn`
-has a searchable curriculum catalog and thirty-nine published lessons: the
+has a searchable curriculum catalog and sixty-eight published lessons: the
 **How to Learn LLD** guide, **Classes and Objects**, **Constructors and
 Initialization**, **Access Modifiers**, **Enums**, **Interfaces**,
 **Encapsulation**, **Abstraction**, **Inheritance**, **Polymorphism**,
@@ -65,26 +65,38 @@ Initialization**, **Access Modifiers**, **Enums**, **Interfaces**,
 [**Decorator**](https://lld-with-ui.vercel.app/learn/decorator),
 [**Facade**](https://lld-with-ui.vercel.app/learn/facade),
 [**Flyweight**](https://lld-with-ui.vercel.app/learn/flyweight) and
-[**Proxy**](https://lld-with-ui.vercel.app/learn/proxy).
+[**Proxy**](https://lld-with-ui.vercel.app/learn/proxy), followed by all eleven
+behavioral patterns, from **Iterator** through **Interpreter**.
 The guided sequence puts published prerequisites before dependents. Its later lessons are
 DRY → YAGNI → KISS → SOLID Pictures → SOLID Code → Sequence → Activity → State Machine.
 It continues Singleton → Factory Method → Abstract Factory → Builder → Prototype.
 It then continues Adapter → Bridge → Composite → Decorator → Facade → Flyweight → Proxy.
-The final page suggests the first ready planned topic, currently Iterator.
+It continues Iterator → Observer → Strategy → Command → State → Template Method →
+Visitor → Mediator → Memento → Chain of Responsibility → Interpreter.
+It then continues through all eighteen concurrency lessons, from Introduction to
+Concurrency through Reader-Writer. The final page suggests the planned interview
+lesson.
 The SOLID pair shares five before/after responsibility pictures, canonical Java,
 verified recorded results and separate assessments. Release evidence and remaining
 gates are tracked in `COMPLETION_HANDOFF.md`. The catalog
 supports available/roadmap views, outcome search, section/review/bookmark filters,
 sorting, direct bookmarks and return navigation. Reading times and outcomes come
-from the curriculum manifest. The other 30 topics remain explicitly planned;
+from the curriculum manifest. The interview lesson remains explicitly planned;
 five proposed additions retain their labels. The capstone follows all fifteen
 individual concepts with linked reviews and an independent modeling exercise.
-All thirty-nine lessons include source-curated class models, selectable typed
+All sixty-eight lessons include source-curated class models, selectable typed
 relationships, zoom/fullscreen controls and readable text alternatives. Phase 2
 content and local visual review are complete; all UML and principles content is
-implemented, along with all five creational and seven structural patterns. The 11 behavioral patterns,
-concurrency, interview content and later release/audit gates
-remain open.
+implemented, along with all 23 design patterns and eighteen concurrency topics.
+Interview content and later release/audit gates remain open.
+
+Practice responsibility choices at `/learn/pattern-review` with ten comparison
+cases and an independent equipment-loan exercise. At `/learn/uml-review`, reconcile
+all five UML views of one Java reservation protocol, predict mismatches and model
+a separate projector-loan change. Both provide rubrics, bounded drafts that survive
+related-lesson navigation within the current tab, and explicit text export.
+Reloading or closing the tab clears these practice drafts. Neither adds a topic
+to the 69-topic curriculum or changes lesson/module progress.
 
 Each lesson connects a motivating problem, inspectable Java-verified illustrations,
 the actual Java source, a prediction question with explanations, a modeling
@@ -507,8 +519,8 @@ A domain exception never maps to a 5xx — a rule violation is the caller's prob
 ## Testing
 
 ```bash
-cd backend  && mvn test        # 3168 tests across 333 suites
-cd frontend && npx vitest run  # 1217 tests across 88 files
+cd backend  && mvn test        # 3476 tests across 365 suites
+cd frontend && npx vitest run  # 1518 tests across 122 files
 ```
 
 Six suites are cross-cutting rather than per-module, and they exist because each one

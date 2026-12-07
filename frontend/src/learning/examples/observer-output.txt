@@ -1,0 +1,8 @@
+plain: [  Open  ] / [  Open  ]
+duplicate added: false
+first failures: 0
+change failures: 0
+during change: [  Open  , Change] / [  Open  , Change] / []
+next failures: 0
+nested failures: 1
+final: [  Open  , Change, Next, Final] / [  Open  , Change] / [Next, Final]

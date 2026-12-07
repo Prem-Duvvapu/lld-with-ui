@@ -1,0 +1,102 @@
+[
+  {
+    "title": "Lose a volatile increment",
+    "explanation": "Both controlled workers read 1 before either writes 2. Three is the serially expected value; volatile does not combine read and write.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Recorded Java result",
+        "fields": [
+          {
+            "name": "serialExpectedValue",
+            "value": 3
+          },
+          {
+            "name": "volatileValue",
+            "value": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Protect stock with CAS",
+    "explanation": "Eight actual workers request one of four units. Every successful CAS subtracts one; the remaining four requests observe insufficient stock.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Recorded Java result",
+        "fields": [
+          {
+            "name": "taken",
+            "value": 4
+          },
+          {
+            "name": "refused",
+            "value": 4
+          },
+          {
+            "name": "remaining",
+            "value": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Separate identity from history",
+    "explanation": "A distinct but equal String is rejected. After explicit A\u2192B\u2192the original A history, a stale identity-only CAS succeeds.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Recorded Java result",
+        "fields": [
+          {
+            "name": "equalReferenceAccepted",
+            "value": false
+          },
+          {
+            "name": "abaAccepted",
+            "value": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Reject a stale version",
+    "explanation": "The slot publishes fresh immutable snapshots at revisions 1 and 2. Returning the label to A does not restore the old snapshot identity.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Recorded Java result",
+        "fields": [
+          {
+            "name": "staleVersionRejected",
+            "value": true
+          },
+          {
+            "name": "revision",
+            "value": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Finish the experiment",
+    "explanation": "All two volatile-baseline and eight stock workers have terminated; recorded counts establish no CPU speed or scheduler fairness claim.",
+    "items": [
+      {
+        "label": "observation",
+        "typeLabel": "Recorded Java result",
+        "fields": [
+          {
+            "name": "allStopped",
+            "value": true
+          }
+        ]
+      }
+    ]
+  }
+]

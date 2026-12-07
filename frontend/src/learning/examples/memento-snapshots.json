@@ -1,0 +1,154 @@
+[
+  {
+    "title": "Copy values directly first",
+    "explanation": "The plain caller explicitly backs up and reconstructs a list and cursor; it knows the entire representation.",
+    "items": [
+      {
+        "label": "plain",
+        "typeLabel": "Direct backup",
+        "fields": [
+          {
+            "name": "line0",
+            "value": "  seed  "
+          },
+          {
+            "name": "lineCount",
+            "value": 1
+          },
+          {
+            "name": "cursor",
+            "value": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Save then edit",
+    "explanation": "History keeps an opaque snapshot. Editing the input list cannot change the editor or the saved state.",
+    "items": [
+      {
+        "label": "editor",
+        "typeLabel": "Editor",
+        "fields": [
+          {
+            "name": "line0",
+            "value": "  seed  "
+          },
+          {
+            "name": "line1",
+            "value": "next"
+          },
+          {
+            "name": "lineCount",
+            "value": 2
+          },
+          {
+            "name": "cursor",
+            "value": 2
+          },
+          {
+            "name": "historySize",
+            "value": 1
+          }
+        ],
+        "references": [
+          "editor",
+          "history.editor"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Undo the newer checkpoint",
+    "explanation": "After saving the two-line state and replacing it with a branch, undo restores both lines and cursor, then consumes one checkpoint.",
+    "items": [
+      {
+        "label": "editor",
+        "typeLabel": "Editor",
+        "fields": [
+          {
+            "name": "line0",
+            "value": "  seed  "
+          },
+          {
+            "name": "line1",
+            "value": "next"
+          },
+          {
+            "name": "lineCount",
+            "value": 2
+          },
+          {
+            "name": "cursor",
+            "value": 2
+          },
+          {
+            "name": "historySize",
+            "value": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Undo the older checkpoint",
+    "explanation": "The first checkpoint survived later edits. Restoring it leaves a one-line editor and an empty history.",
+    "items": [
+      {
+        "label": "editor",
+        "typeLabel": "Editor",
+        "fields": [
+          {
+            "name": "line0",
+            "value": "  seed  "
+          },
+          {
+            "name": "lineCount",
+            "value": 1
+          },
+          {
+            "name": "cursor",
+            "value": 1
+          },
+          {
+            "name": "historySize",
+            "value": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Reject another originator’s snapshot",
+    "explanation": "Even another empty editor’s valid snapshot belongs to that editor. Rejection preserves the target state.",
+    "items": [
+      {
+        "label": "editor",
+        "typeLabel": "Editor",
+        "fields": [
+          {
+            "name": "message",
+            "value": "foreign snapshot"
+          },
+          {
+            "name": "line0",
+            "value": "  seed  "
+          },
+          {
+            "name": "lineCount",
+            "value": 1
+          },
+          {
+            "name": "cursor",
+            "value": 1
+          },
+          {
+            "name": "historySize",
+            "value": 0
+          }
+        ]
+      }
+    ]
+  }
+]

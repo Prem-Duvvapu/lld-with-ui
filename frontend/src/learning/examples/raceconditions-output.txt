@@ -1,0 +1,5 @@
+sequential increments: 2
+controlled split increments: 1
+complete critical sections: 2
+capacity winners: 1, count=1
+owned workers cleanedUp: true

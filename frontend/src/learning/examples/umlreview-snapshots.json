@@ -1,0 +1,278 @@
+[
+  {
+    "title": "initial",
+    "explanation": "Construction sets DRAFT, zero attendees and the fixed member. No command has returned yet.",
+    "items": [
+      {
+        "label": "reservation",
+        "typeLabel": "Reservation",
+        "fields": [
+          {
+            "name": "memberId",
+            "value": "M1"
+          },
+          {
+            "name": "roomId",
+            "value": "R1"
+          },
+          {
+            "name": "state",
+            "value": "DRAFT"
+          },
+          {
+            "name": "attendees",
+            "value": 0
+          },
+          {
+            "name": "complete",
+            "value": false
+          }
+        ]
+      },
+      {
+        "label": "returned outcome",
+        "typeLabel": "Outcome observation",
+        "fields": [
+          {
+            "name": "accepted",
+            "value": null
+          },
+          {
+            "name": "rejection",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "request(0)",
+    "explanation": "Invalid input returns normally and preserves DRAFT and zero attendees.",
+    "items": [
+      {
+        "label": "reservation",
+        "typeLabel": "Reservation",
+        "fields": [
+          {
+            "name": "memberId",
+            "value": "M1"
+          },
+          {
+            "name": "roomId",
+            "value": "R1"
+          },
+          {
+            "name": "state",
+            "value": "DRAFT"
+          },
+          {
+            "name": "attendees",
+            "value": 0
+          },
+          {
+            "name": "complete",
+            "value": false
+          }
+        ]
+      },
+      {
+        "label": "returned outcome",
+        "typeLabel": "Outcome observation",
+        "fields": [
+          {
+            "name": "accepted",
+            "value": false
+          },
+          {
+            "name": "rejection",
+            "value": "Attendees must be 1..4"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "request(2)",
+    "explanation": "A valid request records two attendees and enters REQUESTED. It does not claim room capacity across reservations.",
+    "items": [
+      {
+        "label": "reservation",
+        "typeLabel": "Reservation",
+        "fields": [
+          {
+            "name": "memberId",
+            "value": "M1"
+          },
+          {
+            "name": "roomId",
+            "value": "R1"
+          },
+          {
+            "name": "state",
+            "value": "REQUESTED"
+          },
+          {
+            "name": "attendees",
+            "value": 2
+          },
+          {
+            "name": "complete",
+            "value": false
+          }
+        ]
+      },
+      {
+        "label": "returned outcome",
+        "typeLabel": "Outcome observation",
+        "fields": [
+          {
+            "name": "accepted",
+            "value": true
+          },
+          {
+            "name": "rejection",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "approve()",
+    "explanation": "Approval accepts only REQUESTED. Approval remains cancellable; it is not lifecycle completion.",
+    "items": [
+      {
+        "label": "reservation",
+        "typeLabel": "Reservation",
+        "fields": [
+          {
+            "name": "memberId",
+            "value": "M1"
+          },
+          {
+            "name": "roomId",
+            "value": "R1"
+          },
+          {
+            "name": "state",
+            "value": "APPROVED"
+          },
+          {
+            "name": "attendees",
+            "value": 2
+          },
+          {
+            "name": "complete",
+            "value": false
+          }
+        ]
+      },
+      {
+        "label": "returned outcome",
+        "typeLabel": "Outcome observation",
+        "fields": [
+          {
+            "name": "accepted",
+            "value": true
+          },
+          {
+            "name": "rejection",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "cancel()",
+    "explanation": "Cancellation retains the historical attendees and completes this one reservation lifecycle.",
+    "items": [
+      {
+        "label": "reservation",
+        "typeLabel": "Reservation",
+        "fields": [
+          {
+            "name": "memberId",
+            "value": "M1"
+          },
+          {
+            "name": "roomId",
+            "value": "R1"
+          },
+          {
+            "name": "state",
+            "value": "CANCELLED"
+          },
+          {
+            "name": "attendees",
+            "value": 2
+          },
+          {
+            "name": "complete",
+            "value": true
+          }
+        ]
+      },
+      {
+        "label": "returned outcome",
+        "typeLabel": "Outcome observation",
+        "fields": [
+          {
+            "name": "accepted",
+            "value": true
+          },
+          {
+            "name": "rejection",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "approve() after cancel",
+    "explanation": "A later approval returns rejection normally, preserving every stored field and the completed outcome.",
+    "items": [
+      {
+        "label": "reservation",
+        "typeLabel": "Reservation",
+        "fields": [
+          {
+            "name": "memberId",
+            "value": "M1"
+          },
+          {
+            "name": "roomId",
+            "value": "R1"
+          },
+          {
+            "name": "state",
+            "value": "CANCELLED"
+          },
+          {
+            "name": "attendees",
+            "value": 2
+          },
+          {
+            "name": "complete",
+            "value": true
+          }
+        ]
+      },
+      {
+        "label": "returned outcome",
+        "typeLabel": "Outcome observation",
+        "fields": [
+          {
+            "name": "accepted",
+            "value": false
+          },
+          {
+            "name": "rejection",
+            "value": "Approve requires REQUESTED"
+          }
+        ]
+      }
+    ]
+  }
+]

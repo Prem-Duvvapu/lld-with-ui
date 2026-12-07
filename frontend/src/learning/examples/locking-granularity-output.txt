@@ -1,0 +1,5 @@
+{plainFirst=7, plainSecond=13, plainTotal=20}
+{fineGrained=false, otherKeyAcquired=false}
+{fineGrained=true, otherKeyAcquired=true}
+{first=7, second=13, total=20}
+{rejected=true, first=7, second=13, total=20, allStopped=true}

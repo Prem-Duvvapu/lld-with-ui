@@ -1,16 +1,12 @@
 # LLD Learning Curriculum Plan
 
-Saved: 2026-10-17. Updated: 2026-12-01. Status: 39 lessons implemented in the
-current integration: How to Learn LLD, all fifteen OOP/relationship concepts,
-the connected capstone, all five dedicated UML lessons, all five principles
-lessons, all five creational patterns and all seven structural patterns. Each has
-a source-curated class model. Phases 2/3 content and local review are complete.
-Phase 4 has twelve of 23 patterns; all 11 behavioral patterns and cross-pattern
-comparison/application work remain open. The 11 behavioral patterns, 18 concurrency
-topics and interview lesson account for 30 planned topics.
-Whole-curriculum integration/release and the independent 60-module UX audit remain
-open. Application source status, combined validation and production release are
-distinct gates; see the current release evidence below and in the release PR.
+Saved: 2026-10-17. Updated: 2026-12-01. Status: **68 published / 1 planned topics**.
+All previously published lessons and eighteen concurrency lessons have canonical
+Java, recorded results and source-curated class models. The **interview lesson**
+remains planned; its draft is not published. Pattern comparison/application and
+recurring-domain UML practice are delivered. PR #199 closes the scoped pattern
+release. Concurrency combined regression, browser and production release checks,
+whole-curriculum integration and the **59 remaining module audits** stay open.
 
 This plan covers the requested learning curriculum inside `lld-with-ui`. It is
 separate from the existing 60-module implementation roadmap and the UI/UX work
@@ -180,8 +176,8 @@ status and the other applications' storage.
 
 ## Delivery phases and exit gates
 
-The reference slice and the Phase 0 evidence mapping are implemented. Content delivery
-for the remaining topics is still open; an audited gap is not a published lesson.
+The reference slice and the Phase 0 evidence mapping are implemented. Interview content delivery
+is still open; published content and release verification remain separate gates.
 
 - [x] **Phase 0 — Coverage audit:** map every requested topic to source evidence,
   missing content, prerequisites, exercises, and intended module connections.
@@ -201,14 +197,13 @@ for the remaining topics is still open; an audited gap is not a published lesson
   content phases and the separate module UX audit remain open. This checkbox
   covers the individual lessons; the recurring-domain UML exercise is still an
   explicit Phase 7 integration requirement.
-- [ ] **Phase 4 — Patterns:** the five creational and seven structural patterns
-  are implemented; all 11 behavioral patterns remain. Continue small reviewed
-  batches with comparisons, tradeoffs, verified code and independent exercises.
-  Cross-pattern comparison/application assessment remains open. Structural combined
-  regression, browser and release gates are still parent-owned; creational release
-  evidence does not validate the structural batch.
-- [ ] **Phase 5 — Concurrency:** deliver foundations, primitives, challenges,
-  and patterns, with accurately labeled illustrations and safe Java experiments.
+- [x] **Phase 4 — Patterns:** all 23 pattern lessons and the cross-pattern
+  comparison/application assessment are delivered and locally reviewed. PR #198
+  released structural lessons; PR #199 completed behavioral/practice release
+  checks with the production evidence recorded below.
+- [ ] **Phase 5 — Concurrency:** all eighteen foundations, primitives, challenges
+  and patterns lessons are delivered with bounded Java experiments and recorded
+  observations. Combined regression, browser and production release checks remain pending.
 - [ ] **Phase 6 — Interview preparation:** deliver the framework, worked example,
   guided and independent mocks, timing, and self-assessment rubric.
 - [ ] **Phase 7 — Integration and release:** verify complete topic coverage,
@@ -796,3 +791,113 @@ lesson** account for the other 19 planned deliveries. Recurring-domain compariso
 across all five UML views, later integration/release gates and the independent
 60-module UX audit remain open. The earlier dated checkpoints above retain their
 historical counts and release evidence; they do not close these current gaps.
+
+
+## Behavioral integration and pattern decisions — 2026-12-01
+
+The canonical manifest records **50 published / 19 planned topics**. Guided order
+continues Proxy → Iterator → Observer → Strategy → Command → State → Template
+Method → Visitor → Mediator → Memento → Chain of Responsibility → Interpreter.
+Interpreter retains its proposed-addition label. The first ready planned topic
+is Introduction to Concurrency. E57–E67 record each new canonical example,
+independent exercise and exact production mapping limits. All eleven authors'
+focused checks pass: 117 Java and 61 UI checks; parent full checks remain separate.
+
+`/learn/pattern-review` is comparison/application practice, not a seventieth
+lesson or a mastery score. It asks learners to choose responsibility boundaries
+without being given a pattern name, explain alternatives and justify a plain
+solution where adequate. It covers Factory Method/Abstract Factory/simple
+factories and Builder, State/Strategy, Template Method/Strategy, Adapter/Decorator/Proxy,
+Bridge/Adapter, Observer/Mediator and Singleton/assembly-owned lifetimes.
+An independent equipment-loan exercise changes one requirement after the plain
+model and provides a rubric plus weak/strong reasoning examples. Drafts survive
+related-concept navigation within the tab; copy/export is available before a
+reload or close. They are bounded and separate from lesson/module storage.
+
+The initial nine-case practice slice passed 23 focused and 116 catalog/journey
+integration checks plus 264 frozen-build checks. Peer review then identified the
+required Builder construction comparison; the expanded ten-case result is
+recorded with parent validation in both themes at 320/390/768/1440px. RCA-145 records
+the input-width correction; RCA-146 makes state-machine legends model-specific
+for honest reuse; RCA-147 corrects the Coupon stop-policy context. These scoped
+checks do not replace combined behavioral review, normal CI or production proof.
+
+PR #198 released the structural batch as `1e03cef` with all seven checks green,
+3168 backend and 1217 frontend tests. Both deployments succeeded. Real-network
+review passes 980 checks across four light/dark mobile/desktop contexts and
+624 asset responses with correct JavaScript/CSS MIME types. This closes that
+scoped release gate, not the remaining **18 concurrency topics**, **interview
+lesson**, recurring-domain UML assessment, later integration or 60-module audit.
+
+
+### Recurring-domain UML practice integration
+
+`/learn/uml-review` is application practice outside the canonical 69-topic
+inventory. One six-file Java protocol connects Class, Use Case, Sequence,
+Activity and State Machine views through the same reservation/member identities,
+commands, guard ordering and normal rejected outcomes. The six recorded
+observations remain readable together. Three mismatch predictions and a distinct
+projector-loan exercise require learners to reconcile all five views and add a
+new decline branch; a rubric and weak/strong reasoning examples support human
+review without automatic diagram grading or mastery claims.
+
+The companion Java test checks all four states against all three commands,
+extreme attendee counts, unchanged rejection fields, immutable historical
+outcomes, exact output/scalars and negative private-access boundaries. Eleven
+focused Java and nine author UI checks pass. Independent peer review found no
+cross-view semantic discrepancy. Parent adds catalog/breadcrumb links, related
+concept links, bounded tab-session draft continuity, explicit copy/export and
+keyboard-scrollable source regions. Reload/close behavior is stated. The
+renderer’s authored legend API prevents unrelated reservation timing claims.
+Combined regression and frozen-build actual-route visual review now pass as
+recorded below. CI and deployed review remain release gates for this scoped
+assessment; Phase 7 is not complete.
+
+### Combined local validation checkpoint
+
+Full Maven package passes **3296 tests /345 suites**; the full frontend suite
+passes **1349 tests /103 files** with one worker and a 30s CLI allowance, without
+changing repository or CI defaults. Lint reports zero errors /14 existing warnings.
+The production build passes budgets at **315022-byte entry /45643-byte largest
+non-entry**. The frozen bundle passes **1784 behavioral-lesson checks**, **288
+ten-case pattern-practice checks** and **456 connected-UML checks**, each across
+eight light/dark ×320/390/768/1440 contexts. Extra reading-view screenshots and
+representative mobile/desktop captures were inspected. Real reference navigation
+preserves bounded practice drafts, export snapshots and catalog focus. Earlier
+harness/test failures remain preserved; only complete final green runs count.
+This closes combined local review for this batch. Normal CI, merge and production
+resource checks remain before its release; Phase 4 stays open until those pass.
+The recurring-domain UML assessment is implemented and locally verified; it does
+not close the remaining whole-curriculum or 60-module UX audit requirements.
+
+
+## Concurrency publication and pattern release checkpoint — 2026-12-01
+
+The manifest records **68 published / 1 planned topics**, preserving 69 stable IDs,
+catalog grouping and five proposed-addition labels. Interview preparation stays
+planned. Guided order continues Interpreter → Introduction to Concurrency →
+Concurrency vs Parallelism → Processes vs Threads → Thread Lifecycle → Race
+Conditions → Mutex → Semaphores → Condition Variables → Locking Granularity →
+Reentrant Locks → Deadlock → Livelock → Timed Locking → CAS → Signaling →
+Producer–Consumer → Thread Pool → Reader–Writer. Deadlock precedes Timed Locking
+and Producer–Consumer precedes Thread Pool to satisfy existing prerequisites.
+Reading estimates and outcomes remain manifest metadata. E68–E85 record canonical
+sources, fixtures, dedicated tests, independent exercises and bounded mappings.
+
+The eighteen frozen author slices report **157 focused Java /104 focused UI checks**,
+including final pattern checks at 37 Java /20 UI. Global publication validation passes 241 distinct checks across seven files with
+one worker and a 30s test allowance; scoped lint has zero errors or warnings. The
+first run passed 240/241; a collapsed-roadmap test expectation was corrected and
+the affected catalog file then passed 36/36. Parent combined regression and release
+are separate.
+Phase 5 content is delivered while its combined release gates remain pending.
+Phase 6, Phase 7 and the independent 59 remaining module audits remain open.
+
+PR #199 merged as 856c1ef73a69a632138860a91361907a0c7c5d39 after all seven checks
+were green at head 9a6b4cf. Parent reports Vercel 8206257691 and backend 8206250225
+deployments succeeded. Read-only real-network review passed 892 behavioral,
+228 connected-UML and 144 pattern-practice checks, each across four light/dark
+390/1440px contexts with correct JavaScript/CSS MIME responses. Together with prior
+local review this closes Phase 4 and the scoped recurring-domain UML release,
+not the whole-curriculum or module-audit gates. Earlier dated counts and pending
+release notes are historical checkpoints superseded by this entry.

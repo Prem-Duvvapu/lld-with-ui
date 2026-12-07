@@ -1,0 +1,131 @@
+[
+  {
+    "title": "Direct peers first",
+    "explanation": "The direct button reads and clears its field. Whitespace is kept; both peers know each other.",
+    "items": [
+      {
+        "label": "plain",
+        "typeLabel": "PlainForm",
+        "fields": [
+          {
+            "name": "lastSubmitted",
+            "value": "  draft  "
+          },
+          {
+            "name": "enabled",
+            "value": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "A field reports an edit",
+    "explanation": "The field sends changed(this, text). ReviewForm updates both peers without either peer retaining the other.",
+    "items": [
+      {
+        "label": "form",
+        "typeLabel": "ReviewForm",
+        "fields": [
+          {
+            "name": "text",
+            "value": "  draft  "
+          },
+          {
+            "name": "enabled",
+            "value": true
+          },
+          {
+            "name": "lastSubmitted",
+            "value": null
+          }
+        ],
+        "references": [
+          "form",
+          "form.field.mediator",
+          "form.button.mediator"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Reject a foreign sender",
+    "explanation": "Identity is checked before text validation or updates. The registered peers retain their state.",
+    "items": [
+      {
+        "label": "form",
+        "typeLabel": "ReviewForm",
+        "fields": [
+          {
+            "name": "message",
+            "value": "foreign field"
+          },
+          {
+            "name": "text",
+            "value": "  draft  "
+          },
+          {
+            "name": "enabled",
+            "value": true
+          },
+          {
+            "name": "lastSubmitted",
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "The button reports a click",
+    "explanation": "The mediator keeps the exact submitted text, clears the field and disables the button.",
+    "items": [
+      {
+        "label": "form",
+        "typeLabel": "ReviewForm",
+        "fields": [
+          {
+            "name": "text",
+            "value": ""
+          },
+          {
+            "name": "enabled",
+            "value": false
+          },
+          {
+            "name": "lastSubmitted",
+            "value": "  draft  "
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Reject a repeated click",
+    "explanation": "A disabled click is rejected without changing the last submitted text. This is in-memory coordination, not network submission.",
+    "items": [
+      {
+        "label": "form",
+        "typeLabel": "ReviewForm",
+        "fields": [
+          {
+            "name": "message",
+            "value": "nothing to submit"
+          },
+          {
+            "name": "text",
+            "value": ""
+          },
+          {
+            "name": "enabled",
+            "value": false
+          },
+          {
+            "name": "lastSubmitted",
+            "value": "  draft  "
+          }
+        ]
+      }
+    ]
+  }
+]

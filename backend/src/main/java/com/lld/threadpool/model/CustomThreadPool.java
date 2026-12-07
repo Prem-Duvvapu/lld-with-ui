@@ -129,9 +129,12 @@ public class CustomThreadPool {
         // CALLER_RUNS: execute outside the lock, on the submitting thread, no worker involved.
         callerRunCount.incrementAndGet();
         task.setStatus(TaskStatus.RUNNING);
-        callerRunTask.run();
-        task.setStatus(TaskStatus.COMPLETED);
-        completedCount.incrementAndGet();
+        try {
+            callerRunTask.run();
+        } finally {
+            task.setStatus(TaskStatus.COMPLETED);
+            completedCount.incrementAndGet();
+        }
         return new SubmitResult(taskId, taskName, SubmitOutcome.RAN_ON_CALLER, null);
     }
 
@@ -211,7 +214,8 @@ public class CustomThreadPool {
     }
 
     /** Called by a {@link Worker}'s own thread, outside {@link #lock}, so a slow task never blocks
-     *  submission or its siblings. */
+     *  submission or its siblings. Completion counts an execution that ended, including one that
+     *  threw; the exception still escapes to the worker thread's uncaught-exception handler. */
     void runTask(PoolTask task, Worker worker) {
         task.setWorkerName(worker.getName());
         task.setStatus(TaskStatus.RUNNING);
@@ -229,7 +233,7 @@ public class CustomThreadPool {
         try {
             workers.remove(worker);
             workerCount--;
-            if ((shuttingDown || terminatingNow) && workers.isEmpty()) {
+            if ((shuttingDown || terminatingNow) && workers.isEmpty() && queue.isEmpty()) {
                 terminated = true;
                 terminationLatch.countDown();
             }
@@ -239,12 +243,14 @@ public class CustomThreadPool {
     }
 
     /** Stops accepting new tasks; existing workers keep draining the queue until it's empty, then
-     *  retire. Never interrupts a task already running. */
+     *  retire. Never interrupts a task already running. Workers that exit exceptionally are not
+     *  automatically replaced. If none remain to drain pending work, graceful termination stays
+     *  incomplete; {@link #shutdownNow()} can explicitly reject and return that pending work. */
     public void shutdown() {
         lock.lock();
         try {
             shuttingDown = true;
-            if (workers.isEmpty()) {
+            if (workers.isEmpty() && queue.isEmpty()) {
                 terminated = true;
                 terminationLatch.countDown();
             }
@@ -271,7 +277,7 @@ public class CustomThreadPool {
             for (Worker w : workers) {
                 w.getThread().interrupt();
             }
-            if (workers.isEmpty()) {
+            if (workers.isEmpty() && queue.isEmpty()) {
                 terminated = true;
                 terminationLatch.countDown();
             }
@@ -342,6 +348,8 @@ public class CustomThreadPool {
         return submittedCount.get();
     }
 
+    /** Number of execution attempts that ended, normally or exceptionally, on workers or callers.
+     *  This is not a success count; never-started rejected/queued tasks are not completed. */
     public long getCompletedCount() {
         return completedCount.get();
     }

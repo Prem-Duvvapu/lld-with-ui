@@ -1,0 +1,111 @@
+[
+  {
+    "title": "Direct conditional alternative",
+    "explanation": "A local conditional moves a phase string for one known event. More event/state combinations motivate separate state behaviors.",
+    "items": [
+      {
+        "label": "plain",
+        "typeLabel": "Direct result",
+        "fields": [
+          {
+            "name": "phase",
+            "value": "SCHEDULED"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Schedule through DraftState",
+    "explanation": "Publication dispatches schedule to DraftState; the context checks its allowed target before assignment.",
+    "items": [
+      {
+        "label": "story",
+        "typeLabel": "Publication",
+        "fields": [
+          {
+            "name": "phase",
+            "value": "SCHEDULED"
+          },
+          {
+            "name": "title",
+            "value": "  Map room  "
+          }
+        ],
+        "references": [
+          "state : ScheduledState"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Reject edit in ScheduledState",
+    "explanation": "The scheduled handler rejects before title validation or replacement. Both fields retain their previous values.",
+    "items": [
+      {
+        "label": "rejection",
+        "typeLabel": "Event result",
+        "fields": [
+          {
+            "name": "message",
+            "value": "edit rejected in SCHEDULED"
+          },
+          {
+            "name": "phase",
+            "value": "SCHEDULED"
+          },
+          {
+            "name": "title",
+            "value": "  Map room  "
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Cancel then edit in DraftState",
+    "explanation": "Cancel follows SCHEDULED → DRAFT. The same edit event is now accepted without changing the caller.",
+    "items": [
+      {
+        "label": "story",
+        "typeLabel": "Publication",
+        "fields": [
+          {
+            "name": "phase",
+            "value": "DRAFT"
+          },
+          {
+            "name": "title",
+            "value": "Evening map"
+          }
+        ],
+        "references": [
+          "state : DraftState"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Publish after rescheduling",
+    "explanation": "DRAFT → SCHEDULED → PUBLISHED follows the statechart. PUBLISHED has no outgoing event transitions; it retains readable data.",
+    "items": [
+      {
+        "label": "story",
+        "typeLabel": "Publication",
+        "fields": [
+          {
+            "name": "phase",
+            "value": "PUBLISHED"
+          },
+          {
+            "name": "title",
+            "value": "Evening map"
+          }
+        ],
+        "references": [
+          "state : PublishedState"
+        ]
+      }
+    ]
+  }
+]

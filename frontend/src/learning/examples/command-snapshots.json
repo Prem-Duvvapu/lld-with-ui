@@ -1,0 +1,147 @@
+[
+  {
+    "title": "Direct shift and restore",
+    "explanation": "The plain local calculation keeps its own saved scalar. It needs no command object for one known caller.",
+    "items": [
+      {
+        "label": "plain",
+        "typeLabel": "Direct result",
+        "fields": [
+          {
+            "name": "shifted",
+            "value": 14
+          },
+          {
+            "name": "restored",
+            "value": 10
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Submit first command",
+    "explanation": "The invoker records first only after successful execution. The receiver saves the applied identity to guard undo order.",
+    "items": [
+      {
+        "label": "cursor",
+        "typeLabel": "Cursor",
+        "fields": [
+          {
+            "name": "position",
+            "value": 14
+          }
+        ],
+        "references": [
+          "first : ShiftCommand"
+        ]
+      },
+      {
+        "label": "history",
+        "typeLabel": "CommandHistory",
+        "fields": [
+          {
+            "name": "size",
+            "value": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Submit second command",
+    "explanation": "A fresh command shifts by -3. The history and receiver each retain command identities for different responsibilities.",
+    "items": [
+      {
+        "label": "cursor",
+        "typeLabel": "Cursor",
+        "fields": [
+          {
+            "name": "position",
+            "value": 11
+          }
+        ],
+        "references": [
+          "second : ShiftCommand",
+          "first : ShiftCommand"
+        ]
+      },
+      {
+        "label": "history",
+        "typeLabel": "CommandHistory",
+        "fields": [
+          {
+            "name": "size",
+            "value": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Reject an older undo",
+    "explanation": "Trying first.undo while second is active fails before either cursor or history changes.",
+    "items": [
+      {
+        "label": "rejection",
+        "typeLabel": "Undo result",
+        "fields": [
+          {
+            "name": "message",
+            "value": "undo newest first"
+          },
+          {
+            "name": "position",
+            "value": 11
+          },
+          {
+            "name": "history",
+            "value": 2
+          },
+          {
+            "name": "firstActive",
+            "value": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Undo newest then oldest",
+    "explanation": "The invoker removes each entry only after its undo succeeds. Undo restores saved values, including extreme deltas safely.",
+    "items": [
+      {
+        "label": "after newest",
+        "typeLabel": "Undo result",
+        "fields": [
+          {
+            "name": "position",
+            "value": 14
+          },
+          {
+            "name": "history",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "label": "after oldest",
+        "typeLabel": "Undo result",
+        "fields": [
+          {
+            "name": "position",
+            "value": 10
+          },
+          {
+            "name": "history",
+            "value": 0
+          },
+          {
+            "name": "firstActive",
+            "value": false
+          }
+        ]
+      }
+    ]
+  }
+]

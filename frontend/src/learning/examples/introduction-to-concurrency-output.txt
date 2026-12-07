@@ -1,0 +1,5 @@
+sequentialWins=1
+readsReady=2
+brokenWins=2, remaining=0
+guardedWins=1, remaining=0
+interruptedTaskStopped=true, workersStopped=true

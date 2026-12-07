@@ -1,0 +1,6 @@
+initial: state=DRAFT attendees=0 accepted=null rejection=null
+request(0): state=DRAFT attendees=0 accepted=false rejection=Attendees must be 1..4
+request(2): state=REQUESTED attendees=2 accepted=true rejection=null
+approve(): state=APPROVED attendees=2 accepted=true rejection=null
+cancel(): state=CANCELLED attendees=2 accepted=true rejection=null
+approve() after cancel: state=CANCELLED attendees=2 accepted=false rejection=Approve requires REQUESTED

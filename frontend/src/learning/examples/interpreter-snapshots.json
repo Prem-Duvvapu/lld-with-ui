@@ -1,0 +1,120 @@
+[
+  {
+    "title": "Run the fixed Boolean expression",
+    "explanation": "A direct expression is sufficient for this fixed policy. No syntax-tree objects exist yet.",
+    "items": [
+      {
+        "label": "plain",
+        "typeLabel": "Direct result",
+        "fields": [
+          {
+            "name": "paid",
+            "value": true
+          },
+          {
+            "name": "invited",
+            "value": false
+          },
+          {
+            "name": "blocked",
+            "value": false
+          },
+          {
+            "name": "eligible",
+            "value": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Interpret the first context",
+    "explanation": "Each operator delegates interpretation to its children; Variable obtains a Boolean from the context. Parentheses describe tree structure, with no parser precedence rule to infer.",
+    "items": [
+      {
+        "label": "rule",
+        "typeLabel": "And",
+        "fields": [
+          {
+            "name": "description",
+            "value": "((paid OR invited) AND NOT(blocked))"
+          },
+          {
+            "name": "eligible",
+            "value": true
+          }
+        ],
+        "references": [
+          "first : Context"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Reuse one tree with two context snapshots",
+    "explanation": "Changing the caller map does not change the saved Context. A newly constructed Context sees blocked=true and produces false.",
+    "items": [
+      {
+        "label": "contexts",
+        "typeLabel": "Interpretation results",
+        "fields": [
+          {
+            "name": "changedEligible",
+            "value": false
+          },
+          {
+            "name": "savedEligible",
+            "value": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Skip interpretation, retain the full description",
+    "explanation": "paid is true, so OR skips missing. describe still renders both children. Directly reading missing would throw; the description is not an evaluation trace.",
+    "items": [
+      {
+        "label": "skipped",
+        "typeLabel": "Or",
+        "fields": [
+          {
+            "name": "description",
+            "value": "(paid OR missing)"
+          },
+          {
+            "name": "result",
+            "value": true
+          }
+        ],
+        "references": [
+          "first : Context"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Reject malformed construction and an unbound terminal",
+    "explanation": "A null right child rejects construction. Reading an absent variable is an error when actually reached. Neither failure changes the original syntax tree or saved context.",
+    "items": [
+      {
+        "label": "failures",
+        "typeLabel": "Validation results",
+        "fields": [
+          {
+            "name": "constructionRejection",
+            "value": "right is required"
+          },
+          {
+            "name": "evaluationRejection",
+            "value": "Unknown variable: missing"
+          },
+          {
+            "name": "afterEligible",
+            "value": true
+          }
+        ]
+      }
+    ]
+  }
+]

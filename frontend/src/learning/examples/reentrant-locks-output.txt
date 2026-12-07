@@ -1,0 +1,5 @@
+{plainValue=1, nestedValue=1}
+{holdCount=1, owner=true}
+{holdCount=2, otherExcluded=true, wrongUnlockRejected=true, interruptibleRejected=true}
+{holdCount=1, owner=true}
+{holdCount=0, plainAcquired=true, interruptPreserved=true, allStopped=true}
