@@ -1,0 +1,480 @@
+{
+  "runId": "1403cfee-d09f-4695-a50f-4ebbd8e8e6ab",
+  "n": 13,
+  "threadCount": 2,
+  "result": "foobarfoobarfoobarfoobarfoobarfoobarfoobarfoobarfoobarfoobarfoobarfoobarfoobar",
+  "startedAt": 1796650591.4259965,
+  "finishedAt": 1796650591.4301512,
+  "durationMillis": 4,
+  "elapsedNanos": 4419390,
+  "events": [
+    {
+      "sequence": 1,
+      "timestamp": 1796650591.427427,
+      "elapsedNanos": 1446299,
+      "threadName": "foo-thread",
+      "type": "FOO_ATTEMPT",
+      "item": "foo",
+      "repetition": 1
+    },
+    {
+      "sequence": 2,
+      "timestamp": 1796650591.4274588,
+      "elapsedNanos": 1467533,
+      "threadName": "foo-thread",
+      "type": "FOO_PRINTED",
+      "item": "foo",
+      "repetition": 1
+    },
+    {
+      "sequence": 3,
+      "timestamp": 1796650591.4274657,
+      "elapsedNanos": 1473902,
+      "threadName": "foo-thread",
+      "type": "FOO_ATTEMPT",
+      "item": "foo",
+      "repetition": 2
+    },
+    {
+      "sequence": 4,
+      "timestamp": 1796650591.4283593,
+      "elapsedNanos": 2374249,
+      "threadName": "bar-thread",
+      "type": "BAR_ATTEMPT",
+      "item": "bar",
+      "repetition": 1
+    },
+    {
+      "sequence": 5,
+      "timestamp": 1796650591.4283836,
+      "elapsedNanos": 2392216,
+      "threadName": "bar-thread",
+      "type": "BAR_PRINTED",
+      "item": "bar",
+      "repetition": 1
+    },
+    {
+      "sequence": 6,
+      "timestamp": 1796650591.4284372,
+      "elapsedNanos": 2447198,
+      "threadName": "bar-thread",
+      "type": "BAR_ATTEMPT",
+      "item": "bar",
+      "repetition": 2
+    },
+    {
+      "sequence": 7,
+      "timestamp": 1796650591.428504,
+      "elapsedNanos": 2516475,
+      "threadName": "foo-thread",
+      "type": "FOO_PRINTED",
+      "item": "foo",
+      "repetition": 2
+    },
+    {
+      "sequence": 8,
+      "timestamp": 1796650591.4285321,
+      "elapsedNanos": 2540896,
+      "threadName": "foo-thread",
+      "type": "FOO_ATTEMPT",
+      "item": "foo",
+      "repetition": 3
+    },
+    {
+      "sequence": 9,
+      "timestamp": 1796650591.4285939,
+      "elapsedNanos": 2603317,
+      "threadName": "bar-thread",
+      "type": "BAR_PRINTED",
+      "item": "bar",
+      "repetition": 2
+    },
+    {
+      "sequence": 10,
+      "timestamp": 1796650591.4286091,
+      "elapsedNanos": 2617687,
+      "threadName": "bar-thread",
+      "type": "BAR_ATTEMPT",
+      "item": "bar",
+      "repetition": 3
+    },
+    {
+      "sequence": 11,
+      "timestamp": 1796650591.4288292,
+      "elapsedNanos": 2839273,
+      "threadName": "foo-thread",
+      "type": "FOO_PRINTED",
+      "item": "foo",
+      "repetition": 3
+    },
+    {
+      "sequence": 12,
+      "timestamp": 1796650591.4288714,
+      "elapsedNanos": 2881375,
+      "threadName": "foo-thread",
+      "type": "FOO_ATTEMPT",
+      "item": "foo",
+      "repetition": 4
+    },
+    {
+      "sequence": 13,
+      "timestamp": 1796650591.428893,
+      "elapsedNanos": 2903211,
+      "threadName": "bar-thread",
+      "type": "BAR_PRINTED",
+      "item": "bar",
+      "repetition": 3
+    },
+    {
+      "sequence": 14,
+      "timestamp": 1796650591.4289095,
+      "elapsedNanos": 2918355,
+      "threadName": "bar-thread",
+      "type": "BAR_ATTEMPT",
+      "item": "bar",
+      "repetition": 4
+    },
+    {
+      "sequence": 15,
+      "timestamp": 1796650591.428933,
+      "elapsedNanos": 2941397,
+      "threadName": "foo-thread",
+      "type": "FOO_PRINTED",
+      "item": "foo",
+      "repetition": 4
+    },
+    {
+      "sequence": 16,
+      "timestamp": 1796650591.4289412,
+      "elapsedNanos": 2949484,
+      "threadName": "foo-thread",
+      "type": "FOO_ATTEMPT",
+      "item": "foo",
+      "repetition": 5
+    },
+    {
+      "sequence": 17,
+      "timestamp": 1796650591.4289567,
+      "elapsedNanos": 2965119,
+      "threadName": "bar-thread",
+      "type": "BAR_PRINTED",
+      "item": "bar",
+      "repetition": 4
+    },
+    {
+      "sequence": 18,
+      "timestamp": 1796650591.4289682,
+      "elapsedNanos": 2976342,
+      "threadName": "foo-thread",
+      "type": "FOO_PRINTED",
+      "item": "foo",
+      "repetition": 5
+    },
+    {
+      "sequence": 19,
+      "timestamp": 1796650591.428972,
+      "elapsedNanos": 2980060,
+      "threadName": "foo-thread",
+      "type": "FOO_ATTEMPT",
+      "item": "foo",
+      "repetition": 6
+    },
+    {
+      "sequence": 20,
+      "timestamp": 1796650591.4289825,
+      "elapsedNanos": 2990670,
+      "threadName": "bar-thread",
+      "type": "BAR_ATTEMPT",
+      "item": "bar",
+      "repetition": 5
+    },
+    {
+      "sequence": 21,
+      "timestamp": 1796650591.4289868,
+      "elapsedNanos": 2994853,
+      "threadName": "bar-thread",
+      "type": "BAR_PRINTED",
+      "item": "bar",
+      "repetition": 5
+    },
+    {
+      "sequence": 22,
+      "timestamp": 1796650591.4289927,
+      "elapsedNanos": 3000792,
+      "threadName": "bar-thread",
+      "type": "BAR_ATTEMPT",
+      "item": "bar",
+      "repetition": 6
+    },
+    {
+      "sequence": 23,
+      "timestamp": 1796650591.4290054,
+      "elapsedNanos": 3013465,
+      "threadName": "foo-thread",
+      "type": "FOO_PRINTED",
+      "item": "foo",
+      "repetition": 6
+    },
+    {
+      "sequence": 24,
+      "timestamp": 1796650591.4290164,
+      "elapsedNanos": 3024531,
+      "threadName": "bar-thread",
+      "type": "BAR_PRINTED",
+      "item": "bar",
+      "repetition": 6
+    },
+    {
+      "sequence": 25,
+      "timestamp": 1796650591.42902,
+      "elapsedNanos": 3028161,
+      "threadName": "bar-thread",
+      "type": "BAR_ATTEMPT",
+      "item": "bar",
+      "repetition": 7
+    },
+    {
+      "sequence": 26,
+      "timestamp": 1796650591.4290302,
+      "elapsedNanos": 3038230,
+      "threadName": "foo-thread",
+      "type": "FOO_ATTEMPT",
+      "item": "foo",
+      "repetition": 7
+    },
+    {
+      "sequence": 27,
+      "timestamp": 1796650591.4290342,
+      "elapsedNanos": 3042193,
+      "threadName": "foo-thread",
+      "type": "FOO_PRINTED",
+      "item": "foo",
+      "repetition": 7
+    },
+    {
+      "sequence": 28,
+      "timestamp": 1796650591.4290397,
+      "elapsedNanos": 3047834,
+      "threadName": "foo-thread",
+      "type": "FOO_ATTEMPT",
+      "item": "foo",
+      "repetition": 8
+    },
+    {
+      "sequence": 29,
+      "timestamp": 1796650591.429052,
+      "elapsedNanos": 3060265,
+      "threadName": "bar-thread",
+      "type": "BAR_PRINTED",
+      "item": "bar",
+      "repetition": 7
+    },
+    {
+      "sequence": 30,
+      "timestamp": 1796650591.429062,
+      "elapsedNanos": 3078193,
+      "threadName": "foo-thread",
+      "type": "FOO_PRINTED",
+      "item": "foo",
+      "repetition": 8
+    },
+    {
+      "sequence": 31,
+      "timestamp": 1796650591.4290738,
+      "elapsedNanos": 3081958,
+      "threadName": "foo-thread",
+      "type": "FOO_ATTEMPT",
+      "item": "foo",
+      "repetition": 9
+    },
+    {
+      "sequence": 32,
+      "timestamp": 1796650591.4290855,
+      "elapsedNanos": 3093696,
+      "threadName": "bar-thread",
+      "type": "BAR_ATTEMPT",
+      "item": "bar",
+      "repetition": 8
+    },
+    {
+      "sequence": 33,
+      "timestamp": 1796650591.4290895,
+      "elapsedNanos": 3097708,
+      "threadName": "bar-thread",
+      "type": "BAR_PRINTED",
+      "item": "bar",
+      "repetition": 8
+    },
+    {
+      "sequence": 34,
+      "timestamp": 1796650591.4290955,
+      "elapsedNanos": 3103749,
+      "threadName": "bar-thread",
+      "type": "BAR_ATTEMPT",
+      "item": "bar",
+      "repetition": 9
+    },
+    {
+      "sequence": 35,
+      "timestamp": 1796650591.4291165,
+      "elapsedNanos": 3124720,
+      "threadName": "foo-thread",
+      "type": "FOO_PRINTED",
+      "item": "foo",
+      "repetition": 9
+    },
+    {
+      "sequence": 36,
+      "timestamp": 1796650591.4291263,
+      "elapsedNanos": 3134457,
+      "threadName": "bar-thread",
+      "type": "BAR_PRINTED",
+      "item": "bar",
+      "repetition": 9
+    },
+    {
+      "sequence": 37,
+      "timestamp": 1796650591.42913,
+      "elapsedNanos": 3139158,
+      "threadName": "bar-thread",
+      "type": "BAR_ATTEMPT",
+      "item": "bar",
+      "repetition": 10
+    },
+    {
+      "sequence": 38,
+      "timestamp": 1796650591.429141,
+      "elapsedNanos": 3150207,
+      "threadName": "foo-thread",
+      "type": "FOO_ATTEMPT",
+      "item": "foo",
+      "repetition": 10
+    },
+    {
+      "sequence": 39,
+      "timestamp": 1796650591.4291465,
+      "elapsedNanos": 3154512,
+      "threadName": "foo-thread",
+      "type": "FOO_PRINTED",
+      "item": "foo",
+      "repetition": 10
+    },
+    {
+      "sequence": 40,
+      "timestamp": 1796650591.4291563,
+      "elapsedNanos": 3164516,
+      "threadName": "bar-thread",
+      "type": "BAR_PRINTED",
+      "item": "bar",
+      "repetition": 10
+    },
+    {
+      "sequence": 41,
+      "timestamp": 1796650591.42916,
+      "elapsedNanos": 3168119,
+      "threadName": "bar-thread",
+      "type": "BAR_ATTEMPT",
+      "item": "bar",
+      "repetition": 11
+    },
+    {
+      "sequence": 42,
+      "timestamp": 1796650591.42917,
+      "elapsedNanos": 3178079,
+      "threadName": "foo-thread",
+      "type": "FOO_ATTEMPT",
+      "item": "foo",
+      "repetition": 11
+    },
+    {
+      "sequence": 43,
+      "timestamp": 1796650591.4291742,
+      "elapsedNanos": 3182283,
+      "threadName": "foo-thread",
+      "type": "FOO_PRINTED",
+      "item": "foo",
+      "repetition": 11
+    },
+    {
+      "sequence": 44,
+      "timestamp": 1796650591.4291804,
+      "elapsedNanos": 3188496,
+      "threadName": "foo-thread",
+      "type": "FOO_ATTEMPT",
+      "item": "foo",
+      "repetition": 12
+    },
+    {
+      "sequence": 45,
+      "timestamp": 1796650591.4291928,
+      "elapsedNanos": 3201714,
+      "threadName": "bar-thread",
+      "type": "BAR_PRINTED",
+      "item": "bar",
+      "repetition": 11
+    },
+    {
+      "sequence": 46,
+      "timestamp": 1796650591.4292033,
+      "elapsedNanos": 3211425,
+      "threadName": "foo-thread",
+      "type": "FOO_PRINTED",
+      "item": "foo",
+      "repetition": 12
+    },
+    {
+      "sequence": 47,
+      "timestamp": 1796650591.4292068,
+      "elapsedNanos": 3214843,
+      "threadName": "foo-thread",
+      "type": "FOO_ATTEMPT",
+      "item": "foo",
+      "repetition": 13
+    },
+    {
+      "sequence": 48,
+      "timestamp": 1796650591.4292166,
+      "elapsedNanos": 3224772,
+      "threadName": "bar-thread",
+      "type": "BAR_ATTEMPT",
+      "item": "bar",
+      "repetition": 12
+    },
+    {
+      "sequence": 49,
+      "timestamp": 1796650591.4292428,
+      "elapsedNanos": 3251025,
+      "threadName": "bar-thread",
+      "type": "BAR_PRINTED",
+      "item": "bar",
+      "repetition": 12
+    },
+    {
+      "sequence": 50,
+      "timestamp": 1796650591.4292872,
+      "elapsedNanos": 3297298,
+      "threadName": "bar-thread",
+      "type": "BAR_ATTEMPT",
+      "item": "bar",
+      "repetition": 13
+    },
+    {
+      "sequence": 51,
+      "timestamp": 1796650591.4293375,
+      "elapsedNanos": 3348813,
+      "threadName": "foo-thread",
+      "type": "FOO_PRINTED",
+      "item": "foo",
+      "repetition": 13
+    },
+    {
+      "sequence": 52,
+      "timestamp": 1796650591.429972,
+      "elapsedNanos": 4001831,
+      "threadName": "bar-thread",
+      "type": "BAR_PRINTED",
+      "item": "bar",
+      "repetition": 13
+    }
+  ]
+}
