@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
 import java.util.List;
+import java.util.stream.IntStream;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -70,12 +71,27 @@ class BlockingQueueServiceTest {
 
     @Test
     @Timeout(15)
-    void traceCoversEveryEventTypeForASmallContendedRun() {
-        // capacity 1 with 2 producers/2 consumers guarantees both blocking paths fire.
+    void traceRecordsEveryOperationWithoutAssumingWhichThreadsMustBlock() {
+        // Even at capacity 1 a legal schedule can keep consumers supplied, or
+        // alternate puts/takes without either side blocking. The service records
+        // the schedule that happened; controlled core-path coverage lives in
+        // BlockingQueueTraceProtocolTest rather than requiring a chosen schedule.
         RunResult result = service.run(new RunRequest(1, 2, 2, 5));
 
-        Set<EventType> observed = result.trace().stream().map(TraceEvent::type).collect(Collectors.toSet());
-        assertEquals(Set.of(EventType.values()), observed, "expected every event type to occur at least once");
+        for (EventType type : List.of(EventType.ENQUEUE_ATTEMPT, EventType.ENQUEUE_SUCCESS,
+                EventType.DEQUEUE_ATTEMPT, EventType.DEQUEUE_SUCCESS)) {
+            assertEquals(result.totalItems(), result.trace().stream().filter(e -> e.type() == type).count(),
+                    "every completed put/take must record exactly one " + type);
+        }
+        List<String> enqueued = result.trace().stream().filter(e -> e.type() == EventType.ENQUEUE_SUCCESS)
+                .map(TraceEvent::item).toList();
+        List<String> dequeued = result.trace().stream().filter(e -> e.type() == EventType.DEQUEUE_SUCCESS)
+                .map(TraceEvent::item).toList();
+        Set<String> expected = IntStream.rangeClosed(1, 2).boxed()
+                .flatMap(p -> IntStream.rangeClosed(1, 5).mapToObj(i -> "P" + p + "-" + i))
+                .collect(Collectors.toSet());
+        assertEquals(expected, Set.copyOf(enqueued), "trace must contain the actual producer item ids");
+        assertEquals(enqueued, dequeued, "lock-ordered successes must preserve global FIFO delivery");
     }
 
     @Test
