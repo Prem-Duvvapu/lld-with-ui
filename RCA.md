@@ -10020,3 +10020,45 @@ Inspect the failed GitHub Actions log and the evidence guard in
 Update source evidence, lesson prose, coverage and their semantic assertions in
 one integration concern. Run the affected lesson suite after reconciling an
 external source fix, before treating earlier author checks as final release proof.
+
+## RCA-155: Interview draft reload rejected valid escaped notes
+
+### 1. Overview & Severity
+Moderate pre-release data-loss defect in the unpublished interview practice.
+A successful tab save could not be restored by the same component.
+
+### 2. Symptoms & Error Logs
+Both real practice cases accept 6000 UTF-16 code units of notes. Filling each with
+U+0001 produced 72139 JSON characters before manual reviews, exceeding the old
+30000-character read guard. A reload silently returned an empty draft despite a
+successful write. The focused reproduction and final checks are retained in
+`/tmp/lld-interview-practice-ui-frozen.log` and the independent review log.
+
+### 3. Root Cause
+The reader capped serialized JSON using a limit unrelated to the per-case input
+bounds. JSON escaping can require six characters per UTF-16 code unit, and review
+metadata adds overhead. The writer did not enforce the same serialization budget.
+
+### 4. Diagnostic Commands
+Render InterviewPractice with its real two-case model, fill both bounded notes,
+inspect the serialized sessionStorage value and remount. Run the dedicated
+interviewPractice Vitest file and independently probe draftStorage.js.
+
+### 5. Step-by-Step Resolution
+1. Derive a shared read/write budget from worst-case note escaping, all known
+   review keys/values and the longest valid selected case ID.
+2. Keep per-field limits and validate restored IDs/reviews. Do not overwrite old
+   storage merely by hydrating; show recovery/write-failure notices and retain
+   editable in-memory notes with explicit selectable export.
+3. Verify maximum escaped notes and all twenty reflections round-trip. The final
+   component suite passes 22 checks; independent probes restore a 72732-character
+   valid draft and reject an over-budget value without changing its old save.
+4. Verify delayed timer sampling, pause/resume, expiry focus and owned interval
+   cleanup alongside persistence; scoped lint passes. Actual-route visual and
+   complete release checks remain separate gates.
+
+### 6. Preventative Measures
+Use one serialization budget for reads and writes, account for encoding overhead,
+and test worst-case supported strings rather than only plain ASCII. Preserve
+existing data on hydration failure and distinguish tab draft persistence from
+lesson/module progress and transient timer state.
