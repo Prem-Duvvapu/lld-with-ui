@@ -10020,3 +10020,26 @@ Inspect the failed GitHub Actions log and the evidence guard in
 Update source evidence, lesson prose, coverage and their semantic assertions in
 one integration concern. Run the affected lesson suite after reconciling an
 external source fix, before treating earlier author checks as final release proof.
+
+## RCA-163: Queue trace coverage depended on an optional thread schedule
+
+### 1. Overview & Severity
+Moderate test reliability defect blocking release validation. A valid producer/consumer execution could fail an assertion requiring every possible blocking narration event.
+
+### 2. Symptoms & Error Logs
+The interview release package ran 3490 tests with one failure in BlockingQueueServiceTest.traceCoversEveryEventTypeForASmallContendedRun: a legal schedule omitted empty-queue blocking events. Original report and log are preserved in /home/prem/validation/blocking-queue-trace-coverage/.
+
+### 3. Root Cause
+Capacity one and multiple producers/consumers do not guarantee that both sides encounter a wait. The test confused possible trace paths with mandatory events of every legal run.
+
+### 4. Diagnostic Commands
+Inspect BoundedBlockingQueue, TraceRecorder and the service test. Run the three blocking-queue suites under the shared Maven lock; independently omit each blocked callback in temporary source copies to check the new test detects missing narration.
+
+### 5. Step-by-Step Resolution
+1. Keep service checks for exactly one attempt/success per operation, actual item identities and global FIFO. Preserve both existing stress tests.
+2. Add a real core-queue protocol: fill a capacity-one queue, observe a blocked producer, drain it, then observe an empty-queue consumer before supplying its item. Recorder callbacks only signal; they never wait while holding the queue lock.
+3. Own both non-daemon workers, interrupt and join them in finally, and verify all eight events, occupancy, ordering and monotonic elapsed time.
+4. All 13 focused checks pass. Both isolated omitted-blocked-event controls fail at their expected bounded assertion and leave zero owned workers alive. Full package and pinned-head CI remain required before merge.
+
+### 6. Preventative Measures
+Use controlled synchronization to cover optional concurrency paths. Keep schedule-independent orchestration assertions separate from forced primitive-path coverage; do not retry until a preferred schedule occurs.
