@@ -58,7 +58,7 @@ export default {
     'There is no reverse Track-to-Playlist index, concurrency protocol, persistence or track-retirement policy in this example.',
   ],
   module: {
-    path: '/parking',
+    path: '/parking-lot',
     title: 'Inspect floor membership and the spot index in Parking Lot',
     text: 'Floor holds a List<ParkingSpot>. ParkingLotRepository.addFloor places each existing spot into a separate ID index, so getAllFloors and getAvailableSpots can reach the same mutable spot object. The focused lesson test verifies that identity and demonstrates that clearing a floor’s list does not remove the separately indexed spot. This is evidence of shared references and independently maintained membership, not proof that one physical spot should belong to several floors. The models expose setters and mutable lists; the floor number field is not an enforced ownership boundary. These sources provide no floor-deletion cascade, exclusive-owner protocol or general lifecycle guarantee. Treat the playlist interpretation as a teaching model and use this module to audit which rules are actually implemented.',
     sources: [
