@@ -1,0 +1,6 @@
+{
+  "error" : "capacity must be <= 50, got 51",
+  "code" : "InvalidQueueParametersException",
+  "status" : 400,
+  "timestamp" : 1.7966621174646719E9
+}

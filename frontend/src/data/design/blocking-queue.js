@@ -8,7 +8,7 @@ export default {
     'A genuine bounded producer/consumer queue built from scratch on ReentrantLock + two Condition objects (notFull/notEmpty) — not a wrapper around java.util.concurrent',
     'put() and take() really park the calling thread via Condition.await() when the buffer is full/empty; both wait in a while loop so a spurious wakeup re-checks the real state instead of proceeding blindly',
     'A run service spins up real Thread objects as producers and consumers, and every attempt/success/block is recorded with a real timestamp, thread name and queue size — a genuine execution trace, not a scripted animation',
-    'Each consumer atomically claims a "slot" before ever calling take(), so total take() calls == total put() calls — the run is provably terminating with no risk of a permanently parked consumer',
+    'Each consumer atomically claims a work slot before take(), preventing extra takes after the planned items are consumed in a normally completed run. Interruption and the safety timeout are separate exceptional outcomes',
     'The frontend replays the exact recorded trace it gets back from POST /run, so what you see on screen is what genuinely happened on the JVM, scaled for pleasant playback'
   ],
   requirements: [
@@ -19,7 +19,7 @@ export default {
     'Spurious wakeups must not cause a thread to proceed on a stale condition — every wait re-checks the predicate',
     'FIFO ordering must hold for a single-producer/single-consumer pair',
     'Every meaningful state transition (attempt, success, blocked, full, empty) must be observable with a timestamp and thread identity for diagnostics/visualization',
-    'A run must complete in bounded time (seconds) so it can be driven synchronously over HTTP'
+    'A run returns its completed trace synchronously; a 20-second safety wait detects unfinished workers and reports a server fault. Scheduling latency is not guaranteed'
   ],
   entities: [
     {
@@ -63,11 +63,11 @@ export default {
       name: 'BlockingQueueService',
       description: 'Orchestrates one run: builds a fresh BoundedBlockingQueue, starts real producer and consumer Threads against it, waits for completion, and assembles the ordered RunResult.',
       fields: [
-        { name: 'MAX_CAPACITY / MAX_THREADS / MAX_ITEMS_PER_PRODUCER', type: 'int', description: 'Safety ceilings so a run always finishes in seconds, not longer' },
-        { name: 'RUN_TIMEOUT_SECONDS', type: 'long', description: 'Upper bound the service waits on Thread.join() before treating the run as a server-side fault' }
+        { name: 'MAX_CAPACITY / MAX_THREADS / MAX_ITEMS_PER_PRODUCER', type: 'int', description: 'Bounds on requested allocation and finite work: capacity 1–50, each worker count 1–12, items per producer 1–50; these do not guarantee scheduling time' },
+        { name: 'RUN_TIMEOUT_SECONDS', type: 'long', description: '20-second wall-clock safety deadline for waiting on workers; interruption or timeout interrupts workers and throws without joining their cleanup' }
       ],
       methods: [
-        { name: 'run(RunRequest)', returns: 'RunResult', description: 'Validates parameters, starts threads, blocks until every thread finishes, returns the full ordered trace' }
+        { name: 'run(RunRequest)', returns: 'RunResult', description: 'Validates parameters and starts threads; returns the ordered trace after all joins succeed. On owner interruption or timeout, interrupts workers and throws; exceptional return does not establish worker termination' }
       ]
     },
     {
@@ -116,7 +116,7 @@ export default {
     },
     {
       name: 'Fail Fast',
-      description: 'BlockingQueueService validates capacity/producers/consumers/itemsPerProducer up front and throws a typed InvalidQueueParametersException before a single thread is ever started.'
+      description: 'BlockingQueueService validates capacity, producer count, consumer count and items per producer up front and throws a typed InvalidQueueParametersException before a single thread is ever started.'
     }
   ],
   oopConcepts: [
@@ -131,9 +131,9 @@ export default {
       alternative: 'Could bake thread orchestration into the queue itself, but that would defeat the point of demonstrating the primitive in isolation.'
     },
     {
-      name: 'Immutability — TraceEvent / RunResult',
-      description: 'Both are Java records: once an event is appended it can never be mutated, which is what makes "replay the trace" a safe, side-effect-free operation on the frontend.',
-      alternative: 'Could use mutable DTOs updated in place, but that would make concurrent recording from multiple threads unsafe without extra locking.'
+      name: 'Record values and the returned trace list',
+      description: 'TraceEvent has immutable value components. RunResult is a record whose trace reference is fixed, but its Java List membership remains mutable. HTTP serializes the completed recording as values; browser replay does not modify the server run.',
+      alternative: 'A record does not make a referenced collection immutable. A defensive List.copyOf would be a different Java collection contract; it is not promised here.'
     }
   ],
   extensibility: [
@@ -160,8 +160,8 @@ export default {
   ],
   tradeoffs: [
     'Built the primitive from scratch on ReentrantLock/Condition instead of wrapping ArrayBlockingQueue, because the whole point of this module is to demonstrate the monitor pattern itself, not to re-export a JDK class.',
-    'Consumers atomically claim a slot (AtomicInteger) before calling take(), trading a small amount of orchestration complexity for a hard termination guarantee — no consumer can ever be left parked forever.',
-    'Runs are synchronous (the HTTP call blocks until the run finishes) rather than streamed, so parameters are capped (capacity <= 50, threads <= 12, items/producer <= 50) to keep every run in the seconds range.',
+    'Consumers atomically claim planned work before take(), avoiding excess takes in the normal finite run. Exceptional cleanup is cooperative: workers are interrupted, but the service does not join them before throwing. A returned error is not proof every worker has exited.',
+    'Successful runs are synchronous and return a completed trace. Parameters are capped (capacity <= 50, each producer/consumer count <= 12, items/producer <= 50). The 20-second wait is a safety fault detector, not a runtime guarantee or a browser cancellation protocol.',
     'The trace is recorded inside the lock (not after releasing it) so every reported queue size is exactly what that thread observed — at the cost of doing a little more work per critical section.'
   ],
   solid: [
