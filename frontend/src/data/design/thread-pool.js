@@ -6,17 +6,17 @@ export default {
   title: 'Thread Pool — Design Details',
   tldr: [
     'A thread pool built from scratch — real Thread-backed Worker objects pulling from a real bounded queue, not a wrapper around java.util.concurrent.ThreadPoolExecutor',
-    'Mirrors ThreadPoolExecutor\'s core algorithm exactly: fewer than corePoolSize workers -> spawn a core worker; queue has room -> enqueue; fewer than maxPoolSize workers -> spawn an extra worker; otherwise saturated -> ask the RejectionPolicy',
+    'Uses the core/queue/max admission order: fewer than corePoolSize workers -> spawn a core worker; queue has room -> enqueue and ensure a consumer exists; fewer than maxPoolSize workers -> spawn an extra worker; otherwise saturated -> ask the RejectionPolicy',
     'Four interchangeable RejectionPolicy strategies (Abort, CallerRuns, Discard, DiscardOldest) behind one interface, each a stateless singleton',
     'A worker spawned specifically for a task is handed that task directly, bypassing the shared queue entirely — routing it through the queue too (an earlier version of this module did exactly that) created a real, test-caught race between the new worker\'s first pickup and the next submission\'s queue-size check',
-    'The isolated /sim/* engine gates every task on its own CountDownLatch instead of a real sleep, so an 8-step guided demo backed by genuinely concurrent worker threads plays out deterministically regardless of how fast a person clicks through it'
+    'The isolated /sim/* engine gates every task on its own CountDownLatch instead of a real sleep, so a nine-step guided demo backed by genuinely concurrent worker threads plays out deterministically regardless of how fast a person clicks through it'
   ],
   requirements: [
     'Maintain a configurable number of "core" worker threads that stay alive indefinitely waiting for work',
     'Grow beyond core, up to a configurable maximum, only once a bounded task queue is completely full',
     'Let a worker beyond core size retire after sitting idle past a configurable keep-alive duration',
     'Support at least four interchangeable behaviors for what happens when the pool is fully saturated: abort loudly, run on the caller\'s own thread, silently discard, or evict the oldest queued task',
-    'A task must run on exactly one thread exactly once — no task lost, no task run twice, even under a concurrent submission burst',
+    'Admitted tasks must not execute twice. Policies may explicitly discard queued work; failed workers are not replaced automatically, so pending work can require explicit shutdownNow disposition.',
     'Submitting after shutdown must always fail clearly, regardless of the configured rejection policy',
     'An isolated simulation sandbox must demonstrate core-fill, queue-fill, extra-worker spin-up, and rejection without racing real wall-clock timing'
   ],
@@ -25,8 +25,8 @@ export default {
       name: 'CustomThreadPool',
       description: 'The engine. Owns the bounded task queue, the live worker set, and every rejection/shutdown decision. lock guards every piece of mutable state (queue, worker set/count, shutdown flags); a worker executes its task outside the lock, so one slow task never blocks submission or its sibling workers.',
       fields: [
-        { name: 'corePoolSize / maxPoolSize', type: 'volatile int', description: 'Mutable via resize(); read without the lock for the fast-path checks, written under it' },
-        { name: 'queue', type: 'ArrayDeque<PoolTask>', description: 'Holds only tasks waiting for an *existing* worker — never a task just handed to a worker spawned specifically for it' },
+        { name: 'corePoolSize / maxPoolSize', type: 'volatile int', description: 'Mutable via resize(); admission decisions and sizing changes share the pool lock. Resize does not reclassify or immediately remove existing workers.' },
+        { name: 'queue', type: 'ArrayDeque<PoolTask>', description: 'Holds waiting tasks; enqueue ensures a consumer exists even when core is zero — never a task just handed to a worker spawned specifically for it' },
         { name: 'workers / workerCount', type: 'Set<Worker> / int', description: 'The live worker set and its size, both guarded by lock' },
         { name: 'lock / notEmpty', type: 'ReentrantLock / Condition', description: 'lock guards all mutable state above; notEmpty is what a worker blocks on while waiting for the next task' },
         { name: 'shuttingDown / terminatingNow / terminated', type: 'volatile boolean', description: 'shutdown() sets shuttingDown only (drain then stop); shutdownNow() also sets terminatingNow (drop queued work, interrupt workers)' }
@@ -104,7 +104,7 @@ export default {
       explanation: 'RejectionPolicy is the strategy interface; AbortPolicy, CallerRunsPolicy, DiscardPolicy, and DiscardOldestPolicy are interchangeable, stateless-singleton behaviors for what happens when the pool is saturated.'
     },
     {
-      name: 'Factory Method',
+      name: 'Simple factory',
       used: true,
       explanation: 'RejectionPolicyFactory.create(type) resolves the correct singleton, so CustomThreadPool and its callers never construct a policy directly.'
     },
@@ -163,10 +163,14 @@ export default {
     }
   ],
   tradeoffs: [
+    'Workers counts registered threads, including idle threads. It is not an active-task count. PoolStats is a sequence of reads, not one atomic cross-field snapshot.',
+    'A retiring non-core worker stays tracked through its final callback. Normal idle exit can restore a consumer for newly queued work; exceptional worker exit does not automatically replace it. Queued work with no remaining worker can keep graceful shutdown incomplete.',
+    'shutdownNow returns never-started raw Runnables to caller ownership; it does not cancel a wrapped Future. Termination covers registered workers and queue, not a task already running on a submitting caller.',
+    'Simulation reset stops and awaits the previous owned gated workers before replacing handles. Interrupted or timed-out cleanup retains the old pool for explicit retry. Reads and mutations share the service monitor, and event responses are detached.',
     'A worker spawned specifically for a task is handed that task directly rather than through the shared queue — a small extra code path (Worker.firstTask) in exchange for queueSize() never transiently overcounting a task that already has a dedicated worker (a real race this module\'s own tests caught during development).',
     'Submitting after shutdown always throws PoolShutdownException regardless of the configured RejectionPolicy — simpler than the JDK\'s ThreadPoolExecutor, which still runs the rejection handler post-shutdown, at the cost of one less nuance a caller can configure.',
     'CallerRunsPolicy executes the task synchronously on the submitting thread while still holding no pool lock — deliberately unlocked first, so an arbitrarily slow caller-run task can never block submission to the pool for anyone else.',
-    'The isolated /sim/* engine gates tasks on an explicit CountDownLatch instead of a real Thread.sleep duration, trading "the demo tasks look like real timed work" for "the 8-step narrative is exactly reproducible regardless of click speed."'
+    'The isolated /sim/* engine gates tasks on an explicit CountDownLatch instead of a real Thread.sleep duration, trading "the demo tasks look like real timed work" for "the nine-step narrative is exactly reproducible regardless of click speed."'
   ],
   solid: [
     { principle: 'Single Responsibility', details: 'CustomThreadPool = sizing/queueing/rejection; Worker = one run loop; RejectionPolicy implementations = one decision each; ThreadPoolService = orchestration; ThreadPoolController = HTTP boundary.' },
