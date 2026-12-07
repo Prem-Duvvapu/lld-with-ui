@@ -10043,3 +10043,26 @@ Inspect BoundedBlockingQueue, TraceRecorder and the service test. Run the three 
 
 ### 6. Preventative Measures
 Use controlled synchronization to cover optional concurrency paths. Keep schedule-independent orchestration assertions separate from forced primitive-path coverage; do not retry until a preferred schedule occurs.
+
+## RCA-168: Logging recovery test confused error clearing with reset completion
+
+### 1. Overview & Severity
+Moderate test synchronization defect blocking interview release CI. The Logging sandbox correctly kept its form frozen while reset was pending; its test sometimes asserted readiness too early.
+
+### 2. Symptoms & Error Logs
+Push CI47870243868 failed loggingSimulation.test.jsx:106 with expect(element).not.toBeDisabled(): Received element is disabled: select. The paired pull-request run passed the same head6f609b6. Both files were unchanged by the interview feature. The original failure is retained in /home/prem/validation/lld-interview-ci-frontend-failure.log.
+
+### 3. Root Cause
+useSimulationPlayback clears the previous error before awaiting the reset operation. The test waited only for the error alert to disappear, then assumed reset had completed. Error visibility and operation completion are distinct states; the form should remain disabled until busy clears.
+
+### 4. Diagnostic Commands
+Inspect useSimulationPlayback.run and LoggingSimulation's disabled fieldset. Run loggingSimulation.test.jsx with the configuration-failure test selected. A controlled deferred reset makes the old enabled assertion fail deterministically without sleeps; red.log is retained in /home/prem/validation/lld-logging-reset-readiness/.
+
+### 5. Step-by-Step Resolution
+1. Hold the second reset response with a test-owned deferred Promise while preserving its normal mock implementation.
+2. Verify the error clears, the draft remains and the settings remain disabled during the pending reset.
+3. Release the Promise in finally, then wait for the actual enabled settings before advancing the walkthrough. No product code or timeout setting changes.
+4. All seven focused Logging checks pass. Full frontend validation, unchanged-backend source verification and normal pinned-head CI remain release gates.
+
+### 6. Preventative Measures
+Synchronize recovery assertions with the state they promise to the user, rather than an intermediate notice disappearing. Use controlled pending/completion phases to prove request guards; preserve request counts, drafts and cleanup instead of retrying an unchanged flaky assertion.
