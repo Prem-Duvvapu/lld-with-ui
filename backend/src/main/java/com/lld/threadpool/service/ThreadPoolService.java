@@ -46,7 +46,7 @@ public class ThreadPoolService {
     private final RejectionPolicyFactory policyFactory;
 
     private volatile CustomThreadPool simPool;
-    private final Deque<CountDownLatch> simGates = new ArrayDeque<>();
+    private final Deque<GatedTask> simGates = new ArrayDeque<>();
     private final List<SimEvent> simEvents = new CopyOnWriteArrayList<>();
     private final AtomicInteger simEventIdGen = new AtomicInteger(1);
     private final AtomicInteger simTaskSeq = new AtomicInteger(1);
@@ -156,20 +156,14 @@ public class ThreadPoolService {
      *  logs what the pool actually did with it. */
     public synchronized Map<String, Object> simSubmit(int step) {
         String taskName = "T" + simTaskSeq.getAndIncrement();
-        CountDownLatch gate = new CountDownLatch(1);
-        Runnable gatedTask = () -> {
-            try {
-                gate.await();
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-        };
+        GatedTask gatedTask = new GatedTask();
 
         SimEvent event;
         try {
             SubmitResult result = simPool.submit(taskName, gatedTask);
             if (result.outcome() == SubmitOutcome.ACCEPTED) {
-                simGates.addLast(gate);
+                simGates.addLast(gatedTask);
+                if (simPool.getQueueSize() == 0) gatedTask.awaitStarted();
             }
             event = SimEvent.builder()
                     .id(nextEventId()).stepNumber(step).eventType("TASK_SUBMITTED").status("SUCCESS")
@@ -186,7 +180,6 @@ public class ThreadPoolService {
                     .build();
         }
         simEvents.add(event);
-        settle();
         return getSimSnapshot();
     }
 
@@ -200,15 +193,25 @@ public class ThreadPoolService {
     /** Releases the oldest still-pending gated task, FIFO — the deterministic stand-in for "some
      *  time passes and a task finishes." */
     public synchronized Map<String, Object> simReleaseOldest(int step) {
-        CountDownLatch gate = simGates.pollFirst();
+        GatedTask gate = simGates.peekFirst();
         SimEvent event;
         if (gate != null) {
-            gate.countDown();
-            settle();
+            long completed = simPool.getCompletedCount();
+            gate.release.countDown();
+            try {
+                if (!simPool.awaitCompletedCount(completed + 1, 3000)) {
+                    throw new SimulationCleanupException("Sandbox release has not completed. Inspect or reset the sandbox.");
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new SimulationCleanupException("Sandbox release was interrupted. Inspect or reset the sandbox.");
+            }
+            simGates.removeFirst();
+            for (GatedTask pending : simGates) pending.awaitStarted();
             event = SimEvent.builder()
                     .id(nextEventId()).stepNumber(step).eventType("TASK_COMPLETED").status("SUCCESS")
-                    .title("Oldest Running Task Released")
-                    .description("The longest-running task finished. Pool now has "
+                    .title("Oldest Submitted Task Released")
+                    .description("The oldest submitted gated task finished. Pool now has "
                             + simPool.getCurrentWorkerCount() + " worker(s) and " + simPool.getQueueSize()
                             + " task(s) queued; a queued task (if any) has moved onto the freed worker.")
                     .build();
@@ -236,13 +239,13 @@ public class ThreadPoolService {
     }
 
     public synchronized List<SimEvent> simGetEvents() {
-        return List.copyOf(simEvents);
+        return simEvents.stream().map(this::copyEvent).toList();
     }
 
     public synchronized Map<String, Object> getSimSnapshot() {
         Map<String, Object> snapshot = new LinkedHashMap<>();
         snapshot.put("stats", toStats(simPool));
-        snapshot.put("events", List.copyOf(simEvents));
+        snapshot.put("events", simGetEvents());
         return snapshot;
     }
 
@@ -264,16 +267,29 @@ public class ThreadPoolService {
         return "EV-" + simEventIdGen.getAndIncrement();
     }
 
-    /** A newly-spawned worker thread needs a moment of real OS scheduling to actually reach its
-     *  first {@code takeTask()} call; without this, an immediate snapshot could show a task still
-     *  sitting in the queue for the few milliseconds before the worker it was assigned to has
-     *  picked it up. Purely cosmetic for the demo — every *count* (worker/queue size) is already
-     *  correct synchronously, since {@code submit()} mutates them under lock before returning. */
-    private void settle() {
-        try {
-            Thread.sleep(100);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
+    private SimEvent copyEvent(SimEvent event) {
+        return new SimEvent(event.getId(), event.getStepNumber(), event.getEventType(),
+                event.getTitle(), event.getDescription(), event.getStatus(), event.getTimestamp(),
+                new LinkedHashMap<>(event.getDetails()));
+    }
+
+    private static final class GatedTask implements Runnable {
+        final CountDownLatch release = new CountDownLatch(1);
+        final CountDownLatch started = new CountDownLatch(1);
+        @Override public void run() {
+            started.countDown();
+            try { release.await(); }
+            catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        }
+        void awaitStarted() {
+            try {
+                if (!started.await(3, java.util.concurrent.TimeUnit.SECONDS)) {
+                    throw new SimulationCleanupException("Sandbox worker has not started. Inspect or reset the sandbox.");
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new SimulationCleanupException("Sandbox observation was interrupted. Inspect or reset the sandbox.");
+            }
         }
     }
 }

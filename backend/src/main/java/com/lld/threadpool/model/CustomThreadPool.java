@@ -43,6 +43,7 @@ public class CustomThreadPool {
 
     private final ReentrantLock lock = new ReentrantLock();
     private final Condition notEmpty = lock.newCondition();
+    private final Condition executionEnded = lock.newCondition();
     private final ArrayDeque<PoolTask> queue = new ArrayDeque<>();
     private final Set<Worker> workers = new HashSet<>();
     private int workerCount;
@@ -133,7 +134,7 @@ public class CustomThreadPool {
             callerRunTask.run();
         } finally {
             task.setStatus(TaskStatus.COMPLETED);
-            completedCount.incrementAndGet();
+            recordExecutionEnded();
         }
         return new SubmitResult(taskId, taskName, SubmitOutcome.RAN_ON_CALLER, null);
     }
@@ -231,8 +232,29 @@ public class CustomThreadPool {
             task.getRunnable().run();
         } finally {
             task.setStatus(TaskStatus.COMPLETED);
-            completedCount.incrementAndGet();
+            recordExecutionEnded();
         }
+    }
+
+    private void recordExecutionEnded() {
+        lock.lock();
+        try {
+            completedCount.incrementAndGet();
+            executionEnded.signalAll();
+        } finally { lock.unlock(); }
+    }
+
+    /** Await a finished-attempt observation, not task success. Used by the gated sandbox. */
+    public boolean awaitCompletedCount(long target, long timeoutMillis) throws InterruptedException {
+        long remaining = TimeUnit.MILLISECONDS.toNanos(timeoutMillis);
+        lock.lockInterruptibly();
+        try {
+            while (completedCount.get() < target) {
+                if (remaining <= 0) return false;
+                remaining = executionEnded.awaitNanos(remaining);
+            }
+            return true;
+        } finally { lock.unlock(); }
     }
 
     /** Called only by a {@link Worker}'s own thread, once its run loop exits. */
