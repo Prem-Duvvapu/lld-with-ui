@@ -948,3 +948,23 @@ the failed and interrupted logs remain preserved. CI and production checks remai
 before scoped release. The recurring-domain UML requirement is delivered;
 Phase 7 still requires the complete integration audit, and the independent module
 matrix retains 59 open local signoffs. Later checkpoints supersede historical counts.
+
+## Interview scoped release and pending shared integration — 2026-12-07
+
+PR #203 merged as dad5d6b after all seven checks passed at 2afda57. Final local
+Maven package passes 3491 tests /367 suites; the final full frontend rerun passes
+1554 tests /124 files, including the baseline Logging readiness test from #204.
+Both deployments succeed (Vercel 8355234076, backend 8355227190). Real-network
+review passes 94 checks /four contexts with 76 fresh correct-MIME asset responses
+and 72 independently matched cached revalidations. Analytics and missing-asset
+responses are separately checked. Earlier failures remain preserved.
+
+Phase 6's framework/mocks/timer are released. The shared class-view correction and
+current complete-curriculum integration/browser/regression gates are still being
+verified in the following module batch; Phases 6/7 checkboxes remain open until that
+broader evidence is reconciled. The sixty-module audit remains independent.
+
+Current learning/source reconciliation bounds Prototype evidence to sandbox copies,
+distinguishes live Java aliases, updates normal-idle versus unchecked pool exits
+and bounded sandbox reset, and corrects Aggregation practice to /parking-lot.
+Canonical examples and topic IDs/prerequisites remain unchanged.

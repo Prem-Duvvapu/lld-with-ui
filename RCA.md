@@ -10449,3 +10449,23 @@ Remove only the proven stale ThreadPoolPage entry and assert all other entries e
 
 ### 6. Preventative Measures
 Reconcile suppressions when refactoring their owning files. Inspect a temporary prune diff first, retain real findings and require the normal complete lint command before release.
+
+## RCA-171: Production resource verification misclassified valid cache revalidation
+
+### 1. Overview & Severity
+Moderate verification-harness defect, not a demonstrated deployed application failure. The first interview production checker required a fresh 200 and MIME header for every reload response.
+
+### 2. Symptoms & Error Logs
+The checker reached reload restoration, then rejected 304 responses whose Content-Type was omitted. The original production-harness-304-failure.log is preserved under /home/prem/validation/lld-interview-release-browser/. The page had loaded and earlier checks succeeded.
+
+### 3. Root Cause
+A valid 304 revalidates previously cached bytes and need not repeat the original MIME header. The checker treated every response as a new body instead of tracking validated per-context cache entries.
+
+### 4. Diagnostic Commands
+Inspect the retained response list and production-check.cjs. Track each asset URL only after a successful 200 with the expected JS/CSS MIME type, and match any later 304 against that same-context verified URL.
+
+### 5. Step-by-Step Resolution
+Accept 304 only when a preceding same-context 200 already established the identical URL and valid type; reject unknown cached URLs, bad statuses and bad fresh MIME types. Final real-network review passes 94 checks/four contexts with 76 validated 200 and 72 verified 304 responses. A separate uncached GET verifies the analytics script as 200 JavaScript and a missing asset as 404 text/plain without SPA index content.
+
+### 6. Preventative Measures
+Distinguish cached-body verification from fresh-response headers, preserve failing harness logs and do not report this false positive as a production defect. Keep deployed MIME/resource checks separate from local intercepted-fixture proof.
