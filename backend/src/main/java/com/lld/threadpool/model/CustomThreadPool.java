@@ -23,7 +23,7 @@ import java.util.concurrent.locks.ReentrantLock;
  * submission time, checked in this fixed order:
  * <ol>
  *   <li>fewer than {@code corePoolSize} workers exist → start a new (core) worker</li>
- *   <li>the queue has room → enqueue, let an existing worker pick it up</li>
+ *   <li>the queue has room → enqueue, ensuring a consumer exists (also for core size zero)</li>
  *   <li>fewer than {@code maxPoolSize} workers exist → start a new (non-core) worker</li>
  *   <li>otherwise → saturated; ask {@link #rejectionPolicy}</li>
  * </ol>
@@ -146,6 +146,10 @@ public class CustomThreadPool {
         }
         if (queue.size() < queueCapacity) {
             enqueue(task);
+            // A legal zero-core pool (or one whose workers already retired) still needs
+            // a consumer. Keep enqueue + zero-worker check + registration under one lock.
+            // This is submission-triggered; exceptional exits never auto-replace workers.
+            if (workerCount == 0) spawnWorker(false, null);
             return true;
         }
         if (workerCount < maxPoolSize) {
@@ -163,7 +167,7 @@ public class CustomThreadPool {
 
     /**
      * Spawns a worker dedicated to {@code firstTask}, handing it directly to the worker rather
-     * than through {@link #queue} — the queue must only ever hold tasks waiting for an *existing*
+     * than through {@link #queue} — the queue holds tasks waiting for a
      * worker to free up. Routing a freshly-spawned worker's own task through the queue too (an
      * earlier version of this method did exactly that) creates a real race: the new worker's
      * thread needs a moment of OS scheduling before its first {@code takeTask()} call actually
