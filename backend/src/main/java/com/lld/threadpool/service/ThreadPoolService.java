@@ -1,6 +1,7 @@
 package com.lld.threadpool.service;
 
 import com.lld.threadpool.exception.PoolNotFoundException;
+import com.lld.threadpool.exception.SimulationCleanupException;
 import com.lld.threadpool.exception.TaskRejectedException;
 import com.lld.threadpool.model.CustomThreadPool;
 import com.lld.threadpool.model.PoolStats;
@@ -131,6 +132,7 @@ public class ThreadPoolService {
     // =========================================================================
 
     public synchronized Map<String, Object> simReset() {
+        stopSimulation();
         simEvents.clear();
         simEventIdGen.set(1);
         simTaskSeq.set(1);
@@ -230,15 +232,29 @@ public class ThreadPoolService {
         return getSimSnapshot();
     }
 
-    public List<SimEvent> simGetEvents() {
+    public synchronized List<SimEvent> simGetEvents() {
         return List.copyOf(simEvents);
     }
 
-    public Map<String, Object> getSimSnapshot() {
+    public synchronized Map<String, Object> getSimSnapshot() {
         Map<String, Object> snapshot = new LinkedHashMap<>();
         snapshot.put("stats", toStats(simPool));
         snapshot.put("events", List.copyOf(simEvents));
         return snapshot;
+    }
+
+    /** Retain the old handles if cleanup fails, so a later reset can retry safely. */
+    @jakarta.annotation.PreDestroy
+    public synchronized void stopSimulation() {
+        simPool.shutdownNow();
+        try {
+            if (!simPool.awaitTermination(3000)) {
+                throw new SimulationCleanupException("Previous sandbox tasks have not stopped. Retry reset.");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new SimulationCleanupException("Sandbox cleanup was interrupted. Retry reset.");
+        }
     }
 
     private String nextEventId() {
