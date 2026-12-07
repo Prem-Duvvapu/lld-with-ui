@@ -10469,3 +10469,23 @@ Accept 304 only when a preceding same-context 200 already established the identi
 
 ### 6. Preventative Measures
 Distinguish cached-body verification from fresh-response headers, preserve failing harness logs and do not report this false positive as a production defect. Keep deployed MIME/resource checks separate from local intercepted-fixture proof.
+
+## RCA-172: Release-event recorder failures retained a striped-map lock
+
+### 1. Overview & Severity
+P2 reusable primitive cleanup defect. A throwing release-event callback could leave a stripe locked. The normal service recorder was not shown failing; no deployed outage is claimed.
+
+### 2. Symptoms & Error Logs
+Twelve controlled cases failed before the fix: all five public operations with RuntimeException and Error, plus two body/release exception precedence cases. Each failed because another thread could not finish public get while the owner remained alive. map-cleanup-red.log and map-cleanup-red.xml retain the first red result (12 failures, zero errors).
+
+### 3. Root Cause
+Each finally called recorder.record(SEGMENT_LOCK_RELEASED, ...) and then lock.unlock(). A callback exception skipped unlock; existing mutations were already committed.
+
+### 4. Diagnostic Commands
+In backend, under flock /home/prem/validation/lld-behavioral-java.lock: mvn -q -Dtest=StripedHashMapRecorderCleanupTest test (red); mvn -q -Dtest=StripedHashMapRecorderCleanupTest,StripedHashMapTest,StripedHashMapConcurrencyTest,ConcurrentHashMapServiceTest test (green).
+
+### 5. Step-by-Step Resolution
+Retain each release-event call before unlock. Wrap that call in a nested try/finally whose finally always unlocks, in put/get/remove/merge/computeIfAbsent. Preserve thrown release exception identity and precedence, committed mutation, and map-source telemetry. Green: 37 checks across four suites, no failures/errors/skips. Test-only reflection in the owning thread releases an old leaked lock during red cleanup; all owned non-daemon threads are joined in finally.
+
+### 6. Preventative Measures
+Keep callback failure/reacquisition coverage alongside the existing real contention and explicit COUNTERS/CONFIG serialization checks. Do not treat trace callbacks as safe merely because they run in a finally. Callback reentry/deadlock policy and custom null compatibility are outside this cleanup fix; no REST or compatibility capabilities were added. Full regression and normal CI remain release gates.
