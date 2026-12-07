@@ -10150,7 +10150,7 @@ Private repository fields and workflow locks were confused with immutable return
 Inspect ParkingLotRepository, service constructors, both strategy factories and the original design/diagram data. Run the saved public-client/MockMvc audit and frozen-build browser harness documented in FINAL_REVIEW.txt.
 
 ### 5. Step-by-Step Resolution
-Correct data and relationship labels to distinguish mutable live Java aliases, serialized HTTP values and detached sandbox copies. Bound concurrency to each protected operation and describe registry resolution/explicit assembly accurately. Replace the unbreakable exception-name token with readable copy. Final changed-metadata review passes 24 views and 88 checks across eight contexts; no model immutability or transaction redesign was introduced.
+Correct data and relationship labels to distinguish mutable live Java aliases, serialized HTTP values and detached sandbox copies. Reconcile the Prototype lesson: its positive snapshot evidence belongs to ParkingLotSimService and the sandbox-only snapshot test, not the live repository; copied sandbox models are not thereby immutable products. Bound concurrency to each protected operation and describe registry resolution/explicit assembly accurately. Replace the unbreakable exception-name token with readable copy. Final changed-metadata review passes 24 views and 88 checks across eight contexts; no model immutability or transaction redesign was introduced.
 
 ### 6. Preventative Measures
 Audit teaching claims against external Java clients as well as HTTP JSON, identify each actual lock boundary and inspect screenshots at narrow widths. Keep combined shared-renderer and hosted release gates separate from the scoped data corrections.
@@ -10230,7 +10230,67 @@ Admission counted a worker that would not consume again. Removing it early fixed
 Run ZeroCorePoolTest, including shutdownOwnsAPausedRetiringWorkerUntilItsFinalCallback, under the shared Maven lock. Compare both controlled red logs with java-owned-final.log and the frozen Worker/CustomThreadPool implementations.
 
 ### 5. Step-by-Step Resolution
-Retain tracked ownership until the final callback, mark normal idle retirement and record normal loop exit. Under the pool lock, deregister exactly once and restore a pending consumer only after normal idle exit with no remaining workers and no shutdownNow. Preserve no automatic replacement after unchecked failure. Four controlled ZeroCore cases and ten WorkerCleanup checks pass within the final 72-check module proof; owned test threads are released and joined.
+Retain tracked ownership until the final callback, mark normal idle retirement and record normal loop exit. Under the pool lock, deregister exactly once and restore a pending consumer only after normal idle exit with no remaining workers and no shutdownNow. Preserve no automatic replacement after unchecked failure. Four controlled ZeroCore cases and ten WorkerCleanup checks pass within the final 72-check module proof; owned test threads are released and joined. Reconcile the Thread Pool Pattern lesson with historical PR200 bookkeeping, guarded normal idle restoration and bounded sandbox reset while preserving exceptional-exit limits.
 
 ### 6. Preventative Measures
 Test the decision-to-exit window using gates, including immediate/graceful shutdown and failure after the idle decision. Preserve worker handles through cleanup and keep raw-Runnable/Future, already-running caller task and termination bookkeeping limits explicit. No released ownership regression is claimed for the rejected draft.
+
+## RCA-166: Blocking Queue explanations overstated record immutability and worker cleanup
+
+### 1. Overview & Severity
+Moderate teaching/readability defect. The module described record components as deeply immutable, guaranteed worker termination after errors and used a token that overflowed at 320px.
+
+### 2. Symptoms & Error Logs
+An exact-source Java17 client cleared a returned RunResult.trace list while an independent run stayed unaffected. A preinterrupted public run threw before its workers physically exited; the workers then naturally stopped using the original service interrupts. No persistent leak was reproduced. Initial browser review found a 35px SOLID/OOP overflow. Artifacts: /home/prem/validation/lld-blockingqueue-final-review/.
+
+### 3. Root Cause
+Final record references were confused with immutable List membership. Interrupt requests and bounded joining were confused with established exceptional-path termination. Slash-joined parameter names lacked a mobile wrap opportunity.
+
+### 4. Diagnostic Commands
+Inspect RunResult, BlockingQueueService.awaitCompletion and design/sequence data. The retained AuditProbe compiles exact source with --release17; its private-helper gate is outside the queue lock and establishes helper return-before-exit, not a durable public leak. Run BlockingQueueRecordedUxTest and blockingQueueRecordedUx.test.jsx for delivery contracts.
+
+### 5. Step-by-Step Resolution
+Correct data to distinguish immutable event values, mutable returned trace-list membership and serialized HTTP values. Bound normal completion, join deadlines, cooperative exceptional cleanup and Condition rechecking; label the sequence illustrative and the tabs as experiment/replay. Replace the long parameter token with readable words. Final focused proof: 19 distinct Java checks and 11 UI checks, scoped lint/build green. Preserve the initial failed grid; two builds and final affected-view rechecks establish 112 distinct reviewed module/context/view pairs, not the sum of overlapping reruns. Shared integration and release remain gates.
+
+### 6. Preventative Measures
+Use actual clients to check collection boundaries and controlled interruption to separate requests from observed lifetime completion. Retain worker ownership/cleanup in probes, avoid inventing a persistent leak and inspect narrow screenshots even when semantic tests pass.
+
+## RCA-167: FizzBuzz diagrams and extension claims drifted from Java contracts
+
+### 1. Overview & Severity
+Moderate teaching-contract defect. The sequence named a nonexistent response field and claimed a fifth divisor category required no changes to existing predicates.
+
+### 2. Symptoms & Error Logs
+Node/source comparison found orderedTrace absent from the actual RunResult, which exposes events. Adding a divisor-seven worker overlaps existing roles at 7, 21, 35 and 105; printing would depend on scheduling without a revised category partition. Fairness and completion-time descriptions also overstated guarantees. Original source/probe: /home/prem/validation/lld-fizzbuzz-final-review/.
+
+### 3. Root Cause
+Authored diagrams were not checked against real serialization. Predicate/formatter reuse was mistaken for modification-free extension, and lock fairness/work caps were mistaken for deterministic wake order and guaranteed execution time.
+
+### 4. Diagnostic Commands
+Compare FizzBuzzPrinter predicates, FizzBuzzService joining, RunResult fields and saved source-contract-proof.json. Run FizzBuzzRecordedUxTest against actual standalone MockMvc serialization and the dedicated fizzBuzzRecordedUx.test.jsx.
+
+### 5. Step-by-Step Resolution
+Describe events, mark the sequence illustrative and distinguish real execution from local replay. Explain the required complete/disjoint category partition plus entry/thread/event assembly for another divisor. Bound fair-lock acquisition preference, the work cap and exceptional join/interrupt behavior. Final focused proof: 14 Java checks across three suites, eight UI checks, scoped lint/build green. The frozen build passes 104 module views and eight journeys across both themes/four widths; shared accessibility integration and release remain separate.
+
+### 6. Preventative Measures
+Verify response-field claims against actual JSON, use counterexamples for extension claims, and separate scheduling/fairness from the predicates that own output order. Preserve unchanged runtime algorithms and label recorded browser playback accurately.
+
+## RCA-169: Aggregation practice linked to an unregistered Parking route
+
+### 1. Overview & Severity
+Moderate navigation defect. The Aggregation lesson sent learners to /parking although the application registers /parking-lot.
+
+### 2. Symptoms & Error Logs
+The lesson and its dedicated test agreed on the same incorrect href. App routes that path to NotFound; no /parking alias exists. The mismatch was found while reviewing module learning mappings. Evidence: /home/prem/validation/lld-module-ux-integration/learning-mapping-review.md.
+
+### 3. Root Cause
+The href test copied the lesson's intended spelling without checking the application's actual registered route, so it reinforced a broken navigation contract.
+
+### 4. Diagnostic Commands
+Compare aggregation.js, App.jsx route registration and aggregationWholePartLesson.test.jsx. Inspect the mapping-fix changes.diff and focused proof under /home/prem/validation/lld-module-ux-integration/learning-mapping-fix/.
+
+### 5. Step-by-Step Resolution
+Change the lesson to /parking-lot. Independently read the actual Parking page registration in the existing UI test and assert the rendered href. All 14 focused checks across Aggregation, Prototype and Thread Pool Pattern pass with six-file scoped lint clean. No router redesign, alias or canonical Java change is introduced; real-browser roundtrip and combined regression remain gates.
+
+### 6. Preventative Measures
+Validate authored module links against registered routes, not only against lesson data. Keep route recovery visible and include the actual lesson-to-module-to-lesson roundtrip in the combined browser review.
