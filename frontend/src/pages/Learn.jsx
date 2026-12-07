@@ -55,7 +55,10 @@ export default function Learn() {
     // Run after the shared shell's route scroll reset. Browser Back and the
     // lesson breadcrumb both restore the originating action, without storage.
     const frame = requestAnimationFrame(() => {
-      const position = catalogPosition(location.key) || catalogPosition(location.state?.learnCatalog?.key);
+      const catalog = location.state?.learnCatalog;
+      const position = catalogPosition(location.key) || catalogPosition(catalog?.key)
+        || (PUBLISHED_LESSONS.some(lesson => lesson.id === catalog?.lessonId)
+          ? { lessonId: catalog.lessonId, focusId: `lesson-${catalog.lessonId}` } : null);
       let target = position && document.getElementById(position.focusId || `lesson-${position.lessonId}`);
       if (position && ['catalog-primary', 'catalog-next'].includes(position.focusId)) {
         // Recording a visit promotes Next to Continue. Restore the same lesson,
@@ -66,7 +69,13 @@ export default function Learn() {
       }
       if (target) {
         target.focus({ preventScroll: true });
-        window.scrollTo({ top: position.scrollY, behavior: 'instant' });
+        if (Number.isFinite(position.scrollY)) {
+          window.scrollTo({ top: position.scrollY, behavior: 'instant' });
+        } else {
+          // Reload/eviction loses exact transient scroll, but history still
+          // identifies the originating lesson. Reveal that real entry safely.
+          target.scrollIntoView({ block: 'center', behavior: 'instant' });
+        }
       } else heading.current?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);

@@ -6,6 +6,41 @@ module-construction plan; its zero remaining modules does not mean the UI work i
 
 ## Verified progress
 
+- Interview integration (2026-12-07): the manifest now contains **69 implemented
+  lessons /0 planned topics**, retaining all IDs, five supplemental-topic labels
+  and canonical prerequisite order. The final lesson has ten worked design steps,
+  two distinct mocks, optional timing and bounded tab drafts/manual reflection.
+  All displayed Java comes from five canonical files, checked by fourteen focused
+  Java cases. The final full frontend run passes **1554 tests /124 files** with
+  one worker and a 30s local allowance; repository/CI defaults are unchanged.
+  An earlier overlapping default-5s run hit six navigation timeouts and was stopped;
+  its failed log is retained. Full lint passes with zero errors /14 existing
+  warnings; the final component change also passes scoped lint. Build budgets
+  pass at **315022-byte entry /45643-byte largest non-entry**.
+  Frozen-build review passes **186 checks /eight contexts**, light/dark at
+  320/390/768/1280px, including exact Java/output/scalars, distinct prediction
+  feedback, isolated notes, two mocks, export, delayed timer expiry, denied storage,
+  concept navigation and reload/catalog focus recovery. Representative mobile
+  and desktop screenshots were inspected. This uses intercepted disk assets,
+  not live HTTP E2E. RCA-155/162 record bounded draft restoration and catalog
+  history fallback. A clean combined backend package passes **3491 tests /367 suites** and produces
+  the executable JAR. Pinned-head CI/production review remain release gates;
+  the interview is not yet released.
+  PR #202 merged as `362d2c6` after all seven checks were green, with **3477 Java
+  tests /366 suites** and successful packaging. Its only code changes are queue
+  tests: mandatory service traces/FIFO plus controlled real full/empty wait paths;
+  both omitted-blocked-event negative controls fail with zero owned worker leaks.
+  RCA-163 replaces the false scheduling guarantee. The prior PR #201 production
+  release and expanded **2488-check** concurrency grid close Phase 5.
+  After a WSL restart, the local interview index was zero-filled and 99 generated
+  class files were invalid. Original metadata/working files and target artifacts
+  were preserved; index reconstruction and a clean package resolved the local
+  failures without source changes. Git fsck passes. RCA-165 records observed
+  evidence without claiming a restart/storage cause.
+  The separate module matrix still has **59 open local signoffs**. Thread Pool,
+  H2O, FooBar and Parking fixes and shared accessibility corrections are integrated
+  on a separate branch awaiting combined review and their own regression/release.
+
 - Merge freeze checkpoint (2026-12-01): all eighteen existing concurrency lessons
   are integrated, bringing the manifest to **68 published /1 planned**. Their
   focused checks pass 157 Java and 104 UI checks; the seven global publication

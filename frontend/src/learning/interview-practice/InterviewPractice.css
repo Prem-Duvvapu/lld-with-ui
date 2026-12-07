@@ -1,0 +1,60 @@
+.interview-practice {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  padding: clamp(1rem, 3vw, 2rem);
+  margin-block: 2rem;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.interview-practice label { display: grid; gap: .5rem; margin-block: 1rem; }
+.interview-practice .interview-timer-toggle {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+.interview-practice input[type='checkbox'] { width: 20px; height: 20px; flex: 0 0 auto; }
+.interview-practice select { min-height: 44px; }
+.interview-practice input[aria-invalid='true'] { border-color: var(--danger); }
+.interview-practice [role='alert'] { color: var(--danger); }
+.interview-practice input:disabled { background: var(--bg-tertiary); color: var(--text-secondary); }
+.interview-practice select,
+.interview-practice textarea,
+.interview-practice input[type='number'] {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  background: var(--bg-input);
+  color: var(--text-primary);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-sm);
+  padding: .65rem;
+}
+.interview-practice textarea { white-space: pre-wrap; resize: vertical; }
+.interview-practice [role='timer'] { font-variant-numeric: tabular-nums; font-size: 1.4rem; }
+.interview-timer { border-block: 1px solid var(--border-primary); padding-block: 1rem; margin-block: 1rem; }
+.interview-controls { display: flex; flex-wrap: wrap; gap: .65rem; }
+.interview-controls button {
+  color: var(--on-accent-solid);
+  background: var(--accent-solid);
+  border: 1px solid var(--accent-solid);
+  border-radius: var(--radius-sm);
+  min-height: 44px;
+  padding: .6rem 1rem;
+  font: inherit;
+  cursor: pointer;
+}
+.interview-controls button:disabled { background: var(--bg-tertiary); color: var(--text-secondary); border-color: var(--border-primary); cursor: default; }
+.interview-controls button:not(:disabled):hover { filter: brightness(1.08); }
+.interview-practice :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.interview-practice summary { cursor: pointer; padding-block: .8rem; }
+.interview-practice ol { padding-inline-start: 1.5rem; }
+.interview-practice li { margin-block: 1rem; }
+
+@media (max-width: 400px) {
+  .interview-controls button { flex: 1 1 100%; }
+}

@@ -239,11 +239,13 @@ const publications = [
   ['producer-consumer', '40–50 minutes'],
   ['thread-pool-pattern', '40–50 minutes'],
   ['reader-writer', '40–50 minutes'],
+  ['answering-lld-interviews', '45–60 minutes'],
 ];
 const published = new Map(publications);
 
 // Catalog outcomes remain metadata: browsing never imports lesson content.
 const outcomes = {
+  'answering-lld-interviews': 'Build an interview answer from scope and invariants through contracts, interactions, concurrency and tests; practise independent reasoning with an optional timebox and manual self-assessment.',
   'introduction-to-concurrency': 'Identify shared invariants, force a stale-read failure and guard a complete claim while owning worker cleanup.',
   'concurrency-vs-parallelism': 'Compare overlapping task lifetimes with sequential work without inferring simultaneous CPU execution or universal speedup.',
   'processes-vs-threads': 'Contrast shared JVM object identity with fresh child-JVM state and explicitly own thread and process termination.',
