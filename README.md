@@ -533,8 +533,8 @@ A domain exception never maps to a 5xx — a rule violation is the caller's prob
 ## Testing
 
 ```bash
-cd backend  && mvn test        # 3476 tests across 365 suites
-cd frontend && npx vitest run  # 1518 tests across 122 files
+cd backend  && mvn test        # 3491 tests across 367 suites
+cd frontend && npx vitest run  # 1554 tests across 124 files
 ```
 
 Six suites are cross-cutting rather than per-module, and they exist because each one

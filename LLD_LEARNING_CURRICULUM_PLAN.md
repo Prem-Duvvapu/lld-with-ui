@@ -210,7 +210,8 @@ is still open; published content and release verification remain separate gates.
   both themes and four widths pass. Scoped deployed review and both deployments pass.
 - [ ] **Phase 6 — Interview preparation:** the framework, worked example, guided
   and independent mocks, optional timing and manual self-assessment are implemented.
-  Focused contracts and UI checks pass; actual-route visual and release checks remain.
+  Focused contracts, all 1554 frontend checks and 186 actual-route browser checks pass;
+  the clean 3491-test backend package also passes. CI and production review remain.
 - [ ] **Phase 7 — Integration and release:** verify complete topic coverage,
   practice links, navigation, accessibility, mobile usability, performance,
   persistence behavior, and regression safety across existing routes. Complete
@@ -936,7 +937,14 @@ completed before a capture timeout/exit143; the final context was resumed agains
 the same source/build with capture animations disabled. Earlier incomplete logs
 are retained and not claimed as a complete pass; external exit causation is unproven.
 
-The interview actual-route browser, combined regression, CI and production checks
-remain before its scoped release. The recurring-domain UML requirement is delivered;
+Final interview frozen-build review passes 186 checks across light/dark themes
+and 320/390/768/1280px. The complete frontend passes 1554 checks /124 files with
+one worker and a 30s local allowance; repository/CI defaults remain unchanged.
+An earlier stopped run hit default-limit navigation timeouts and is retained.
+Lint has zero errors /14 existing warnings; both chunk budgets pass.
+Clean Maven package passes 3491 tests /367 suites with zero failures/errors/skips.
+RCA-165 records local index/generated-artifact recovery after a WSL restart;
+the failed and interrupted logs remain preserved. CI and production checks remain
+before scoped release. The recurring-domain UML requirement is delivered;
 Phase 7 still requires the complete integration audit, and the independent module
 matrix retains 59 open local signoffs. Later checkpoints supersede historical counts.

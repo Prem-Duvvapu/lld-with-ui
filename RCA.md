@@ -67,6 +67,1810 @@ A centralized engineering log documenting issues, root cause analyses, diagnosti
 
 ---
 
+## RCA-120: ATM Greedy Policies Rejected Feasible Withdrawals
+
+### 1. Overview & Severity
+
+High for ATM dispensing correctness. Both registered note policies could reject
+valid requests despite an exact in-stock combination. Inventory totals could
+overflow int and falsely report insufficient cash. Resolved for the four supported
+denominations; this is not whole-module ATM signoff.
+
+### 2. Symptoms & Error Logs
+
+Largest-first failed ₹600 with one ₹500 and three ₹200 notes, no ₹100 notes.
+Smallest-first failed ₹500 with one each of ₹100/₹200/₹500. A cassette whose
+value exceeded Integer.MAX_VALUE could fail its total-cash admission check.
+Prepared regression/oracle evidence was revalidated after integrating main 1292415.
+Logs for this integration live in `/home/prem/validation/lld-atm-exact-integrated/`.
+
+### 3. Root Cause
+
+Single-pass greedy choices cannot establish bounded-change feasibility for this
+cassette. Opposite traversal orders did not repair the missing search. The cash
+sum also multiplied and accumulated int counts/values as int.
+
+### 4. Diagnostic Commands
+
+Inspect `ExactDenominationPlanner`, both strategy wrappers and `CashDispenser`.
+Run `MAVEN_OPTS=-Xmx512m mvn -B -ntp -DargLine=-Xmx512m -Dtest="com.lld.atm.dispenser.*Test" test`.
+Run the complete bounded Maven test/package and one-worker frontend suites, lint,
+build and chunk budgets. Browser evidence must use the built worktree assets and
+real Java MockMvc responses over stdin, without application servers.
+
+### 5. Step-by-Step Resolution
+
+1. Rebase prepared commit 95c6c88 onto origin/main 1292415.
+2. Delegate both policies to the shared exact planner. Decompose counts into
+   residues and ₹2000 bundles of 1/4/10/20 notes: at most 800 residue vectors,
+   then four policy-ordered bundle-allocation steps per vector. Every feasible
+   plan has this decomposition; equal-value bundles make that allocation optimal
+   for a fixed residue vector. Compare complete candidates globally.
+3. Minimize total count for MINIMIZE_NOTES, with larger-note lexicographic ties.
+   For CONSERVE_LARGE_NOTES minimize ₹2000, then ₹500, then ₹200 usage; do not
+   claim it minimizes total count. Keep the legacy Greedy class name compatible.
+4. Keep plan/deduction within the existing cassette lock. Use long cash products
+   and sums, reject negative/null restocks and per-denomination count overflow.
+5. Verify against independent enumeration (22,016 small-inventory comparisons
+   plus 766 bundle-boundary comparisons), extreme amounts/counts, detached maps,
+   unchanged inventory on rejection and contested exact withdrawals. Add real
+   MockMvc regressions for both stranded-remainder cases, cash-failure balance
+   compensation and the serialized long cash total.
+6. Validation on main 1292415: 40 focused dispenser cases (including five new
+   MockMvc cases); full backend 2,752 cases, including 147 ATM cases; no backend
+   failures/errors/skips. The original 58-case dispenser/service/concurrency
+   grouping is now 63 cases within that full run. Maven/test heaps were 512 MiB.
+   `backend-focused.log`, `backend-full.log`, `atm-test-counts.log` and
+   `backend-package.log` retain the evidence. JAR packaging passed separately
+   with tests skipped after the complete passing suite.
+
+### 6. Preventative Measures
+
+The proof covers only the fixed ₹2000/₹500/₹200/₹100 list and positive int amounts
+in ₹100 steps with valid non-negative int stock. Revisit decomposition, bounds,
+objectives and oracle tests before changing denominations. Preserve separate
+session/account coordination, sandbox authorization/snapshot and recovery issues
+as open; dispenser and scoped browser checks do not resolve them.
+
+## RCA-118: ATM Teaching Claims Exceeded Implemented Workflow Contracts
+
+### 1. Overview & Severity
+
+Medium for teaching accuracy. Design, diagram and sequence data overstated state
+transition enforcement, rollback, entity behavior and snapshot guarantees. The
+teaching audit is resolved in those data files; broader runtime gaps stay open.
+
+### 2. Symptoms & Error Logs
+
+Teaching described universal state gating and implied stronger transaction and
+snapshot semantics than Java implements. Source inspection found direct setState
+and simState writes, separate locks, shallow snapshots and no general rollback.
+The audit commit also documented the then-current greedy false negatives; after
+the exact-planner integration those statements and the int total became stale.
+There was no single runtime exception for this documentation drift. Scoped browser
+checks also found 345px horizontal overflow at 320px from the sequence description’s
+unbroken class-and-test-method identifier; screenshot and DOM evidence are retained
+in the integration validation directory.
+
+### 3. Root Cause
+
+Pattern names and intended architecture were treated as guarantees without
+following actual call paths, lock ownership, mutation order and return aliases.
+Teaching data can drift when an audited implementation subsequently changes.
+
+### 4. Diagnostic Commands
+
+Compare `AtmService`, `CashDispenser`, session state types, controller, models and
+`AtmConcurrencyTest` against `frontend/src/data/{design,diagrams,sequences}/atm.js`.
+Search `rg -n "greedy|Greedy|chain|Chain|heuristic|getTotalCashAvailable"` in ATM
+source/teaching/UI. Run design-data coverage and the full frontend suites. Logs
+and scoped browser evidence: `/home/prem/validation/lld-atm-exact-integrated/`.
+
+### 5. Step-by-Step Resolution
+
+1. Cherry-pick 67018a6e175156a6b1bb066f875e852588d851ba, changing only its
+   three ATM design/diagram/sequence files.
+2. Retain distinctions between guarded insert/auth/eject and direct money-phase
+   writes, account/cassette locks and sessionLock, specific InsufficientCash
+   compensation and general recovery, and separate sandbox/live behavior.
+3. Update affected dispensing requirements, method descriptions, strategy mapping,
+   planner node/edges, complexity limits, regression examples and long cash return.
+   Preserve the live race sequence fixture and distinguish its sufficient-stock
+   assumption from the separate exact-plan regressions.
+4. Replace only the stale Greedy mode labels in the live and simulation selectors
+   with Exact; retain the legacy Java class name and explain its mapping. No
+   Chain of Responsibility label exists in these scoped ATM views.
+5. Use a readable same-account test description in the sequence prose and keep the
+   exact method mapping in a source comment. This removes the 320px overflow
+   without changing shared diagram rendering or the live workspace.
+6. Full frontend: 838 tests across 57 files passed with one worker. Lint passed
+   (zero errors, 14 existing warnings), and final production build/chunk budgets
+   passed (entry 313,174 bytes; largest non-entry 57,287 bytes). A final targeted
+   data/workspace recheck passed 397 cases. The preceding supplemental run hit an
+   intermittent existing balance-retry focus assertion (input held focus instead
+   of Retry); preserve its failure log and treat that reliability gap as open.
+7. Scoped browser evidence: four contexts (light/dark × 320/1280), 32 checked
+   views plus four layout-follow-up observations and 92 actual Java MockMvc HTTP
+   requests over stdin. Both modes rendered the exact ₹600/₹500 plans. Updated
+   objectives, long signature, planner node, sequence and open limitations were
+   checked in the built UI. The teaching/app/sequence checks had no page overflow
+   or page errors; the simulation label was checked separately. Its existing
+   320px account/card panel overflow is 149px with both the new Exact label and
+   the legacy Greedy label, and remains open. Evidence: `browser-results.json`,
+   `browser.log`, screenshots, DOM overflow records and `frontend-*.log` in the
+   integration directory. Built assets were copied to a separate stable snapshot
+   before the final browser run. Browser route fulfillment does not verify hosted
+   MIME/cache/304 behavior, a deployed API, or physical delivery.
+
+### 6. Preventative Measures
+
+Map teaching claims to actual Java calls and tests; absence of a dangling edge or
+passing frontend shape tests does not prove concurrency semantics. Keep partial
+state enforcement, concurrent session changes, sandbox workflow authorization,
+shallow/mixed snapshots, PIN exposure, double-valued money, unbounded events and
+the simulation race walkthrough, mobile simulation layout and intermittent live
+focus-test reliability as open follow-ups. This audit does not publish
+the capstone, redesign the live workspace, or provide hosted/full ATM signoff.
+
+## RCA-119: A KV Lifecycle Test Confused Task Completion with Thread Death
+
+### 1. Overview & Severity
+
+Medium for verification reliability. The full 2622-case backend run failed one
+existing KV lifecycle assertion despite completed worker tasks and a correctly
+blocked reset. ATM request regressions passed.
+
+### 2. Symptoms & Error Logs
+
+`interruptedCoordinatorJoinsWorkersBeforeResetCanBegin` failed at the immediate
+`workers.stream().noneMatch(Thread::isAlive)` check. Earlier latch, interruption,
+reset-blocking and coordinator-completion assertions passed. Evidence:
+`/home/prem/validation/lld-atm-validation/backend-full.log`.
+
+### 3. Root Cause
+
+The coordinator waits for executor task termination. The test then asserted the
+stronger condition that captured physical threads were already dead, without
+joining them. OpenJDK 17 `processWorkerExit` calls `tryTerminate` before returning
+from the worker, leaving a small observation window. The
+[ExecutorService contract](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/ExecutorService.html#isTerminated())
+covers completed tasks; the
+[OpenJDK implementation](https://github.com/openjdk/jdk17u/blob/master/src/java.base/share/classes/java/util/concurrent/ThreadPoolExecutor.java)
+explains why that is not an immediate `Thread.isAlive` guarantee.
+
+### 4. Diagnostic Commands
+
+Inspect the failing source line, `KvStoreSimulation.stopAndJoin` and the JDK worker
+exit path. Run `mvn -Dtest=KvStoreSimulationLifecycleTest test`. The original run
+and JDK source excerpt are retained in `/home/prem/validation/lld-atm-validation/`.
+
+### 5. Step-by-Step Resolution
+
+Join each captured worker with the existing 3000 ms completion bound, then assert
+it is no longer alive. Preserve the earlier latch-driven proof that reset cannot
+proceed while CAS tasks drain, coordinator interruption, final event check and all
+cleanup. All 14 focused lifecycle cases pass. No production code, test timeout,
+skip or race-safety expectation changed.
+
+### 6. Preventative Measures
+
+Wait for the exact lifecycle being asserted. Executor task completion and physical
+thread termination are separate observations; use task latches for mutation safety
+and `Thread.join` when checking thread death. A rerun alone does not resolve an
+unsynchronized assertion.
+
+## RCA-117: A WSL Instance Restart Terminated Validation and Agent Handles
+
+### 1. Overview & Severity
+
+Medium for verification reliability. A WSL instance restart interrupted validation;
+incomplete logs could not be treated as passing evidence. Source edits survived.
+
+### 2. Symptoms & Error Logs
+
+The pending tool call was aborted. Later `write_stdin` returned `Unknown process id`
+for the prior Maven/frontend handles, and agent lookups returned not found. Process
+inspection found none of the earlier Java/Node jobs. Kernel logs recorded
+`systemctl poweroff did not terminate the instance in 10000 ms, calling reboot(RB_POWER_OFF)`.
+Evidence: `/home/prem/validation/lld-atm-validation/wsl-restart.log`.
+
+### 3. Root Cause
+
+The WSL instance lifecycle ended the process/agent runtime independently of Git
+worktree storage. The initiator of shutdown is not established by the logs; neither
+an application defect nor an out-of-memory cause has been demonstrated.
+
+### 4. Diagnostic Commands
+
+Use `ps -eo pid,ppid,etime,args`, re-poll the original `write_stdin` handles, inspect
+`git status --short` in each isolated worktree, and read `dmesg --level=err,warn`.
+Inspect test summaries rather than assuming that a present log/report is complete.
+
+### 5. Step-by-Step Resolution
+
+1. Confirm the original processes and handles are missing before restarting work.
+2. Preserve all existing source files, staged changes and worktree branches.
+3. Restore bounded lesson review tasks from those files; avoid repeating authorship.
+4. Resume ATM validation with bounded JVM heaps and fewer concurrent compilation
+   jobs. The resumed focused run completes with 104 passes; interrupted logs remain
+   distinct from successful evidence. Restart the incomplete frontend verification.
+
+### 6. Preventative Measures
+
+Checkpoint changes and evidence in isolated worktrees. Poll confirmed live jobs
+instead of spawning duplicate compilers after observation timeouts. Bound heavy
+compilation concurrency on a shared host. A runtime restart requires renewed proof,
+not a pass inferred from previous intent or a partially written report.
+
+## RCA-116: ATM Requests Could Corrupt Balances or Debit More Than the Dispensed Notes
+
+### 1. Overview & Severity
+
+High for the demo's money/state consistency. Invalid deposits could reduce or poison
+balances. Withdrawal validation ran after narrowing a double to int, allowing a
+different account debit from the physical notes dispensed.
+
+### 2. Symptoms & Error Logs
+
+The new 77-case real-service/MockMvc suite originally reported 62 assertion failures,
+14 errors and one pass. A ₹500.25 withdrawal could debit ₹500.25 while dispensing
+₹500; negative/non-finite deposits were accepted. Missing/null request fields could
+throw NPE, and typed string maps could coerce numeric credentials into strings.
+A null service-level dispense mode could fail after the debit and leave DISPENSING.
+Logs: `/home/prem/validation/lld-atm-validation/red-behavior.log`.
+
+### 3. Root Cause
+
+Controllers called `toString`/`parseDouble` on unvalidated values. The service cast
+withdrawals before checking divisibility and lacked positive/finite deposit and
+resulting-balance checks. Invalid mode selection was deferred until cash dispensing.
+Simulation reused the same permissive narrowing without the live amount check.
+
+### 4. Diagnostic Commands
+
+Inspect `AtmController`, `AtmService`, `CashDispenser` and the strategy factory. Run
+`mvn -Dtest=AtmRequestValidationTest test` from `backend`. Recheck the fix with
+`mvn -Dtest=AtmRequestValidationTest,AtmServiceTest,AtmConcurrencyTest,DomainExceptionContractTest test`.
+No application server is required: requests execute through real MockMvc controllers,
+the global advice, service, repositories and dispenser strategies.
+
+### 5. Step-by-Step Resolution
+
+1. Require actual JSON numbers and nonblank string fields; preserve omitted/null
+   HTTP mode as the existing MINIMIZE_NOTES default. Reject unknown/mistyped modes.
+2. Add `InvalidAtmRequestException` under `AtmException` with `@ResponseStatus(400)`;
+   keep the shared `ErrorResponse` contract.
+3. Validate finite positive amounts and exact ₹100 withdrawal divisibility/range
+   before narrowing, debiting, changing session state or appending simulation events.
+4. Validate PIN shape before insertion or consuming failed attempts. Check finite
+   resulting deposit balance under the account lock before mutation.
+5. Pass all 104 focused cases, including the 77 new regressions and existing ATM,
+   concurrent withdrawal and domain-exception checks. Assert rejected requests leave
+   balances, inventory, transaction history, session and sandbox snapshots unchanged.
+
+### 6. Preventative Measures
+
+Retain HTTP and direct-service boundary tests, including fractional/out-of-range
+withdrawals, non-finite amounts, overflow and invalid modes. Keep valid fractional
+deposits, both strategies and live/sandbox isolation covered. Validate the original
+amount before narrowing. Full session/snapshot/simulation UX review remains separate;
+this fix does not establish overall ATM module completion.
+
+## RCA-115: ATM Live State Was Lost and Operations Could Overlap
+
+**Overview & Severity** — Medium. The live terminal could lose its displayed session
+on tab departure, repeat monetary requests, or replace newer data with an old read.
+
+**Symptoms & Error Logs** — The original implementation failed ten initial behavioral
+checks: an inventory outage appeared as zero cash, pending actions could repeat,
+read/eject failures were silent, and tab return discarded the session. PIN, amount
+and strategy controls lacked associated form labels. Evidence is retained outside
+the repository in `/home/prem/validation/lld-atm-live/`.
+
+**Root Cause** — The child tab owned state while Java's terminal outlived it.
+Async handlers lacked a synchronous operation guard and request lifetime identity;
+live API wrappers dropped cancellation options. Failed reads only logged errors.
+
+**Diagnostic Commands** — Inspect `AtmController`, `AtmService`, initializer and
+typed exceptions; run `npx vitest run src/__tests__/atmLiveWorkspace.test.jsx
+src/__tests__/atmLiveApi.test.js` from `frontend`. The agent also ran shared API,
+accessibility and status suites (43 focused cases), scoped lint and production build.
+`node /home/prem/validation/lld-atm-live/browser-probe.cjs` checks eight built-browser
+contexts using contract-shaped fixtures, not Java execution or a deployed backend.
+
+**Step-by-Step Resolution** — Retain confirmed state in a hook owned by `AtmPage`;
+activate requests only while the live child is present. Guard mutations before
+React rerenders, invalidate pre-mutation reads, forward abort signals and discard
+stale results. Preserve drafts, receipts and good snapshots with explicit retries.
+Associate form labels, focus results and errors, and contain the live layout in
+both themes. Interrupted writes remain uncertain and are never automatically replayed.
+
+**Preventative Measures** — Keep behavioral and transport regression tests; repeat
+keyboard, theme and narrow-screen checks when controls change. Browser abort does
+not roll back Java. No live session-read endpoint or idempotency key exists. Source
+inspection also found missing positive/finite deposit validation in Java; that
+separate backend follow-up remains pending and is outside this frontend fix.
+
+## RCA-114: Large Valid Expiry Timestamps Were Misreported as Unknown Writes
+
+### 1. Overview & Severity
+
+Medium. Java's valid timestamp range exceeds both JavaScript's precise integer
+range and Date's supported range. Metadata display limits must not turn a valid
+write acknowledgement into an unknown outcome or make the value inaccessible.
+
+### 2. Symptoms & Error Logs
+
+A TTL of 10,000,000,000,000 seconds passes the UI's whole-number validation and
+Java's checked arithmetic. Its successful response has an expiry beyond the
+browser's precise numeric range. Two pre-fix cases failed: the unsafe integer
+blocked the acknowledged record and further writes; a safe integer outside Date's
+range appeared as an unlabeled number. Red/green evidence is retained in
+`/home/prem/validation/lld-kv-sim/expiry-red.log` and `expiry-green.log`.
+
+### 3. Root Cause
+
+The whole-record validator treated expiry precision as a prerequisite for displaying
+value/version. Its exception flowed into mutation failure handling despite a valid
+acknowledgement. The date formatter's fallback also printed epoch milliseconds
+under a UTC-date label without explaining the unsupported display range.
+
+### 4. Diagnostic Commands
+
+```bash
+cd frontend
+npx vitest run src/__tests__/kvWorkspace.test.jsx src/__tests__/kvSimulation.test.jsx --maxWorkers=1
+node /home/prem/validation/lld-kv-sim/browser-review.cjs
+```
+
+The browser verifier sends the large-TTL SET and confirmed DELETE through the real
+Java controller/service in MockMvc. It uses no deployed mutations or listening server.
+
+### 5. Step-by-Step Resolution
+
+1. Accept a finite integral expiry as valid metadata independently of whether the
+   browser can render its exact number/date. Keep value/version schema validation.
+2. Share a presentation formatter between live and sandbox views. For unsafe JSON
+   integers, say that the precise timestamp cannot be represented; never print a
+   rounded number as exact. For safe integers outside Date range, show the exact
+   epoch milliseconds with their unit and explain the date limit.
+3. Preserve the confirmed value, version and normal write/delete controls after
+   acknowledgement. Do not change Java's expiry policy or infer readability locally.
+4. Pass both added range cases and all 25 focused live/simulation checks, including
+   confirmed deletion after the acknowledged write.
+
+### 6. Preventative Measures
+
+Separate optional metadata presentation from mutation outcome. Exercise both numeric
+precision and date-format limits at the API/browser boundary, not only TTL overflow
+inside Java. Never replace an explicit acknowledgement with a warning about network
+uncertainty solely because a timestamp cannot be formatted.
+
+## RCA-113: Async Tests Observed Intermediate States Before the Required Outcome
+
+### 1. Overview & Severity
+
+Medium for regression reliability. The full frontend suite intermittently rejected
+correct lazy-navigation behavior because it observed heading insertion before
+React's effect assigned focus. A later run exposed the same postcondition mistake
+in simulation recovery: clearing an error did not mean reset had been acknowledged.
+No application behavior was changed.
+
+### 2. Symptoms & Error Logs
+
+The 737-case review run reported 736 passes and one failure in
+`learningLessons.test.jsx`: Constructors and Initialization was present, but
+`expect(element).toHaveFocus()` observed BODY. The new class-diagram checks passed.
+Evidence is retained in `/home/prem/validation/lld-kv-sim/review-vitest.log`.
+A later 739-case run passed 738 cases but observed Next disabled immediately after
+error clearance in `kvSimulation.test.jsx`; the reset response was still pending.
+A subsequent 756-case CI run observed an unpublished completion mark in raw
+storage before the lesson visit effect had persisted normalized progress.
+
+### 3. Root Cause
+
+`findByRole` waits for a heading to exist. `LessonContent` assigns focus in
+`useEffect`, which is a separate observable condition. An immediate focus assertion
+after the DOM query raced that effect under load. The same assertion pattern was
+used at three heading transitions. Simulation reset clears the prior error before
+awaiting its response, so disappearance of the alert is also an intermediate state.
+Likewise, rendering normalized lesson state precedes the visit effect's storage
+commit; a rendered textbox does not prove raw storage has been rewritten.
+
+### 4. Diagnostic Commands
+
+```bash
+cd frontend
+npx vitest run src/__tests__/learningLessons.test.jsx --maxWorkers=1
+npx vitest run src/__tests__/kvSimulation.test.jsx --maxWorkers=1
+npx vitest run --maxWorkers=1
+```
+
+### 5. Step-by-Step Resolution
+
+1. Inspect the failing BODY/heading assertion and the existing focus effect.
+2. Use Testing Library `waitFor` around the unchanged focused-heading expectation
+   at the three transitions. Missing focus still fails the test.
+3. Pass all 18 focused learning-journey checks. Keep existing timeouts, browser
+   behavior, route logic and test assertions; no arbitrary sleeps were introduced.
+4. Wait for Next to become enabled after reset acknowledgement, rather than using
+   earlier error clearance as proof of completion. Retain the error and busy guards.
+5. Wait for the unchanged raw-storage cleanup expectation in the unpublished-mark
+   test. Keep progress normalization and application behavior unchanged; verify the
+   focused journey and full frontend suites again before merging.
+
+### 6. Preventative Measures
+
+Wait for the actual user-visible postcondition of asynchronous navigation, rather
+than assuming DOM insertion means all effects have run. Preserve focus assertions
+and their default timeout instead of removing them or treating reruns as the fix.
+Browser keyboard/navigation checks independently verify the runtime behavior.
+
+## RCA-112: Class Diagram Colors and Selection Toolbar Reduced Readability and Keyboard Usability
+
+### 1. Overview & Severity
+
+Medium for the shared class-diagram renderer, discovered during the final KV
+browser review. Four header colors failed text contrast, selected-class actions
+clipped on narrow screens, and Clear could leave keyboard focus on BODY.
+
+### 2. Symptoms & Error Logs
+
+The production-build probe recorded 40 failed measurements over light/dark and
+320/390/768/1280px: 32 header-color cases, four clipped-toolbar cases and four
+undersized Clear targets. The lowest measured header ratio was 3.18:1. The
+independent fix verification also reproduced focus loss when Clear removed itself.
+Evidence: `/home/prem/validation/lld-kv-sim/diagram-probe-red.json` (red) and
+`/home/prem/validation/lld-diagram-accessibility/browser-results.json` (green).
+
+### 3. Root Cause
+
+One palette served both class identity markers and text-bearing fills, despite
+different contrast requirements. Relationships used those same hues as text on
+theme surfaces. A non-wrapping action row grew when selection inserted Clear, and
+that button used small padding without a minimum height or focus restoration.
+
+### 4. Diagnostic Commands
+
+```bash
+node /home/prem/validation/lld-kv-sim/diagram-probe.cjs
+cd frontend
+npx vitest run src/__tests__/classDiagramAccessibility.test.jsx src/__tests__/diagramViewer.test.jsx
+npm run build
+```
+
+Browser probes intercept static assets and start no application server. The
+separate KV workflow review passes requests through actual Java MockMvc; neither
+method claims hosted HTTP end-to-end verification.
+
+### 5. Step-by-Step Resolution
+
+1. Preserve class identifier colors on non-text markers/borders and introduce
+   darker matching header fills for white text. Remove stereotype opacity so
+   small text uses the same readable pair.
+2. Use theme text colors for relationship names, retaining class identity in a
+   colored border. Wrap relationship labels, the legend and toolbar actions.
+3. Give Clear a 44px minimum height and constrain controls to the available width.
+   Return focus to the selected graph card, or the named heading in list mode.
+4. Pass 22 focused checks and an independent eight-context browser review: minimum
+   header ratio 5.02:1, no clipped toolbar, and Enter/Space/list/fullscreen focus
+   restoration. Parent integration repeats the complete KV workflow and probe.
+
+### 6. Preventative Measures
+
+Verify text/fill pairs independently of identity colors. Test selection states,
+not only the initial empty toolbar, and include both graph and relationship views.
+Any control that removes itself needs an intentional stable focus destination.
+Keep the transcript, graph semantics and class colors; accessibility changes must
+not discard the information or require every learner to use the same view.
+
+## RCA-111: KV Sandbox Operations Could Interleave and Responses Exposed Live Events
+
+### 1. Overview & Severity
+
+High for sandbox correctness and teaching fidelity. Reset, replay and experiment
+operations lacked a shared lifecycle gate. Responses exposed the mutable event list,
+events and detail maps. The UI also counted expired retained mappings as live entries.
+
+### 2. Symptoms & Error Logs
+
+Three pre-fix regressions failed: mutating a returned event rewrote stored history,
+a two-event captured snapshot grew to three after a later operation, and the final
+snapshot read lost the completed race result. Evidence is in
+`/home/prem/validation/lld-kv-sim/red.log`. Source inspection also found pool shutdown
+only on the successful coordinator path, and unexpected worker failures discarded
+inside unobserved Futures.
+
+### 3. Root Cause
+
+Only reset synchronized on the service monitor; other sandbox methods never acquired
+that monitor. Repository locks protect map/log coherence, not the larger operation's
+event commit or the TTL/race experiment. CopyOnWriteArrayList protects iteration but
+does not detach a returned list or its mutable elements. CountDownLatch completion
+did not propagate worker exceptions, and interruption bypassed executor shutdown.
+
+### 4. Diagnostic Commands
+
+```bash
+cd backend
+mvn '-Dtest=KvStoreSimulationLifecycleTest' test
+mvn '-Dtest=KvStoreServiceTest,KvStoreRequestValidationTest,KvStoreControllerIntegrationTest,DomainExceptionContractTest' test
+```
+
+Latch-controlled tests pause a mutation before its event commit, hold all actual
+CAS workers concurrently, and hold interrupted workers in cleanup. Observer/reset
+Futures must remain pending until release. No application server is started.
+
+### 5. Step-by-Step Resolution
+
+1. Move sandbox state into a separate plain Java coordinator. One fair operation
+   gate protects mutations, reset, replay, experiments and snapshot/event reads.
+   Reset returns its snapshot under that same gate, without a second controller read.
+2. Keep CAS workers outside the coordinator gate. Each still calls the real
+   repository CAS concurrently. A separate event monitor orders IDs and event append.
+3. Observe Future failures. Always shut down and join the finite worker pool before
+   releasing the operation gate. Record interrupted/failed runs without a success
+   summary; unexpected failures carry typed HTTP 409 and explicit reset guidance.
+4. Copy event models and scalar detail maps on response; persist a detached last
+   race summary for final review. Reset clears that summary. Captured responses
+   remain independent of later appends and reset.
+5. Report server capture time, retained/readable counts, expired keys and event
+   count. TTL checks still use the real server clock; expired mappings are retained
+   and are never mislabeled as currently readable by browser time arithmetic.
+6. Pass 14 new lifecycle cases and 87 combined focused Java cases, retaining typed
+   request rejection, actual 1/8/32-worker races and independent live-store state.
+
+### 6. Preventative Measures
+
+Test operation boundaries as well as per-key atomicity. Prove workers reach CAS
+concurrently so lifecycle protection cannot accidentally remove the teaching race.
+Do not equate cancellation with termination or release reset while workers can still
+write. Treat returned collection elements/details as part of snapshot ownership.
+Future event detail types beyond the current scalar counters need corresponding
+copying rules. Browser progress must represent acknowledged steps, not fabricated
+JVM scheduling, and must stop after failure or tab departure.
+
+## RCA-110: KV Request Coercion Crashed on Missing Values and Silently Overflowed TTLs
+
+### 1. Overview & Severity
+
+High for API correctness and bounded sandbox execution. Invalid input could become
+an internal failure, overwrite a value after coercion, or create a permanent key
+when expiry was requested. Race requests had no upper worker bound.
+
+### 2. Symptoms & Error Logs
+
+Direct calls to the compiled controller/service reproduced:
+
+```text
+missing value: NullPointerException — Cannot invoke "Object.toString()" ... null
+explicit null TTL: NullPointerException — Cannot invoke "Object.toString()" ... null
+structured value: accepted, stored={nested=value}
+negative TTL: accepted, expiry=null
+overflow TTL: accepted, expiry=null
+```
+
+The initial 50-case MockMvc/domain regression run had 35 assertion failures and
+nine errors. Before the guard existed, the red race test used at most 33 workers;
+huge positive worker inputs were added only after the guard to avoid unbounded
+allocation. Evidence is retained in `/home/prem/validation/lld-kv-input/red.log`
+and `/home/prem/validation/lld-kv-live/next-backend-probe.log`.
+
+### 3. Root Cause
+
+Controllers called `.toString()` on unvalidated map fields and parsed the result,
+conflating JSON strings, numbers and structured values. Both service SET methods
+treated nonpositive TTLs as absent and multiplied positive seconds without overflow
+checks. Repository expiry addition was also unchecked. The CAS experiment passed
+the requested count straight to its thread pool before validating a resource bound.
+
+### 4. Diagnostic Commands
+
+```bash
+cd backend
+mvn -Dtest=KvStoreRequestValidationTest,DomainExceptionContractTest test
+mvn test
+mvn package -DskipTests
+```
+
+Tests use the real controller, service and repository through MockMvc, with the
+application's ISO-date Jackson settings. No application server is started.
+
+### 5. Step-by-Step Resolution
+
+1. Require actual JSON strings for value fields and whole JSON integers within the
+   signed 64-bit range for numeric fields. Preserve empty strings; omitted or null
+   TTL means no expiry. Keep malformed bodies under the shared framework handler.
+2. Add `InvalidKvRequestException` under the module's domain hierarchy with HTTP
+   400. Service entry points independently validate keys, values, TTLs and versions.
+3. Use checked multiplication for seconds-to-milliseconds and checked addition at
+   the repository's actual expiry calculation. Reject before publishing state or
+   appending a command; never convert overflow to no expiry.
+4. Bound CAS experiments to 1–32 workers before seeding, logging or pool creation.
+   Omitted worker count remains eight. Preserve real simultaneous Java CAS workers
+   and one-winner semantics within the accepted range.
+5. Verify invalid live/sandbox requests leave values, versions, commands and events
+   unchanged. Compare detached JSON snapshots in the tests so the existing mutable
+   sandbox event list cannot hide changes to the before-state assertion.
+6. Pass all 58 new request cases and the four shared domain-contract cases, then
+   all 2453 backend tests and 726 frontend tests, Maven package, lint (14 existing
+   warnings), Vite build and both chunk budgets.
+
+### 6. Preventative Measures
+
+Exercise the real HTTP parser as well as direct Java entry points. Cover null,
+missing, structured, fractional and out-of-range input, both TTL overflow stages,
+empty-string round trips, valid expiry preservation, and lower/default/upper worker
+bounds. Keep rejected input side-effect free and typed 4xx. Do not use potentially
+unbounded resource requests as pre-fix probes. Sandbox operation/event serialization,
+detached event responses and UI playback remain separate unfinished work.
+
+## RCA-109: KV Read Failures Were Reported as Missing Keys and Writes Could Overlap
+
+### 1. Overview & Severity
+
+High for correctness of the live Store/CAS workspace. A service failure was shown as
+a missing key, and repeated submissions could issue multiple writes. The simulation
+and backend request-validation audit remain separate unfinished work.
+
+### 2. Symptoms & Error Logs
+
+The production-build browser reproduction read `welcome` successfully at version 7,
+then received a typed HTTP 503. It recorded `falseMisses: 1` and
+`confirmedRecordVisible: false`. A focused regression submitted SET twice before the
+first response and observed two API calls. These failures are retained in
+`/home/prem/validation/lld-state/kv-read-red.*` and
+`/home/prem/validation/lld-kv-live/red.log`.
+
+### 3. Root Cause
+
+The GET catch handler replaced the last result with `hit: false` for every error,
+without checking HTTP status or the Java domain error code. Mutations had no
+synchronous request guard or request ownership. They could overlap, and results
+could update the page after tab departure. The shared shell suppresses its children
+on built-in design tabs, so putting draft ownership inside the live view would also
+discard input on those transitions.
+
+### 4. Diagnostic Commands
+
+```bash
+node /home/prem/validation/lld-state/kv-read-red.cjs
+cd frontend
+npx vitest run src/__tests__/kvWorkspace.test.jsx --maxWorkers=1
+npm run lint
+```
+
+The browser uses the actual production build and API client with intercepted HTTP
+responses; it starts no application server and does not mutate deployed data.
+
+### 5. Step-by-Step Resolution
+
+1. Reproduce the false missing-key result and overlapping writes before fixing them.
+2. Preserve the last confirmed record; identify a missing key only from HTTP 404
+   with Java's `KeyNotFoundException` code. Pin that code in the real-service MockMvc
+   contract. Offer an explicit retry of the failed read's captured key.
+3. Keep live drafts above the shared shell. Attach an abortable scope to each live
+   tab visit, guard requests synchronously and ignore obsolete responses. Forward
+   abort signals through the four live API wrappers.
+4. Preserve rejected drafts, validate labeled fields and refresh a CAS version only
+   by an explicit read. Require confirmation before DELETE, with safe cancellation
+   focus and a stable focus target after dismissal.
+5. Explain uncertain write outcomes after cancellation, connection failure or 5xx.
+   Require a read and explicit user decision before another write. State clearly
+   that a read cannot cancel or prove completion of an earlier server request.
+6. Add responsive theme-based controls and bounded recent response history after
+   the forms/confirmed record, with non-shrinking mobile Delete labels, without
+   treating saved responses as a current inventory or deleting server keys to cap it.
+   Sixteen focused regressions passed after these changes.
+
+### 6. Preventative Measures
+
+Test HTTP domain failures separately from route/proxy failures and network outages.
+Cover rapid submissions, late responses, tab departure, renewed requests, unknown
+write outcomes and keyboard confirmation. Keep Java responsible for key state,
+versions, expiry and CAS decisions. Browser cancellation must never be presented as
+server rollback. Finish full-suite and production-build browser validation before
+merging; these scoped fixes do not close the entire KV module review.
+
+## RCA-108: The SPA Rewrite Returned HTML for Vercel's Analytics Script
+
+### 1. Overview & Severity
+
+Medium deployment issue found by a real production browser check after the
+Enums/Interfaces release. Lessons rendered, but loading the analytics script
+produced an unhandled syntax error. The configuration fix shipped in #170 and
+the deployed platform response was checked on production after that merge.
+
+### 2. Symptoms & Error Logs
+
+The public production endpoint returned:
+
+```text
+GET /_vercel/insights/script.js
+HTTP/2 200
+content-type: text/html; charset=utf-8
+<!doctype html>
+```
+
+Playwright recorded `Unexpected token '<'`. Actual app/lesson chunks had JavaScript
+MIME types. Earlier intercepted browser checks stubbed the analytics script, so
+they correctly verified lesson behavior but did not exercise Vercel's routing.
+
+### 3. Root Cause
+
+The negative-lookahead SPA rewrite excluded API/Swagger and several metadata
+paths, but included `/_vercel/*` and `/assets/*`. A missing/platform script could
+therefore receive index.html with a successful status. Mounting the SDK does not
+prove that Vercel Web Analytics is enabled; the app must leave its reserved paths
+to Vercel whether the resulting platform response is JavaScript or an unavailable
+resource. Dashboard enablement and visitor totals remain separately unverified.
+
+### 4. Diagnostic Commands
+
+```bash
+curl -i https://lld-with-ui.vercel.app/_vercel/insights/script.js
+cd frontend
+npx vitest run src/__tests__/deploymentRouting.test.js
+node /home/prem/validation/lld-oop/live.cjs
+```
+
+The live response and failing browser evidence are retained under
+`/home/prem/validation/lld-oop/`; matcher red/green evidence is under
+`/home/prem/validation/lld-routing/`. Two matcher groups failed before the fix:
+reserved platform paths and build-asset paths incorrectly matched the HTML fallback.
+
+### 5. Step-by-Step Resolution
+
+1. Inspect actual script response status/MIME and the production page error rather
+   than assuming the lesson chunk caused it.
+2. Add route-boundary tests using the actual fallback source. Preserve module/
+   lesson/not-found deep links, API/Swagger proxies and metadata routes.
+3. Exclude `/_vercel/` and `/assets/` from the SPA rewrite. Keep the analytics SDK
+   and existing URL redaction unchanged; do not hide the error with an exception filter.
+4. Re-run the routing checks, required suites, lint, package and build budgets.
+   After deployment, repeat the real production browser and inspect the analytics
+   endpoint's status/MIME; do not count a login page or SPA HTML as a working script.
+
+Post-deployment verification on `lld-with-ui.vercel.app` passed six real lesson
+views (the three then-published lessons in both themes) and two catalog views with
+no runtime JavaScript errors. The analytics and missing-asset endpoints returned
+404/text/plain instead of 200/HTML; actual app/lesson chunks remained JavaScript.
+No backend mutations were made. Evidence is in `lld-routing/live-final.log`,
+`analytics-final-headers.txt`, and `lld-oop/live-results.json` under the external
+validation directory. Dashboard collection remains unavailable/unverified.
+
+### 6. Preventative Measures
+
+Keep reserved platform paths and missing asset requests outside SPA fallbacks.
+Use [Vercel's analytics troubleshooting guidance](https://vercel.com/docs/analytics/troubleshooting)
+for enablement/redeployment and reserved analytics paths. Retain a real deployed
+asset/MIME check alongside intercepted browser flows. A successful build or
+deployment check alone does not prove routing or dashboard collection works.
+
+## RCA-107: Recorded Lesson Values Collapsed Meaningful Whitespace
+
+### 1. Overview & Severity
+
+Medium teaching-fidelity issue found while adding Enums and Interfaces. Canonical
+Java and fixture values were correct, but their browser presentation lost meaningful
+input spacing. At 320px the value column also split TaggedFormatter across lines.
+
+### 2. Symptoms & Error Logs
+
+The recorded input `"  Hello  "` retained two spaces in the JSON/DOM but appeared
+with one because the definition-list value inherited `white-space: normal`.
+The browser regression added after visual inspection failed on the earlier build:
+
+```text
+AssertionError: recorded input whitespace must remain visible
+false !== true
+```
+
+The earlier mobile screenshot also showed the implementation name split into
+`TaggedForm` and `atter`. Neither issue caused page overflow, so an overflow-only
+check could pass while the illustration was harder to read or visually inaccurate.
+
+### 3. Root Cause
+
+The first reference lesson displayed a topic and a number. Generalizing it to
+recorded strings and longer type names exposed assumptions in the inherited
+two-column layout and default HTML whitespace handling. Verifying JSON values
+against Java proves the facts, not their rendered spacing or line breaks.
+
+### 4. Diagnostic Commands
+
+Build from WSL without starting an application server:
+
+```bash
+cd frontend
+npm run build
+node /home/prem/validation/lld-oop/browser.cjs
+```
+
+The intercepted browser checks inspect computed `whiteSpace` on illustration
+values, DOM Range line rectangles for the mobile implementation name, page width,
+and both themes. The red log is retained as `field-values-red.log` in that directory.
+
+### 5. Step-by-Step Resolution
+
+1. Inspect actual 320px screenshots after the functional browser checks pass.
+2. Add a browser assertion for preserved whitespace and reproduce the failure on
+   the preceding production build.
+3. Apply `white-space: pre-wrap` to recorded values and stack label/value fields
+   at widths up to 480px. Preserve the two-column layout on larger screens.
+4. Rebuild and verify preserved whitespace plus one-line TaggedFormatter values
+   at 320/390px. Repeat the whole light/dark viewport and lesson-flow matrix.
+   Canonical Java, fixture strings and parsing/formatting algorithms stay intact.
+
+### 6. Preventative Measures
+
+Treat significant whitespace as part of displayed code/input data. Keep the Java
+fixture checks, but also inspect computed styles and representative narrow-screen
+renderings. A passing DOM-text assertion or absence of overflow does not prove
+that a recorded illustration faithfully displays its values.
+
+## RCA-106: KV Map Updates and Log Appends Could Replay in Different Orders
+
+### 1. Overview & Severity
+
+High correctness issue. Concurrent SET/CAS/DELETE operations could leave the retained
+in-memory log in a different order from map mutations. Replay could silently change
+the latest committed value or resurrect a removed key. Replay/reset could also split
+a write between mutation and append. This does not concern disk persistence; this
+application has none.
+
+### 2. Symptoms & Error Logs
+
+A latch-controlled probe paused the first CAS before its append, completed a second
+CAS, then released the first. The original code produced:
+
+```text
+live=second@v3; replayed=first@v2
+AssertionError: Replay must preserve the latest committed value and version
+```
+
+The initial repository regression matrix failed all 15 interleavings: paused SET,
+CAS or DELETE overtaken by another same-key write, replay or reset. Existing tests
+proved CAS winner counts and sequential replay, not their composition.
+
+### 3. Root Cause
+
+ConcurrentHashMap.compute protected only the map mutation. The append happened
+after compute returned; delete similarly removed before appending. The log's
+CopyOnWriteArrayList made list access safe but supplied no cross-object ordering.
+Replay/reset had no common exclusion with key operations. Mutable entry responses
+also let callers change stored values without any command, and snapshot reads
+collected entries and commands independently.
+
+### 4. Diagnostic Commands
+
+Run in the WSL checkout, without starting application servers:
+
+```bash
+cd backend
+mvn -Dtest=KvStoreReplayConcurrencyTest test
+mvn -Dtest='com.lld.kvstore.**' test
+```
+
+The external initial probe and red log are retained under
+`/home/prem/validation/lld-coverage/`; the 15-case red matrix and subsequent
+validation are under `/home/prem/validation/lld-kv-order/` on this machine.
+
+### 5. Step-by-Step Resolution
+
+1. Reproduce map/log inversion with an append spy and bounded latches.
+2. Append SET/CAS/DELETE commands inside the key's compute callback, before
+   returning the replacement/removal. A rejected CAS throws inside compute,
+   preserving the mapping and command list, including on expiry.
+3. Use the shared side of a fair ReentrantReadWriteLock for key operations and its
+   exclusive side for replay/reset/snapshots. Independent bins retain concurrent
+   writes; readers cannot observe the cleared map midway through reconstruction.
+4. Capture detached entries and commands together; build the simulation's entry,
+   WAL and WAL-count fields from that snapshot. Remove the public mutable WAL
+   accessor. Return detached entries from SET/CAS/GET/peek as well.
+5. Verify contention, lifecycle exclusion, independent-key concurrency, rejected
+   appends, detached responses and original expiry. Correct sequence/class/design
+   views and source comments to explain the actual two layers of coordination.
+
+Validation: 2,360 backend tests / 287 suites and 693 frontend tests / 40 files
+passed; Maven package, frontend lint (14 existing warnings), production build and
+both chunk budgets passed. The initial frontend run hit one existing Bloom test's
+5-second timeout on a loaded host. Its focused file and the complete suite passed
+with one worker, unchanged assertions and unchanged timeouts. Eight intercepted
+browser contexts passed 80 learning/diagram views across both themes and
+320/390/768/1280px, including keyboard flow selection. This is scoped browser
+evidence plus real-service MockMvc, not live HTTP end-to-end verification.
+
+### 6. Preventative Measures
+
+Keep deterministic append/replay pause tests alongside simultaneous CAS races.
+Do not sort commands by version: DELETE followed by SET restarts the version at 1.
+Do not call ConcurrentHashMap updates lock-free or imply that an in-memory log
+survives restart. The repository snapshot proves map/log consistency only; complete
+sandbox-operation/event serialization and the module-wide UI audit remain open.
+
+## RCA-105: Shared Design Pattern Cards Overflowed a 320px Page
+
+### 1. Overview & Severity
+
+Medium usability defect. Rendering ATM's corrected Design Patterns section at a
+320px viewport created page-wide horizontal scrolling. The shared PatternsTab
+component made this possible for any module with the same available width.
+
+### 2. Symptoms & Error Logs
+
+Production-asset Chromium checks exercised seven learning/filter views at four
+widths in both themes. Two of 56 views failed the page-overflow assertion:
+
+```text
+{"theme":"light","width":320,"view":"atm-patterns","overflow":16}
+{"theme":"dark","width":320,"view":"atm-patterns","overflow":16}
+```
+
+Other measured widths/views had no overflow or page errors. The original failed
+browser output is retained in `/home/prem/validation/lld-coverage/browser-red.log`.
+
+### 3. Root Cause
+
+PatternsTab used `repeat(auto-fill, minmax(320px, 1fr))`. The viewport was 320px,
+but the actual grid container was narrower after its parent's padding. The fixed
+minimum forced the grid track beyond that container rather than allowing it to shrink.
+
+### 4. Diagnostic Commands
+
+```bash
+cd frontend
+npm run build
+node /home/prem/validation/lld-coverage/browser.cjs
+npx vitest run src/__tests__/curriculumCoverage.test.js
+```
+
+The external harness serves intercepted production assets; no frontend/backend
+server is started. It measures document scrollWidth minus viewport width, not just
+a component's declared CSS width.
+
+### 5. Step-by-Step Resolution
+
+1. Reproduced the overflow in both themes while checking the corrected ATM content.
+2. Changed the shared track minimum to `min(320px, 100%)`, preserving the desktop
+   card preference while capping the minimum at the actual container width.
+3. Added a regression guard for that responsive minimum without changing themes,
+   module data, business behavior or intentional diagram/table scroll containers.
+4. Repeated all 56 production-built view checks: no page overflow or page errors.
+
+### 6. Preventative Measures
+
+- Use the available container width, not the viewport width, when choosing minimums.
+- Exercise actual design subsections rather than treating a successful module landing
+  page check as complete mobile coverage.
+- Keep local scrolling for genuinely wide diagrams/tables, but do not mask an
+  oversized card grid with document-level overflow hiding.
+
+---
+
+## RCA-104: KV Learning Views Overstated Atomicity, Immutability and Durability
+
+### 1. Overview & Severity
+
+Medium, educational correctness. During the concurrency coverage audit, KV's design
+data, diagram, walkthrough, README and source documentation made stronger guarantees
+than the implementation and its tests establish. No runtime algorithm was changed.
+
+### 2. Symptoms & Error Logs
+
+The UI called ConcurrentHashMap.compute-based CAS "fully lock-free" and used
+"WAL Replay: Durability Proof" for a map rebuilt from a retained in-memory list.
+It also called the Lombok @Data KvEntry model an immutable value object.
+The new regression failed on the original teaching data:
+
+```text
+does not teach per-key atomic compute as a lock-free progress guarantee
+Expected not to match: CAS is lock-free / genuinely lock-free
+Received: ... genuinely lock-free compare-and-swap ...
+```
+
+### 3. Root Cause
+
+- No repository-owned ReentrantLock was incorrectly equated with nonblocking
+  progress; internal map coordination is still relevant.
+- Repository replacement-on-write discipline was confused with an immutable type,
+  although @Data supplies setters.
+- Replaying an in-memory command list was confused with surviving a process crash.
+  A passing winner/version test also does not prove concurrent WAL append ordering.
+
+The [Java 17 compute contract](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html#compute(K,java.util.function.BiFunction))
+specifies atomicity and permits contending updates to block; it does not promise
+lock-free progress. The model and log declarations establish the other limits.
+
+### 4. Diagnostic Commands
+
+```bash
+rg -n -i 'lock.free|durability|immutable' frontend/src/data/design/kvstore.js frontend/src/lld/kvstore/KvStorePage.jsx
+cat backend/src/main/java/com/lld/kvstore/model/KvEntry.java
+cat backend/src/main/java/com/lld/kvstore/repository/WriteAheadLog.java
+rg -n 'compute|wal.append' backend/src/main/java/com/lld/kvstore/repository/KvStoreRepository.java
+cd frontend && npx vitest run src/__tests__/curriculumCoverage.test.js -t 'lock-free progress'
+```
+
+The red regression is retained locally in
+`/home/prem/validation/lld-coverage/kv-red.log`.
+
+### 5. Step-by-Step Resolution
+
+1. Read the actual compute call, generated-setter model and in-memory log, and
+   checked the official Java 17 API contract.
+2. Described the CAS operation as per-key atomic conditional replacement and
+   explicitly stated that contending updates may block.
+3. Replaced immutable-value claims with the repository's replacement discipline
+   and renamed the walkthrough to in-memory reconstruction, without changing calls.
+4. Corrected shared documentation, source documentation and the class-diagram text.
+5. Preserved all existing race/value/version assertions. The focused source/data
+   regression now passes; concurrent WAL ordering remains a separately identified
+   verification gap, not a newly claimed guarantee or a resolved runtime defect.
+
+### 6. Preventative Measures
+
+- Distinguish safety/atomicity, progress, type immutability and crash persistence.
+- Inspect the underlying API's guarantees, not just explicit application locks.
+- Name demonstrations by what was actually tested and retain architectural limits
+  in the coverage matrix before reusing a module as a teaching example.
+- Treat map mutation/log-append ordering as its own future verification concern;
+  do not imply that correcting this teaching copy repairs runtime ordering.
+
+---
+
+## RCA-103: ATM Learning Data Invented a Transaction Template Method
+
+### 1. Overview & Severity
+
+Medium, educational correctness. The curriculum source audit found that ATM's
+learning views advertised Template Method and `Transaction.execute(...)`, although
+the Java base class only holds transaction data and initializes shared fields.
+
+### 2. Symptoms & Error Logs
+
+The design details, class diagram, homepage pattern filter and README repeated the
+claim. Two focused regression tests failed against the original data:
+
+```text
+does not advertise ATM transaction records as a Template Method implementation
+expected false; received true
+does not invent an ATM Transaction.execute method in either learning view
+expected false; received true
+```
+
+No live transaction execution failed; the defect was in what the UI taught.
+
+### 3. Root Cause
+
+An abstract DTO superclass was mistaken for an invariant algorithm with overridable
+hooks. The real withdrawal/deposit algorithms are in `AtmService`, not in
+`Transaction`. A derived pattern-filter map and README propagated the unsupported
+prose without checking the Java call path. The structural content tests checked
+data shape, not the truth of this method/pattern claim.
+
+### 4. Diagnostic Commands
+
+```bash
+rg -n 'execute|Template Method' frontend/src/data/design/atm.js frontend/src/data/diagrams/atm.js
+cat backend/src/main/java/com/lld/atm/model/Transaction.java
+rg -n 'withdraw|deposit' backend/src/main/java/com/lld/atm/service/AtmService.java
+rg -n 'final T read|onMissing|onFound' backend/src/main/java/com/lld/kvstore/template/KvReadTemplate.java
+cd frontend && npx vitest run src/__tests__/curriculumCoverage.test.js -t 'ATM'
+```
+
+The original two failures and corrected pass are retained locally in
+`/home/prem/validation/lld-coverage/atm-red.log` and `atm-green.log`.
+
+### 5. Step-by-Step Resolution
+
+1. Verified the actual base class, subclasses, and service-owned execution path.
+2. Removed the fictional execution method from both learning views and described
+   the record's generated accessor and actual initialization/status semantics.
+3. Marked Template Method unused in ATM, removed ATM from that homepage filter,
+   and replaced the README example with the real `KvReadTemplate` implementation.
+4. Kept inheritance, State, Strategy, and the existing live/sandbox behavior intact.
+5. Added regression checks linking the claim to source and the real KV repository
+   calls to `GetOperation`/`PeekOperation`. Both ATM regressions now pass.
+
+### 6. Preventative Measures
+
+- Verify pattern intent, implementation, and production call sites; names and
+  annotations alone do not establish a GoF pattern.
+- Keep the per-topic curriculum evidence audit distinct from publication status.
+- A class diagram must describe real members, including generated Lombok members,
+  rather than methods that would make the design more textbook-like.
+- Distinguish class-level singleton state instances from Spring bean scope, and
+  simple policy registries from Factory Method or Abstract Factory.
+
+---
+
+## RCA-102: Java Example Output Checks Assumed Checkout and Runtime Newlines Matched
+
+### 1. Overview & Severity
+
+Low, caught before merge. The new teaching example's output contract compared
+whole strings. This repository has `core.autocrlf=true`; a Windows-drive checkout
+can supply CRLF fixtures while the required WSL Java process emits LF.
+
+### 2. Symptoms & Error Logs
+
+`git cat-file --filters` confirmed that Git would write the text fixture as CRLF.
+A deterministic CRLF copy in the test's temporary directory reproduced the failure:
+
+```text
+Tests run: 5, Failures: 1, Errors: 0, Skipped: 0
+ClassesAndObjectsExampleTest.runnableDemoMatchesTheDisplayedOutput:123
+expected: <first: Objects, reviews=2 ...> but was: <first: Objects, reviews=2 ...>
+```
+
+The visible text was identical; the internal line separators were not. `.strip()`
+removed only outer whitespace and did not normalize the interior line endings.
+
+### 3. Root Cause
+
+The output is instructional line-oriented text, not a byte-level wire protocol.
+The test unintentionally asserted an OS/checkout convention instead of its four
+meaningful lines. Linux CI alone would not expose this Windows/WSL mismatch.
+
+### 4. Diagnostic Commands
+
+```bash
+git config --get core.autocrlf
+git check-attr -a -- frontend/src/learning/examples/classes-and-objects-output.txt
+git cat-file --filters HEAD:frontend/src/learning/examples/classes-and-objects-output.txt
+cd backend && mvn -Dtest=ClassesAndObjectsExampleTest test
+```
+
+The red regression is retained in
+`/home/prem/validation/lld-curriculum/crlf-red.log` on this machine.
+
+### 5. Step-by-Step Resolution
+
+1. Kept an explicit CRLF fixture copy in the existing output-contract test.
+2. Compared `Files.readAllLines(...)` with `actual.lines().toList()` for both the
+   canonical fixture and that CRLF copy.
+3. Retained all output values, line ordering, exit-code, termination, identity,
+   and illustration assertions. No repository line-ending settings were changed.
+
+### 6. Preventative Measures
+
+- Test line-oriented output in both LF and CRLF forms when WSL and Windows checkouts mix.
+- Reserve byte-exact comparisons for formats that actually require byte identity.
+- Keep generated fixtures/classes in JUnit's temporary directory, not in Git.
+
+---
+
+## RCA-101: Recording a Lesson Visit Overwrote Newer Cross-Tab Notes
+
+### 1. Overview & Severity
+
+Medium, pre-release curriculum data-loss defect. Another tab could save notes
+after the progress hook read its initial snapshot but before the lesson recorded
+its resume destination. Recording that visit overwrote the newer stored notes.
+
+### 2. Symptoms & Error Logs
+
+The full learning-flow suite intermittently lost a simulated cross-tab update.
+A deterministic hook test narrowed the issue to initialization followed by a
+storage update and then `visit()`:
+
+```text
+does not overwrite notes saved by another tab between initialization and recording a visit
+Cannot read properties of undefined (reading 'notes')
+```
+
+The old implementation replaced the saved lesson map with its earlier empty map.
+
+### 3. Root Cause
+
+`visit()` merged `lastLessonId` into a ref initialized from an earlier storage read.
+It assumed the storage listener had already applied every intervening change.
+That assumption is invalid during mounting, before passive subscriptions run.
+
+### 4. Diagnostic Commands
+
+```bash
+cd frontend
+npx vitest run src/__tests__/learningLessons.test.jsx -t 'between initialization'
+npx vitest run src/__tests__/curriculum.test.js src/__tests__/learningLessons.test.jsx src/__tests__/pageRecovery.test.jsx
+```
+
+The first command failed on the original implementation; evidence is retained in
+`/home/prem/validation/lld-curriculum/storage-visit-red.log` on this machine.
+
+### 5. Step-by-Step Resolution
+
+1. Replaced a timing-dependent symptom with a deterministic initialization/write/visit test.
+2. Re-read and normalize the latest stored progress immediately before recording a visit.
+3. Merge only the resume ID into that fresh map. If storage cannot be read, preserve
+   the current in-page snapshot rather than discarding it.
+4. Retained the cross-tab subscription, bounded notes, publication validation, and
+   storage-failure warning. The focused 20-test curriculum/recovery suite passes.
+
+### 6. Preventative Measures
+
+- Test cross-tab writes between initial reads and bootstrap metadata writes.
+- Do not assume that a DOM node appearing proves every passive effect has run.
+- Keep lesson and module progress separate; never infer mastery from review marks.
+- Browser storage remains a local, last-writer-wins convenience, not transactional
+  multi-user storage or cross-device synchronization.
+
+---
+
+## RCA-100: A Failed Lazy Route Blanked the Application
+
+### 1. Overview & Severity
+
+Medium. While checking curriculum recovery, a rejected route chunk exposed a
+pre-existing application-wide gap: the route tree had Suspense but no error
+boundary. The same mechanism is used by existing lazy module pages.
+
+### 2. Symptoms & Error Logs
+
+A production-built `/learn` route whose page asset returned HTTP 503 produced:
+
+```text
+{"unhandledErrors":["Failed to fetch dynamically imported module: http://lld.test/assets/Learn-D2FkIGEc.js"],"mainCount":0,"alerts":[],"body":""}
+```
+
+The error unmounted the page and global navigation; there was no recovery control.
+
+### 3. Root Cause
+
+Suspense displays a loading fallback for a pending lazy import, not for a rejected
+one or a component render exception. No ancestor boundary caught these errors.
+
+### 4. Diagnostic Commands
+
+```bash
+cd frontend
+npm run build
+npx vitest run src/__tests__/pageRecovery.test.jsx
+node /home/prem/validation/lld-curriculum/route-failure.cjs
+```
+
+The external browser probe intercepts production assets and starts no application
+server. Its before/after evidence is in `route-failure-red.log` and
+`route-failure-green.log` under the same local validation directory.
+
+### 5. Step-by-Step Resolution
+
+1. Reproduced the empty document with a failed route chunk, separately from the
+   lesson-content failure in RCA-099.
+2. Wrapped the shared route Suspense tree in `PageErrorBoundary`, leaving global
+   navigation and utilities outside the failure boundary.
+3. Added a named, focused recovery heading, explicit Reload page action, and a
+   full-navigation library link. Recovery warns that unsaved changes may be lost.
+4. Keyed the boundary by pathname so one failed route does not poison the next.
+5. Verified rejected imports and render failures in component tests. The same
+   production browser probe now returns one main landmark, a recovery alert,
+   preserved global navigation, and zero unhandled page errors.
+
+### 6. Preventative Measures
+
+- Test pending, rejected, and successful lazy loads as distinct cases.
+- Keep route/data imports lazy; do not hide loading failures by bundling every page.
+- Never automatically clear saved learning or enter automatic reload loops.
+- Boundaries do not catch arbitrary event-handler errors or repair the original
+  backend/render bug. Those defects still require per-module investigation.
+
+---
+
+## RCA-099: Retrying a Failed Lesson Import Did Not Fetch the Content Again
+
+### 1. Overview & Severity
+
+Medium, caught before release while building the first curriculum lesson. The
+initial recovery button re-invoked the same dynamic import; in the production
+Chromium test it could not recover after the lesson chunk first returned HTTP 503.
+The catalog and saved progress were unaffected, but the lesson stayed unavailable.
+
+### 2. Symptoms & Error Logs
+
+The intercepted production build showed the lesson error panel correctly. After
+restoring the asset response and pressing Retry, the heading never appeared:
+
+```text
+Context light 320
+{"afterRetry":true,"contentRequests":["/assets/classes-and-objects-WZmL3SRX.js"],"failureStillVisible":true}
+locator.waitFor: Timeout 10000ms exceeded.
+```
+
+There was only one asset request, even after the retry. A unit test whose mocked
+loader rejected once and then resolved did not reproduce this browser behavior.
+
+### 3. Root Cause
+
+The component treated dynamic module loading like a repeatable API read. The
+browser/build-loader path retained the failed module load in the same document;
+changing a React attempt counter did not create a fresh asset request. This is a
+measured Chromium production-build behavior, not a claim that every failure is
+cached identically by every JavaScript runtime.
+
+### 4. Diagnostic Commands
+
+```bash
+cd frontend
+npx vitest run src/__tests__/curriculum.test.js src/__tests__/learningLessons.test.jsx
+npm run build
+node /home/prem/validation/lld-curriculum/browser.cjs
+```
+
+The last command is a local external validation harness, not a tracked project
+dependency. It intercepts built assets at `http://lld.test`; it starts no frontend
+or backend server. Browser requests and the persistent error panel were recorded
+in `/home/prem/validation/lld-curriculum/chunk-retry-red.log`.
+
+### 5. Step-by-Step Resolution
+
+1. Reproduced a real asset 503 and the ineffective retry in production Chromium.
+2. Removed the attempt counter and same-document retry from the lesson page.
+3. Offered an explicit **Reload lesson** action using `window.location.reload()`.
+   Reload is user-initiated only; there is no automatic reload loop.
+4. Preserved the catalog link and explained that saved notes/progress are unchanged.
+5. Updated the component test to assert reload and preservation, then verified
+   failure-to-reload-to-lesson recovery with the actual production assets.
+
+### 6. Preventative Measures
+
+- Verify chunk-failure recovery in a browser, not only with a mocked import helper.
+- Keep lesson notes in the separate browser-storage namespace; do not clear them
+  when content loading fails or an address is invalid/unpublished.
+- Keep the lesson asset lazy and expose publication status honestly. Planned topics
+  must never render as empty completed lessons.
+- Retain mounted-lifecycle guards so late imports cannot update a departed page.
+
+---
+
+## RCA-098: Shared Learning Controls Had Low Contrast and Lost Focus on Disclosure
+
+### 1. Overview & Severity
+
+Medium. Shared selected tabs, view selectors, reveal buttons, tour actions and primary
+buttons used bright text-accent colors behind white labels. Keyboard focus was lost
+when a reveal button disappeared, and design-section selection had no semantic state.
+
+### 2. Symptoms & Error Logs
+
+Parking's eight browser contexts all recorded `BODY` as the focused element after
+revealing a diagram. Two disclosure tests failed for missing region focus and missing
+`aria-pressed`. Two palette tests failed before the dedicated accent roles existed.
+The active design-section count also inherited reduced opacity over a lightened fill.
+
+### 3. Root Cause
+
+Text, gradients and filled controls shared the same accent token. The reveal action
+unmounted the focused button without choosing a stable focus destination. Design
+sections exposed selection only through inline colors, not an accessible state.
+
+### 4. Diagnostic Commands
+
+```bash
+cd frontend
+npx vitest run src/__tests__/statusSurfaces.test.js src/__tests__/revealFocus.test.jsx
+```
+
+Check actual computed colors and focus in both themes; exercise reveal/hide, section
+selection, fullscreen Escape and narrow layouts independently of token calculations.
+
+### 5. Step-by-Step Resolution
+
+1. Introduced independent solid accent, solid gradient and foreground tokens while
+   retaining the existing text/link accent and decorative gradient.
+2. Migrated shared primary/tour buttons, main tabs, design sections, class view toggles,
+   sequence flow selectors and reveal buttons. Removed low-opacity active-count text.
+3. Kept a stable, named diagram solution region and focused it on reveal/hide. Design
+   sections now expose `aria-pressed` and regain focus after disclosure.
+4. Kept disclosure/view controls at 44px touch height and added focused regressions
+   for palette roles and keyboard focus. Reveal storage and attempt drafts are unchanged.
+5. Browser checks caught a 3.18:1 intermediate count label while section colors
+   animated. Removed broad color transitions on learning sections and main tabs;
+   kept the contrast assertion instead of waiting out or suppressing the failure.
+
+### 6. Preventative Measures
+
+Use solid accent roles for white-labelled surfaces, not text/link tokens. Test gradient
+endpoints and hover effects. When a user action removes its own control, explicitly
+choose a persistent focus target. Module-specific accent fills still require review.
+
+## RCA-097: Parking Duration Depended on the Visitor's Timezone
+
+### 1. Overview & Severity
+
+Medium. The active-ticket duration could differ by hours from the actual parking time.
+It was a display defect; backend pricing continued to use server timestamps.
+
+### 2. Symptoms & Error Logs
+
+With a UTC server timestamp `2026-10-18T10:00:00` observed at the same UTC instant,
+the old browser calculation reported 330 elapsed minutes in Asia/Kolkata instead of
+zero. Java's `LocalDateTime` JSON has no offset, so the browser interpreted it locally.
+
+### 3. Root Cause
+
+The table used `Date.now() - new Date(ticket.entryTime)` during render, mixing a
+browser absolute clock with a server-local timestamp and suppressing render purity.
+
+### 4. Diagnostic Commands
+
+```bash
+TZ=Asia/Kolkata node -e 'console.log((Date.parse("2026-10-18T10:00:00Z")-new Date("2026-10-18T10:00:00").getTime())/60000)'
+cd backend && mvn -Dtest=ParkingTicketElapsedTest,ParkingLotControllerIntegrationTest test
+```
+
+### 5. Step-by-Step Resolution
+
+1. Added a Java-derived `elapsedMinutes` property using the server's own entry/exit
+   timestamps and clock, with null for an unknown entry and zero for a future entry.
+2. Restored the duration column using the returned minutes only. Server-local entry
+   times are displayed as such, without silently converting them to a visitor timezone.
+3. Tested recorded intervals, live/future entries, unknown time and the real HTTP body.
+   Existing pricing strategies and their billing arithmetic are unchanged.
+
+### 6. Preventative Measures
+
+Do not infer an instant from an offset-free timestamp. Prefer server-provided time
+observations for domain displays, label their clock, and distinguish elapsed time
+from the amount charged. Formatting is presentation; pricing remains on the backend.
+
+## RCA-096: Parking Sandbox Reset and Returned Snapshots Were Not Isolated from Mutations
+
+### 1. Overview & Severity
+
+Medium. Sandbox reset could clear tickets and spots during payment. Snapshot lists
+copied containers incompletely or not at all, so older responses changed afterward.
+
+### 2. Symptoms & Error Logs
+
+Three focused regressions failed before the fix: a returned unpaid ticket gained an
+exit timestamp after payment; changing a returned spot changed sandbox occupancy;
+and reset completed while a deliberately held pricing operation was still running.
+The event list and event-detail maps were also shared with callers.
+
+### 3. Root Cause
+
+Entry and payment used separate spot/ticket locks, but reset, reads and event access
+did not share either transaction boundary. `getState()` returned live model objects
+and the live event list. A collection copy alone cannot detach its mutable elements.
+
+### 4. Diagnostic Commands
+
+```bash
+cd backend
+mvn -Dtest=ParkingLotSnapshotTest,ParkingLotSimServiceTest test
+```
+
+### 5. Step-by-Step Resolution
+
+1. Reproduced all three failures with real services and a latch-controlled payment.
+2. Replaced the independent sandbox locks with one reentrant state lock covering
+   reset, entry, scan, payment, snapshots and event reads.
+3. Detached spots, tickets, events and their detail maps before returning them.
+   Stable spot ordering is a presentation convenience, not a new allocation policy.
+4. Passed all 10 focused sandbox tests, including retained-snapshot stability,
+   caller-mutation isolation and reset waiting for an in-flight payment.
+
+### 6. Preventative Measures
+
+Treat a reset as a transaction, not independent map clears. Keep reset and snapshot
+serialization inputs under the same boundary as mutations; never expose mutable
+repository objects as historical snapshots. Browser abort does not undo server work.
+
+## RCA-095: Parking Live Workflows Hid Load Failures and Allowed Unsafe Retries
+
+### 1. Overview & Severity
+
+Medium. Parking forms could appear usable without gates, failed polls hid or silently
+staled their results, and payment failures offered no safe reconciliation guidance.
+
+### 2. Symptoms & Error Logs
+
+Twelve new workspace tests failed against the original page. Gate directory failures
+were swallowed, retries were absent, failed ticket refreshes replaced valid data,
+and a pending payment did not freeze every related control. Request helpers accepted
+no cancellation options; the old API tests exercised copied functions, not production.
+
+### 3. Root Cause
+
+Each tab managed unrelated fetch/loading/error state, caught poll failures without
+rethrowing them for backoff, and relied only on React loading state for write safety.
+There was no common abort ownership, synchronous mutation guard, or distinction
+between a known rejection and a lost response after a potentially completed write.
+
+### 4. Diagnostic Commands
+
+```bash
+cd frontend
+npx vitest run src/__tests__/parkingWorkspace.test.jsx src/__tests__/parkingApi.test.js src/__tests__/mobilitySimulation.test.jsx
+npx eslint src/lld/parking
+```
+
+### 5. Step-by-Step Resolution
+
+1. Added retryable read feedback, explicit no-gates/empty states, retained successful
+   snapshots, serial reads, and errors propagated to the shared polling backoff.
+2. Guarded mutations synchronously, froze request inputs, preserved failed drafts,
+   focused issued tickets/receipts, and explained potentially completed writes.
+3. Required a fresh scan after uncertain payment, separated preview from the actual
+   charge, and paginated active tickets in a keyboard-scrollable local table.
+4. Passed cancellation through real API wrappers and sandbox calls. Replaced copied
+   API tests with contract tests importing the production module. Removed the obsolete
+   render-time purity suppression rather than adding new blanket suppressions.
+
+### 6. Preventative Measures
+
+Test rejection, timeout, duplicate submission, tab departure and late completion,
+not only the happy path. Keep a useful snapshot visible when refresh fails and make
+retry an explicit read operation. Never infer mutation failure from a lost response.
+
+## RCA-094: Status Text Tokens Were Reused as Filled Control Backgrounds
+
+### 1. Overview & Severity
+
+Medium. Filled action buttons, badges, elevator cars, and numbered auction steps
+reused colors intended for semantic text. Labels failed normal-text contrast in
+dark mode. Warning actions with fixed black text also failed in light mode.
+
+### 2. Symptoms & Error Logs
+
+White text on the existing dark status colors measured approximately 1.9–3.35:1.
+The historical inventory included text-free dots and bars as well as real labels;
+those graphics must not be confused with text contrast failures. New regression
+tests initially failed all four cases: missing dedicated palette tokens, unsafe
+CSS fills, and 15 inline controls without an explicit matching foreground.
+
+### 3. Root Cause
+
+The theme distinguished status text and tinted surfaces, but not filled surfaces.
+Dark-mode text colors were brightened for readability on cards while buttons kept
+white labels. Some variants inherited a foreground from an unrelated base class.
+Shopping-cart and workflow warning actions instead hardcoded black text, although
+the light warning color had been darkened for its separate text role.
+
+### 4. Diagnostic Commands
+
+```bash
+cd frontend
+npx vitest run src/__tests__/statusSurfaces.test.js src/__tests__/accessibilityContracts.test.js
+rg -n 'background.*var\(--(success|danger|warning|info)\)' src --glob '*.{jsx,css}'
+```
+
+Inspect computed foreground, fill, opacity, and brightness in Chromium for both
+themes, including enabled hover and focus states. Separate CSS cascade probes
+from routed application checks; neither implies a completed module-wide review.
+
+### 5. Step-by-Step Resolution
+
+1. Added four dedicated `--*-solid` fills and `--on-status-solid`, inherited in
+   both themes without changing existing text/tint tokens.
+2. Migrated 49 CSS/inline rules across the shared danger button and 18 modules,
+   explicitly pairing each fill with its foreground instead of relying on inheritance.
+3. Preserved text-free progress dots, bars, and signal indicators, as well as
+   existing semantic text, borders, tint backgrounds, and business/API behavior.
+4. Added palette tests for normal text, opacity and brightness hover effects, plus
+   source contracts covering CSS and inline control pairings. The original tinted
+   text contrast contract continues to pass.
+5. Verified 48 distinct source controls in 576 Chromium cascade probes at 320/1280px
+   across both themes and normal/hover/focus states; minimum measured contrast was
+   4.85:1. Separately checked three production-built routes across eight theme/viewport
+   contexts (24 views, 56 control checks), including keyboard actions, retry, and
+   approval completion. These routed checks intercepted API fixtures, not live servers.
+6. Passed 629 frontend tests, 2320 backend tests, both production builds, and chunk
+   budgets (310,324-byte entry; 55,479-byte largest non-entry). Lint retains 14 existing
+   warnings and no errors.
+
+### 6. Preventative Measures
+
+Use `--success/--danger/--warning/--info` for text and their `-bg` counterparts for
+tints. Text-bearing filled surfaces use `--*-solid` with `--on-status-solid`.
+Test both foreground roles independently and include actual hover effects rather
+than checking the base palette alone. Brand/accent surfaces need their own audit;
+this fix does not claim that every UI color or every module is fully accessible.
+
+## RCA-093: Logging Simulation Displayed Filter Outcomes That Java Never Applied
+
+### 1. Overview & Severity
+
+Medium. The educational sandbox could label an accepted log as filtered or a
+filtered log as accepted. Its animated steps also claimed async processing that
+the synchronous sandbox never performed.
+
+### 2. Symptoms & Error Logs
+
+Changing the threshold only changed React state. The browser compared selected
+levels locally while Java retained its existing threshold. Startup telemetry said
+DEBUG, but a DEBUG emission before the first reset returned null; a regression
+test failed its `assertNotNull` assertion. Pipeline cards claimed a capacity-50
+queue and async worker activity while telemetry reported capacity 20 and sync mode.
+
+### 3. Root Cause
+
+There was no sandbox configuration endpoint. Animation timers advanced local cards
+independently of backend operations. A separate `simGlobalLevel` field disagreed
+with `LogManager`'s initial INFO root logger, and reset, emission, and telemetry
+had no common lock protecting their multi-object state.
+
+### 4. Diagnostic Commands
+
+```bash
+cd backend
+mvn -Dtest=LoggingSimulationServiceTest,LoggingControllerIntegrationTest,LoggingServiceTest test
+cd ../frontend
+npx vitest run src/__tests__/loggingSimulation.test.jsx src/__tests__/loggingApi.test.js
+```
+
+### 5. Step-by-Step Resolution
+
+1. Reproduce the startup threshold mismatch before any reset.
+2. Initialize the real root logger to DEBUG and derive telemetry from that logger.
+   Add a typed sandbox-only threshold endpoint reusing the existing level parser.
+3. Serialize reset, configuration, emission, and snapshot reads under one sandbox
+   lock; verify consistent counters during concurrent emission/reset/read activity.
+4. Return HTTP 204 for filtered emissions and preserve the live/sandbox separation.
+5. Replace timer-driven pseudo-execution with eight shared guided steps: reset,
+   configure, emit, inspect repository, and inspect each of the four real sinks.
+6. Display returned outcomes and metrics, label synchronous dispatch and snapshots,
+   bound rendered records, and forward cancellation through every sandbox API helper.
+7. Test server-authoritative outcomes, typed failures, recovery, duplicate starts,
+   pause/unmount cleanup, isolation, and bounded snapshot rendering.
+
+### 6. Preventative Measures
+
+Every working configuration control must reach the backend. Educational outcomes
+come from API responses; frontend comparisons must not substitute for Java rules.
+Keep illustrative architecture separate from execution evidence, initialize real
+state before reporting it, and guard aggregate snapshot reads with the same lock
+as writes. Test startup as well as reset-seeded fixtures.
+
+## RCA-092: Returning to a Visible Tab Started Overlapping Polls
+
+### 1. Overview & Severity
+
+Medium. Pages using `usePolling` could issue overlapping reads after a learner
+switched away and returned while a request was still pending. Slow backends made
+the overlap last longer and could produce competing refresh loops.
+
+### 2. Symptoms & Error Logs
+
+A controlled pending-request regression failed before the fix:
+
+```text
+expected "spy" to be called 1 times, but got 3 times
+```
+
+One initial request followed by two visible-state notifications invoked the fetch
+callback three times before the first request completed.
+
+### 3. Root Cause
+
+The timeout path waited for the fetch to settle before scheduling its next read,
+but `visibilitychange` called the same async executor immediately. The executor
+checked lifecycle and visibility only; it had no in-flight guard. Clearing a timer
+did not stop an already pending request, so visibility notifications bypassed the
+intended serialization.
+
+### 4. Diagnostic Commands
+
+```bash
+cd frontend
+npx vitest run src/__tests__/apiResilience.test.jsx
+rg -n 'executePoll|visibilitychange|polling' src/hooks/usePolling.js
+```
+
+### 5. Step-by-Step Resolution
+
+1. Reproduce the race using a controlled unresolved promise and repeated visibility
+   notifications; assert callback count and peak concurrent requests.
+2. Add a shared in-flight guard at the executor entry used by all trigger paths.
+3. Release the guard in `finally`, preserving error backoff and abort cleanup.
+4. Verify hidden tabs do not schedule reads, return-to-view refresh remains immediate
+   when idle, and unmount aborts the pending request without rescheduling.
+
+### 6. Preventative Measures
+
+Protect every entry point to asynchronous work, including browser events as well
+as timers. Test slow requests across hide/show transitions, repeated notifications,
+and cleanup. A visibility change does not cancel or replace an in-flight request;
+the existing request remains the sole poll until it settles.
+
+## RCA-091: Empty Successful API Responses Were Reported as JSON Failures
+
+### 1. Overview & Severity
+
+Medium. A successful mutation with an empty HTTP 200 response could appear to fail,
+inviting duplicate requests. Logging clear and sandbox reset return empty bodies.
+
+### 2. Symptoms & Error Logs
+
+The client could reject an otherwise successful response with a JSON parsing error
+such as `Unexpected end of JSON input`. A new logging clear confirmation exposed
+the need to distinguish successful empty responses from malformed JSON payloads.
+
+### 3. Root Cause
+
+`apiFetch` handled HTTP 204 and explicit non-JSON content types, but called
+`res.json()` for empty HTTP 200 responses without a content type or labeled JSON.
+Existing resilience tests used a hand-built response with only a JSON reader,
+so they did not exercise real empty-body behavior.
+
+### 4. Diagnostic Commands
+
+```bash
+rg -n 'ResponseEntity<Void>|clear\(|simReset\(' backend/src/main/java/com/lld/logging/controller/LoggingController.java
+cd frontend
+npx vitest run src/__tests__/apiResilience.test.jsx
+```
+
+### 5. Step-by-Step Resolution
+
+1. Read successful response text once and return null for empty bodies or HTTP 204.
+2. Parse declared JSON normally, keeping malformed nonempty JSON failures visible.
+3. Preserve plain-text responses and JSON payloads without explicit content types.
+4. Use real `Response` objects in resilience fixtures and cover empty HTTP 200,
+   empty JSON HTTP 200, HTTP 204, JSON data, plain text, and malformed JSON.
+
+### 6. Preventative Measures
+
+Validate API helpers against real HTTP response objects, including empty successful
+mutations. Do not infer failure solely from the absence of JSON, and do not retry
+mutations automatically after an ambiguous result.
+
+## RCA-090: Logging Console Hid Failures and Submitted the Wrong Root Threshold
+
+### 1. Overview & Severity
+
+Medium. The live logging console, appender controls, and hierarchy configuration
+could fail without visible feedback or submit a different threshold than selected.
+
+### 2. Symptoms & Error Logs
+
+Failed reads only called `console.error`; failed writes had no local rejection
+handler. Malformed MDC printed `Invalid JSON context` but still sent the log without
+its context. Selecting ERROR on the root selector could post INFO. Every successful
+poll called `scrollIntoView`, moving the page while the learner read or edited it.
+
+### 3. Root Cause
+
+Mutation handlers lacked a shared pending/error lifecycle. JSON parse failures fell
+through to submission. The root selector reused emitter severity state and ignored
+the change event's selected value. Formatter state changed optimistically without
+rollback, and per-category updates bypassed configuration refresh. Reads neither
+forwarded abort signals nor rejected obsolete snapshots. Fixed desktop grids and
+unassociated labels compounded the usability defects.
+
+### 4. Diagnostic Commands
+
+```bash
+rg -n 'scrollIntoView|catch|handleGlobalConfig|setLoggerLevel' frontend/src/lld/logging-framework/LoggingFrameworkPage.jsx
+cd frontend
+npx vitest run src/__tests__/loggingWorkspace.test.jsx
+npm run lint
+```
+
+### 5. Step-by-Step Resolution
+
+1. Scope the live workspace lifecycle separately from the sandbox and built-in tabs.
+2. Forward abort signals, ignore obsolete reads, preserve the last successful
+   snapshot, and display retryable read errors without swallowing polling failures.
+3. Route writes through one synchronous duplicate guard and pending/error lifecycle.
+   Preserve failed input and distinguish a successful write from a failed refresh.
+4. Require valid JSON objects for MDC; report backend-filtered logs accurately.
+5. Bind thresholds to backend configuration and send the actual selected value.
+   Apply formatter/category/appender changes only through guarded backend requests.
+6. Remove polling-driven scrolling, add clear confirmation and accessible control
+   names, and adapt console/card layouts to narrow viewports.
+7. Add behavioral regression tests for failures, retries, duplicate submission,
+   invalid context, confirmed configuration, stale reads, cancellation, and scroll.
+
+### 6. Preventative Measures
+
+Keep write success distinct from follow-up read failure so recovery cannot prompt
+an accidental duplicate mutation. Backend-confirmed settings are the display's
+source of truth. Test selected payloads and out-of-order responses, not only the
+presence of controls. Keep browser checks for both themes and mobile widths in the
+completion matrix; the separate pipeline simulation still requires its own review.
+
 ## RCA-001: Swagger UI 404 Not Found due to External Windows Tomcat 9 Port 9090 Collision
 
 ### 1. Incident Overview
@@ -743,7 +2547,6 @@ mvn -o -q test -Dtest='com.lld.config.*Test' 2>&1 | grep -A2 "ConflictingBeanDef
   of bug — it is the one cross-cutting test in the suite that boots the real, fully-scanned
   `ApplicationContext` rather than constructing a service by hand, and it is exactly what caught
   this. No module-specific test could have: the collision is inherently a cross-module property.
-
 ## RCA-009: A One-Time Bonus Strategy Re-Firing on Every Subsequent Vote
 
 **Severity:** Medium
@@ -4584,7 +6387,6 @@ comm -3 <(seq 1 45) <(grep -oE '^### [0-9]+' README.md | grep -oE '[0-9]+' | sor
    to the bar**, not treated as separate documentation debt — 13 modules going fully real without a
    corresponding README write-up is exactly the kind of gap that compounds silently until a user
    notices the table looks inconsistent.
-
 ## RCA-049: Every Traffic Signal Endpoint Returned HTTP 500 — `Intersection` Exposed a Bean-Property-Less Field to Jackson, and No Test in the Suite Serializes a Response Body
 
 ### 1. Overview & Severity
@@ -4765,7 +6567,6 @@ regress under the new precedence, since none mix both keys in a way the old orde
 Confirms the pattern from the main entry's Preventative Measures: acting on "here's what else is
 probably wrong" immediately, rather than filing it as a someday-list item, is what turned two of
 three predicted gaps into actually-fixed code the same day.
-
 ## RCA-050: `backend/Dockerfile` Still Declared `EXPOSE 9190` After the Default Port Moved to 59190 — the Docker Path Was Never Actually Exercised to Catch It
 
 ### 1. Overview & Severity
@@ -4854,7 +6655,6 @@ docker version
    an actual build-and-smoke-test pass over the compose stack would be worth doing at least once,
    rather than continuing to trust "the files look internally consistent" as a proxy for "this
    deploys."
-
 ## RCA-051: The New Uber `/sim/*` Engine Threw `NullPointerException` Instead of a Domain 404 When a Step Was Called Out of Order
 
 ### 1. Overview & Severity
@@ -4938,7 +6738,6 @@ EOF
    instead of the documented 404 contract every other domain error follows). New `/sim/*` endpoint
    families should get this same "call step N before step N-1" test as a standing checklist item,
    the same way `ErrorContractIntegrationTest`-style coverage is standing for controllers generally.
-
 ## RCA-052: Two Different Drivers Could Both Be Assigned the Same Ride — `DriverAssignmentService`'s Per-Driver Lock Never Covered the "Two Drivers, One Ride" Race, and the One Test That Exercised It Ran Only Once
 
 ### 1. Overview & Severity
@@ -5043,7 +6842,6 @@ mvn -o test -Dtest='com.lld.uber.UberConcurrencyTest#oneRideManyDrivers_bindsToO
    acquired before any driver-specific state is touched); the lesson is to update that comment
    the moment a second lock is actually introduced, not to trust a lock-ordering plan written
    before the second lock existed.
-
 ## RCA-053: Notification Service Enqueued the Same Duplicate Notification Once Per Racing Caller, Even Though the Idempotency Key Correctly Deduplicated the Notification Itself
 
 **Overview & Severity** — High. `NotificationService.send()` closes the classic check-then-act
@@ -6019,755 +7817,6 @@ snapshots when serialization happens after a lock is released. Multi-aggregate r
 the same locks in the same global order as multi-aggregate writes, and concurrency suites should
 pause a writer inside its critical section to prove readers cannot observe intermediate state.
 
-## RCA-068: Stray Comment Marker Broke the FooBar Trace Comparator
-
-**Overview & Severity** — High, **Resolved** (2026-09-09). An accidental `//` inside the
-`TraceEvent::sequence` method reference made `FooBarService` syntactically invalid and prevented
-the entire backend from compiling.
-
-**Symptoms & Error Logs** — Maven failed during main-source compilation before any tests could
-run:
-
-```text
-[ERROR] FooBarService.java:[82,67] ')' expected
-[ERROR] Failed to execute goal maven-compiler-plugin:3.11.0:compile
-[ERROR] BUILD FAILURE
-```
-
-The affected statement was
-`orderedTrace.sort(Comparator.comparingLong(TraceEvent::seq//uence));`. Java treated `//uence));`
-as a line comment, leaving an incomplete method reference and unmatched parentheses.
-
-**Root Cause** — The `sequence` accessor name was split by an unintended line-comment marker in
-an uncommitted working-tree edit. Because Java comments are processed before parsing, the visible
-suffix was discarded and the comparator expression could not be parsed. The defect was unrelated
-to FooBar's synchronization or trace-ordering algorithm.
-
-**Diagnostic Commands**
-```bash
-git diff -- backend/src/main/java/com/lld/concurrency/foobar/service/FooBarService.java
-sed -n '1,140p' backend/src/main/java/com/lld/concurrency/foobar/service/FooBarService.java
-mvn -Dtest=FooBarServiceTest,FooBarPrinterTest test
-```
-
-**Step-by-Step Resolution**
-
-1. Inspected the only outstanding working-tree diff and isolated the malformed method reference.
-2. Reproduced the failure with the focused FooBar Maven command and captured javac's exact
-   `')' expected` diagnostic at line 82.
-3. Restored `Comparator.comparingLong(TraceEvent::sequence)`, preserving the intended stable
-   ordering by each event's monotonic sequence number.
-4. Re-ran the focused FooBar tests (`8` passed), the complete backend suite (`2,282` passed),
-   frontend Vitest (`396` passed), and the production build (`268.34 kB` entry chunk). Backend
-   validation ran from an isolated Linux-filesystem copy after javac stalled on the OneDrive mount;
-   no server was started.
-
-**Preventative Measures** — Keep compiler-backed validation in the pre-merge workflow and run at
-least the affected module's tests before leaving a source edit pending. Review the actual diff for
-comment delimiters inside identifiers or expressions; formatting and lint checks alone cannot
-validate code that does not parse.
-
-## RCA-069: Homepage Cards Nested Buttons Inside Navigation Links
-
-**Overview & Severity** — Medium, resolved during the homepage discovery refresh. Module
-cards combined navigation and progress actions in one interactive element.
-
-**Symptoms & Error Logs** — DOM inspection found review/revisit buttons nested inside
-anchors. The global arrow-key handler also moved focus into the grid from unrelated controls.
-No runtime exception was required to trigger either accessibility issue.
-
-**Root Cause** — Each whole card was a React Router Link containing buttons; cancelling click
-events did not correct the invalid interactive nesting. Arrow handling did not require card focus.
-
-**Diagnostic Commands** — Inspect `frontend/src/pages/Home.jsx`; run
-`cd frontend && npx vitest run src/__tests__/homeControls.test.jsx`.
-
-**Step-by-Step Resolution** — Replace the outer link with an article, put the navigation link
-in its heading, and use a stretched CSS hit area without wrapping the action buttons. Restrict
-arrow-key interception to focused module links. Add regression tests for independent actions,
-next-module selection, search recovery, category filtering, and keyboard focus.
-
-**Preventative Measures** — Keep controls as siblings of links; test keyboard behavior from
-both cards and unrelated controls. Preserve visible focus, reduced motion, and named search controls.
-
-## RCA-070: Module Tab Semantics Did Not Match Keyboard Navigation
-
-**Overview & Severity** — Medium, resolved in the navigation-memory update. The shared module
-shell exposed tabs without the corresponding keyboard behavior and panel relationships.
-
-**Symptoms & Error Logs** — Every tab was in the sequential tab order; arrow keys did not
-switch sections, panels lacked accessible tab labels, and narrow layouts wrapped long labels
-into multiple rows. Direct sessionStorage access could also throw when storage was blocked.
-
-**Root Cause** — The tab list supplied roles and selected state but lacked roving focus,
-aria-controls/labelledby relationships, and selected-tab visibility management.
-
-**Diagnostic Commands** — Inspect `frontend/src/components/LldPage.jsx` and run
-`cd frontend && npx vitest run src/__tests__/navigationMemory.test.jsx`.
-
-**Step-by-Step Resolution** — Add roving focus with Left/Right and Home/End navigation; link
-each tab to its named panel; keep selected tabs visible by adjusting only the navigation strip's
-horizontal scroll. Preserve existing tab storage keys and guard storage access. Add regression
-coverage for focus wrapping, restored selection, panel relationships, and unavailable storage.
-
-**Preventative Measures** — Treat ARIA roles as behavioral contracts. Test tab selection with
-keyboard input and stored state, and verify narrow layouts without moving the page vertically.
-
-## RCA-071: Simulation Controls Skipped Initialization and Terminal Actions
-
-**Overview & Severity** — Medium, resolved in the first shared playback rollout for Tic Tac
-Toe, Rate Limiter, and Thread Pool. The UI could report progress without executing its steps.
-
-**Symptoms & Error Logs** — Tic Tac Toe's initial Next action incremented past creation
-while its game remained null; failed requests were logged but still advanced the index.
-Rate Limiter disabled its last summary action. Thread Pool disabled its shutdown action
-and had an unreachable snapshot branch. Rapid clicks were not synchronously serialized.
-These were behavioral defects rather than compiler errors.
-
-**Root Cause** — Each module combined displayed-step indices, next-action indices, and
-completion state differently. Button disabling compared an upcoming index with the last
-index rather than counting successful actions. Some indices advanced before awaiting APIs.
-
-**Diagnostic Commands** — Inspect each module's runStep/handleNext implementation; run
-`cd frontend && npx vitest run src/__tests__/simulationPlayback.test.jsx src/__tests__/simulationModules.test.jsx`.
-
-**Step-by-Step Resolution** — Use a shared completed-action counter and synchronous request
-lock. Execute index zero on Start, advance only after success, and run the complete sequence,
-including shutdown and an explicit final snapshot. Stop playback on failure, prevent automatic
-mutation retries, and require reset to recover. Stop timers and ignore late results on unmount.
-
-**Preventative Measures** — Keep progress tied to successful backend responses. Regression
-tests cover rapid clicks, pacing, pause during a request, failure/reset, unmount, and full module
-API sequences. Do not apply linear autoplay to branching flows without adapting their semantics.
-
-## RCA-072: Diagram Details Depended on Hover and Flow Changes Could Crash
-
-**Overview & Severity** — Medium, resolved in the shared diagram viewing update. Diagram
-content was difficult to inspect with a keyboard or on small screens.
-
-**Symptoms & Error Logs** — Sequence labels longer than 56 characters were shortened, notes
-were clipped, and extra detail required pointer hover. Class cards handled clicks but lacked
-keyboard selection. Replacing sequence data with fewer flows could leave the selected index
-outside the array and fail when reading `flow.participants`.
-
-**Root Cause** — Visual rendering was the only complete interaction path; there was no full
-text transcript or fallback for a stale flow index. Class connector measurements used screen
-coordinates, which also needed normalization before adding zoom.
-
-**Diagnostic Commands** — Inspect `ClassDiagram.jsx` and `SequenceDiagram.jsx`; run
-`cd frontend && npx vitest run src/__tests__/diagramViewer.test.jsx`.
-
-**Step-by-Step Resolution** — Add a shared scrollable zoom/fullscreen viewer with native
-dialog focus containment and Escape dismissal. Supply legends and full text from the same
-module data; support keyboard class selection; fall back to an existing flow when the index
-is stale. Normalize connector coordinates to unscaled layout units, remove card scaling on
-hover, and use unique SVG marker IDs per instance.
-
-**Preventative Measures** — Test complete text availability, flow replacement, zoom bounds,
-connector geometry, independent markers, and fullscreen focus/scroll restoration. Keep text
-explanations sourced from diagram data so they cannot drift from the visual representation.
-
-## RCA-073: Parking Scene Diverged from Assigned Spots and Uber Kept a Stale Final Snapshot
-
-**Overview & Severity** — Medium, resolved in the Parking Lot and Uber playback rollout.
-Simulation visuals and summaries could contradict the sandbox's actual state.
-
-**Symptoms & Error Logs** — Parking highlighted the first visually empty cell even when the
-server assigned a different vehicle type or floor. Its delayed animation callbacks survived
-reset and could advance the scene again. Uber refreshed its snapshot only after the driver
-race, so the final activity log missed OTP, arrival, and payment events; the final snapshot
-step was labeled but never fetched. Async action failures were not handled consistently.
-
-**Root Cause** — Independent local step setters, visual spot selection, and untracked timers
-were separate from server responses. Uber kept ride updates and its event/driver snapshot in
-different state variables, without refreshing the latter after subsequent mutations.
-
-**Diagnostic Commands** — Inspect both simulation components and their `/sim/*` response
-contracts; run `cd frontend && npx vitest run src/__tests__/mobilitySimulation.test.jsx`.
-
-**Step-by-Step Resolution** — Replace both per-action control flows with shared serialized
-playback. Initialize on explicit start/reset, derive Parking spaces and assigned highlighting
-from server spot IDs, remove delayed step mutations, and use the payment event's actual receipt.
-Give incorrect and correct OTP attempts separate guided steps. Refresh Uber snapshots after
-each action and at the final step so payment, driver availability, and events stay current.
-Stop after any failed action or follow-up read and require reset before continuing.
-
-**Preventative Measures** — Test server-selected non-default parking assignments, distinct
-preview/paid amounts, duplicate-click serialization, both OTP outcomes, final snapshot contents,
-reset cleanup, and snapshot failure after a mutation. Keep business state in backend responses;
-presentation steps and CSS transitions must never trigger business operations. The shared
-executor receives the last committed result directly, so successive steps do not depend on
-a rendered component closure having caught up with the prior response.
-
-## RCA-074: Playback Recovery Test Observed Reset Start Instead of Completion
-
-**Overview & Severity** — Low, intermittent frontend CI test failure during the playback
-rollout. The application reset worked, but its recovery test could assert too early.
-
-**Symptoms & Error Logs** — One CI run failed in `mobilitySimulation.test.jsx` with
-`expected '5' to be '1'` after reset; the parallel run and local suite passed.
-
-**Root Cause** — Playback clears the error when reset starts, then commits progress after
-the reset response. The test waited only for the alert to disappear and assumed progress
-had already changed, making its assertion depend on scheduling.
-
-**Diagnostic Commands** — `gh run view 37148761647 --job 111278023281 --log-failed`;
-`cd frontend && npx vitest run src/__tests__/mobilitySimulation.test.jsx`.
-
-**Step-by-Step Resolution** — Make both recovery tests wait for reset's committed progress
-of one completed step, then assert that the error has cleared and no mutation was retried.
-
-**Preventative Measures** — Await the outcome that proves an asynchronous operation has
-completed. Clearing a loading indicator or an old error can signal only that a new operation
-has started; it is not evidence that the response has been committed.
-
-## RCA-075: Zomato Simulation Delivered Orders Without Verifying the OTP
-
-**Overview & Severity** — Medium, resolved during the simulation controls rollout. The
-sandbox's delivery endpoint claimed OTP verification but accepted incorrect or missing OTPs.
-
-**Symptoms & Error Logs** — `simDeliver(orderId, "0000")` changed an out-for-delivery order
-to DELIVERED, incremented deliveries, released its agent, and logged "OTP verified" without
-checking the supplied value. Live delivery checked the value using a raw exception.
-
-**Root Cause** — The sandbox copied the delivery transition and agent-release logic but
-omitted the live path's OTP comparison before mutation.
-
-**Diagnostic Commands** — Inspect `ZomatoService#simDeliver` and `verifyOtpAndDeliver`;
-run `mvn test -Dtest=ZomatoSimDeliveryTest,ZomatoServiceTest` in `backend`.
-
-**Step-by-Step Resolution** — Use one OTP validator before either path mutates the order.
-Return a typed `InvalidDeliveryOtpException` through the shared 400 error contract. Add
-service tests proving invalid/null OTPs leave status, agent, counters, and events untouched,
-and a MockMvc test for rejected then successful delivery.
-
-**Preventative Measures** — Exercise rejection paths against the real sandbox service and
-HTTP error contract. A visual OTP demonstration must rely on server validation, and a demo
-must distinguish a known domain rejection from transport failures or unrelated errors.
-
-## RCA-076: Commerce Demos Advanced After Failed or Overlapping Actions
-
-**Overview & Severity** — Medium, resolved in the Zomato, Splitwise, and Movie Ticket
-Booking playback rollout. Progress could imply an action succeeded without a committed response.
-
-**Symptoms & Error Logs** — Movie Ticket Booking's interval dispatched the next action from
-inside a state updater regardless of whether the current action had finished. It advanced
-before awaiting responses, swallowed hold failures, and cancelled hardcoded booking ID 1.
-Zomato treated every cancellation failure, including network errors, as an expected 409 guard.
-Splitwise's initial step advanced locally without resetting stale sandbox users and balances.
-
-**Root Cause** — Each demo had independent step setters and error handling. Timer pacing
-was allowed to dispatch mutations, and expected domain failures were not checked against
-the shared status/code contract. IDs and initial state were partly assumed by the UI.
-
-**Diagnostic Commands** — Inspect the old simulation handlers and interval; run
-`cd frontend && npx vitest run src/__tests__/commerceSimulation.test.jsx`.
-
-**Step-by-Step Resolution** — Adopt shared serialized playback and an explicit initialization
-step. Retain IDs and state from committed responses, separate booking/expiry/cancellation actions,
-refresh server snapshots and activity, and cancel future playback on unmount. Require the exact
-expected domain error and status for demonstration guards; stop on unrelated errors or success.
-Provide readable summaries, responsive layouts, and reduced-motion support.
-
-**Preventative Measures** — Test all terminal actions, returned IDs, partial user creation,
-settlement refresh, known versus unrelated rejections, unexpected successful conflicts, and
-reset cleanup. Keep pacing separate from backend time and guard validation on the server.
-
-## RCA-077: Fixed Site Utilities Obscured Page Controls
-
-**Overview & Severity** — Medium, resolved during mobile playback validation. Global
-documentation and theme controls covered page headings and simulation progress.
-
-**Symptoms & Error Logs** — Chromium screenshots at 390px showed the Swagger link
-overlapping "Guided simulation". Desktop screenshots also hid the progress summary
-when the page scrolled. No JavaScript error was required to reproduce the overlap.
-
-**Root Cause** — The application layout positioned its utilities at a fixed top-right
-coordinate with a high stacking order, without reserving space in the document flow.
-
-**Diagnostic Commands** — Inspect `Layout` in `frontend/src/App.jsx`; capture the
-commerce simulation screens at 320px, 390px, and 1280px using Chromium.
-
-**Step-by-Step Resolution** — Keep documentation and theme controls in a named,
-wrapping navigation row before the page content rather than overlaying it. Add a
-layout regression test and repeat the browser walkthrough and screenshot checks.
-
-**Preventative Measures** — Reserve document space for persistent utilities and
-inspect scrolled as well as initial layouts; a lack of horizontal overflow does not
-prove that floating controls leave important content unobscured.
-
-## RCA-078: Fleet Walkthroughs Retried Ambiguous Mutations and Misreported Race Outcomes
-
-**Overview & Severity** — Medium, resolved during the Elevator, Traffic Signal, and
-Car Rental playback rollout. Network failures could leave partially committed sandbox
-actions available for retry, and rental race results could name a nonexistent winner.
-
-**Symptoms & Error Logs** — Traffic Signal offered "Retry Step" after any failed clock
-advance, although the server could already have advanced. Car Rental's seed/pickup/return
-steps combined mutations, could be rerun after partial failure, and assumed Cleo won
-whenever Ben's request failed, including when both requests failed. Elevator's busy
-wrapper had no catch, so rejected API promises did not populate its error panel.
-
-**Root Cause** — Local step state was used as an action/retry gate without acknowledging
-unknown server outcomes. Rental's Promise.allSettled results were interpreted without
-checking winner count, pending status, or the losing error's HTTP/domain contract.
-
-**Diagnostic Commands** — Inspect the old simulation handlers; run
-`cd frontend && npx vitest run src/__tests__/fleetSimulation.test.jsx`.
-
-**Step-by-Step Resolution** — Adopt serialized shared playback and require reset after
-ambiguous failures. Separate rental pickup and return, retain returned reservation IDs,
-require exactly one pending winner and one typed availability conflict, and refresh
-the fleet/ledger after each step. Elevator errors now stop visibly, and maintenance is
-described as changing the next dispatch rather than reassigning passengers in transit.
-
-**Preventative Measures** — Cover transport failures, both-success/both-failure races,
-wrong conflict codes, partial initialization, returned IDs, and reset completion. Keep
-clock advancement explicit and distinguish completed playback from completed business work.
-Preserve free-form exploration behind the same action lock and reset guard rather than
-reintroducing an independent request lifecycle after a guide finishes.
-
-## RCA-079: Vehicle Illustrations Depended on Unavailable Emoji Fonts
-
-**Overview & Severity** — Low, resolved during browser verification of the fleet
-simulation refresh. Decorative vehicles were not consistently visible across environments.
-
-**Symptoms & Error Logs** — Headless Chromium screenshots showed empty replacement
-glyph boxes where traffic and rental vehicle emoji should appear. No JavaScript or API
-error accompanied the missing illustrations.
-
-**Root Cause** — Vehicle artwork was text relying on a platform-provided emoji font.
-The WSL Chromium environment did not provide those glyphs, unlike typical Windows browsers.
-
-**Diagnostic Commands** — Capture Traffic Signal and Car Rental walkthroughs using
-Chromium at 390px and inspect the screenshots, alongside the SVG text nodes.
-
-**Step-by-Step Resolution** — Replace decorative vehicle emoji with small inline SVG
-shapes. Keep textual server-status summaries as the accessible equivalent, and repeat
-light/dark, mobile, and reduced-motion browser checks without installing platform fonts.
-
-**Preventative Measures** — Use code-native vector shapes for essential scene artwork;
-do not depend on emoji availability for an illustration. Verify the production build
-in an environment without the author's desktop fonts.
-
-## RCA-080: Game Walkthroughs Misrepresented Random Outcomes and Retried Ambiguous Actions
-
-**Overview & Severity** — Medium. Ludo, Chess, and Snakes & Ladders simulations had
-inconsistent progress, unsafe recovery, and misleading board or outcome descriptions.
-
-**Symptoms & Error Logs** — Ludo advertised capture and exact-home milestones that random
-rolls did not guarantee. Its client-selected token could be blocked or overshoot. Dice-game
-request failures could reject without an error handler, and the UI could retry an action
-after its mutation succeeded but the log response failed. Snakes & Ladders displayed initial
-position 0 as cell 1 and inferred the wrong actor on a winning roll. Chess's fixed-width
-simulation board exceeded narrow screens. These were code-path defects, not server startup errors.
-
-**Root Cause** — Per-page asynchronous controllers tracked progress independently of
-committed backend state. Ludo duplicated token-choice rules in the client, random games used
-scripted-outcome labels, and the snakes board used hardcoded connections and falsy fallbacks.
-
-**Diagnostic Commands**
-```bash
-rg -n 'autoAct|position \\|\\||simRoll|nextMoveAction' frontend/src/lld
-cd frontend && npx vitest run src/__tests__/gameSimulation.test.jsx src/__tests__/simulationPlayback.test.jsx
-cd backend && mvn -Dtest=LudoServiceTest,ChessServiceTest,SnakeLaddersServiceTest test
-```
-
-**Step-by-Step Resolution** — Replace the three bespoke playback controllers with the
-shared serialized hook and accessible controls. Advance only after state and telemetry
-reads succeed; preserve the last committed result and require sandbox reset on failure.
-Expose Ludo's legal token indices under the existing game lock, sharing the legality query
-with automatic turn passing. Use truthful finite random-roll guides, server-supplied board
-connections, exact player positions, and responsive labelled chess squares. Allow guarded
-post-guide dice play and read-only review after a winner. Add focused rule, progress,
-duplicate-request, free-play, and recovery regressions without starting application servers.
-Use numeric dice labels in Ludo's sandbox board after browser inspection exposed an unavailable
-emoji glyph, preserving the live board's existing presentation.
-
-**Preventative Measures** — Keep move legality and winner determination on the backend.
-Never promise random milestones or retry an ambiguous mutation automatically. Test zero
-positions, early completion, failed telemetry reads, and legal token choices; verify layouts
-at narrow widths in both themes and with reduced motion enabled.
-
-## RCA-081: Resilience Walkthroughs Continued After Failures or Leaving the Page
-
-**Overview & Severity** — Medium. Circuit Breaker and LRU Cache had independent demo
-controllers that could advance after failed requests or keep mutating a sandbox after the
-visitor left the simulation tab.
-
-**Symptoms & Error Logs** — Circuit Breaker's catch path incremented progress after any
-exception, treating transport failures like an expected rejected call. LRU's fixed-delay
-workload had no cancellation or catch/finally recovery, and manual writes, policy changes,
-reset, and background polling could overlap it. A cache miss claimed to query a persistent
-database even though the backend is entirely in memory. Placeholder-only inputs and fixed
-dark scene styling made the controls less accessible and inconsistent in light mode.
-
-**Root Cause** — The pages coordinated side effects with local state and an uncancellable
-async loop instead of the shared serialized playback hook. Circuit Breaker conflated HTTP
-failures with its backend's successful snapshot containing a `CALL_REJECTED` event. LRU's
-illustration mixed real cache telemetry with an invented database fallback, without explaining
-that counters persist across resets.
-
-**Diagnostic Commands**
-```bash
-rg -n 'runAutoScenario|setStep|simCall|Querying DB' frontend/src/lld
-cd frontend && npx vitest run src/__tests__/resilienceSimulation.test.jsx src/__tests__/simulationPlayback.test.jsx
-cd backend && mvn -Dtest=CircuitBreakerServiceTest,LruCacheServiceTest test
-```
-
-**Step-by-Step Resolution** — Replace the bespoke controllers with shared playback and
-reset-required error recovery. Split breaker clock advancement and trial calls into separate
-steps, verify expected event types, and show the actual post-call phase. Initialize the cache
-guide with an explicit clear, capacity five, and LRU policy; remove simulation polling and
-the detached workload loop. Preserve manual experiments after completion through the same
-serialized action gate, with labelled forms and explicit capacity/policy submissions. Render
-theme-aware server snapshots, retain cumulative counters/logs honestly, and describe misses
-without a fabricated database call. Add frontend recovery/control regressions and real backend
-scenario tests proving the expected outcomes and isolation from live state.
-
-**Preventative Measures** — Never count a failed request as a completed step or conflate
-domain events with transport errors. Cancel scheduled actions on tab departure, serialize
-manual mutations with guided actions, and require explicit reset after ambiguous failures.
-Verify reset semantics against backend code, label forms independently of placeholders, and
-check narrow screens, both themes, and reduced motion without starting application servers.
-
-## RCA-082: Recorded Experiments Started Replay Timers After Tab Departure
-
-**Overview & Severity** — Medium. TTL Cache and Bloom Filter used separate replay loops
-that could create timers after unmount, discard earlier successful recordings on failure,
-and confuse a completed experiment's recording with current live state.
-
-**Symptoms & Error Logs** — Leaving a tab during its backend request did not prevent the
-late response from creating a new replay interval after cleanup had already run. The UI
-offered no pause, backwards step, seek, or replay-without-rerun controls. Editing an invalid
-Bloom bit-size draft could reach `Array(bitSize)` before backend validation, causing
-`RangeError: Invalid array length`; large arrays rendered thousands of cells in a long strip.
-TTL's recording was labelled live cache state and presented a countdown derived in the client.
-
-**Root Cause** — Each page created intervals inside an awaited request handler without
-an abort signal, lifecycle/generation guard, or mounted check. Draft configuration directly
-controlled render allocation, backend collection and replay shared one button, and error
-handling cleared the previous result before a new recording succeeded.
-
-**Diagnostic Commands**
-```bash
-rg -n 'setInterval|Array\(bitSize\)|LIVE CACHE' frontend/src/lld
-cd frontend && npx vitest run src/__tests__/recordedTrace.test.jsx src/__tests__/recordedTraceApi.test.js
-cd backend && mvn -Dtest=TtlCacheServiceTest,BloomFilterServiceTest test
-```
-
-**Step-by-Step Resolution** — Add a shared recorded-trace lifecycle hook with serialized
-explicit runs, caller abort signals, late-response generation checks, and effect-owned replay
-timers. Load recordings paused, provide local pause/step/seek/rewind/final-state controls, and
-preserve the previous result on errors. Clearly distinguish stopping the browser wait from
-cancelling backend threads. Validate form parameters before submitting and allocate Bloom
-cells only from returned run data. Render bit windows and paginated, labelled full traces.
-Show TTL changes solely from recorded put/removal events, and keep server summaries separate
-from the selected replay state. Add regressions for cancellation, duplicate runs, backwards
-seeking, timers, invalid drafts, empty traces, signal forwarding, and large recordings.
-
-**Preventative Measures** — Do not create detached playback intervals inside async run
-callbacks. Guard every late response and cancel local work on unmount; never claim that aborting
-HTTP stops server computation. Keep draft inputs separate from committed recording parameters,
-never rerun the backend to rewind a trace, and verify large data, narrow layouts, both themes,
-keyboard navigation, and reduced-motion behavior without starting application servers.
-
-## RCA-083: Sort and Queue Replays Claimed State Their Traces Did Not Record
-
-**Overview & Severity** — Medium. Merge Sort and Blocking Queue duplicated the detached
-replay-timer lifecycle from RCA-082 and presented inferred state as a backend observation.
-
-**Symptoms & Error Logs** — Merge Sort changed its displayed array on every `MERGE_WRITE`,
-even though Java writes those values into a scratch buffer and commits them only at
-`MERGE_COMPLETE`. Blocking Queue labelled an inferred last-event thread as the current
-lock owner; no lock-release event exists in its trace. Its fixed three-column scene overflowed
-narrow screens. Invalid draft queue capacities could reach `Array.from({ length: capacity })`
-before validation, creating large render allocations. Merge Sort silently rounded/clamped
-invalid settings instead of explaining why they were rejected. Both pages discarded previous
-recordings before a new run succeeded and could start replay intervals after tab departure.
-
-**Root Cause** — Visual reconstruction treated every merge write as a committed array write
-and the last event as proof of live lock ownership. Backend facts, draft settings, and replay
-state were not separated. Buttons bypassed native form validation and async callbacks owned
-timers without abort/generation guards. Queue columns had fixed 200px side widths.
-
-**Diagnostic Commands**
-```bash
-rg -n 'MERGE_WRITE|MERGE_COMPLETE|arraycopy' backend/src/main/java/com/lld/concurrency/mergesort
-rg -n 'record|await|unlock' backend/src/main/java/com/lld/concurrency/blockingqueue/model/BoundedBlockingQueue.java
-cd frontend && npx vitest run src/__tests__/sortQueueReplay.test.jsx src/__tests__/recordedTraceApi.test.js
-cd backend && mvn -Dtest=MergeSortServiceTest,ParallelMergeSorterTest,ParallelMergeSorterConcurrencyTest,BlockingQueueServiceTest,BoundedBlockingQueueTest test
-```
-
-**Step-by-Step Resolution** — Move both modules to the shared recorded-trace hook and local
-playback controls, pass caller abort signals, and key each tab's recording lifecycle. Validate
-required integer inputs before submitting, preserve earlier successful recordings on failure,
-and allocate views only from returned data. Display separate scratch and committed arrays;
-apply recorded writes to scratch and commit the recorded range on merge completion. Show
-only recorded task ranges and last-applied worker events, not predicted tasks or live locks.
-Rebuild FIFO contents from successful queue events and label logical order separately from
-physical ring indices. Use responsive queue columns, collapsed large worker rosters, and
-16-index windows shared by both arrays, with paginated full traces and separate backend
-summaries. Move ordered trace markers inside the scroll container so multi-digit event
-numbers are not clipped by its fixed left padding.
-
-**Preventative Measures** — Trace event names are not sufficient: inspect where the backend
-records them relative to mutations, waits, and lock release. Do not invent missing lifecycle
-facts. Test intermediate states, zero/signed values, interleaved tasks, reverse seeking,
-invalid drafts, preserved errors, and late responses. Verify narrow layouts, keyboard controls,
-both themes, and reduced motion without starting application servers.
-
-## RCA-084: Concurrency Replays Merged Independent Maps and Invented Worker State
-
-**Overview & Severity** — Medium: concurrency demonstrations could misrepresent backend
-state. The Concurrent HashMap view merged two independent map objects into one segment grid;
-ordering views inferred live worker states and H2O cleared acquired atoms at bonding rather
-than at each recorded departure. Standalone playback also lacked shared lifecycle safeguards.
-
-**Symptoms & Error Logs** — Counter entries and configuration entries appeared to share
-segment locks despite separate backend objects. FooBar changed lowercase backend tokens into
-title case. Printed events were labelled as completed semaphore handoffs although the release
-occurs later; H2O atoms vanished before their DEPARTED events. These are semantic errors, not
-server exceptions. Invalid draft settings could drive local preview allocation.
-
-**Root Cause** — Trace events identified a segment index but not its owning map. Frontend
-projections guessed thread/lock state from partial observations and generated previews from
-draft values. Four ordering APIs return `events`, while the shared playback originally only
-accepted `trace`, leaving these modules on independent timer/request implementations.
-
-**Diagnostic Commands** — Inspect event recording relative to mutation/unlock and run the
-focused regressions without starting application servers:
-
-```bash
-rg -n 'new StripedHashMap|recorderFor|SEGMENT_LOCK_RELEASED|unlock' backend/src/main/java/com/lld/concurrency/concurrenthashmap
-cd backend && mvn -Dtest=ConcurrentHashMapServiceTest,StripedHashMapTest,StripedHashMapConcurrencyTest,FooBarServiceTest,ZeroEvenOddServiceTest,FizzBuzzServiceTest,H2OServiceTest test
-cd frontend && npx vitest run src/__tests__/concurrencyRecordedReplay.test.jsx src/__tests__/recordedTrace.test.jsx src/__tests__/recordedTraceApi.test.js
-```
-
-**Step-by-Step Resolution** — Add typed COUNTERS/CONFIG map-source telemetry to every
-Concurrent HashMap event while preserving the shared sequence and existing business logic.
-Fold each map independently, reject recordings missing identity, and label release events as
-announcements rather than unlocked state. Inspect eight segments per page. Extend shared
-playback to select the backend's event collection, and use it for all five modules. Preserve
-actual printed tokens, track atom acquisitions by thread until matching departures, and show
-worker observations instead of invented live states. Bound output/worker/log rendering and
-validate native forms before requesting a run. Abort pending browser requests on departure,
-discard late responses, and preserve previous recordings after failures.
-
-**Preventative Measures** — Require explicit object identity when independent objects share
-indices. Inspect exactly where telemetry is emitted relative to locks, barriers, and releases.
-Do not infer thread termination, permit counts, parity, hashing, or output in the browser.
-Test intermediate and reverse-seek projections, malformed telemetry, large recordings,
-parameter validation, failed reruns, and pending-request cleanup in both themes and on mobile.
-During validation, give output and worker panels distinct run-scoped React keys: sharing a
-key between sibling panels can duplicate stale output when stepping backwards.
-
-**Validation** — 2304 backend tests and 575 frontend tests pass; package/build and both chunk
-budgets pass. Lint reports zero errors, with 16 unchanged warnings elsewhere. Chromium checks
-all five routes at 320px light, 390px dark, and 1280px light with reduced motion, using recordings
-generated directly by the Java services and intercepted static assets/API responses (no
-application servers started). Checks include keyboard seeking, exact output, map separation,
-H2O acquisitions/departures, bounded lists, failed reruns, stopped waits, and tab departure.
-
----
-
-## RCA-085: Workflow Race-Test Scheduling Assumption Temporarily Blocked PR CI
-
-**Overview & Severity** — Low: PR #150's first backend check failed in an unchanged workflow
-test. The identical commit passed the local suite, push CI, and the failed job's rerun.
-The immediate CI interruption is cleared; the underlying flaky assertion remains a separate
-test-maintenance follow-up, not a product fix included in the concurrency UI work.
-
-**Symptoms & Error Logs** — Run `37228457288`, first attempt:
-
-```text
-WorkflowConcurrencyTest.approveAndEscalateRaceNeverBothTakeEffect:111
-over 300 rounds escalate should win at least once ==> expected: <true> but was: <false>
-Tests run: 2304, Failures: 1, Errors: 0, Skipped: 0
-```
-
-**Root Cause** — After asserting exactly one winner in each race, the existing test also
-requires both contenders to win at least once across 300 rounds. A shared start latch does
-not guarantee scheduler fairness; all rounds may legitimately favor the approver. The failure
-was this distribution assertion, not the per-round atomicity invariant. No workflow source or
-test changed in this PR; all changed-module tests passed on the first CI attempt.
-
-**Diagnostic Commands** — Compare the failed assertion and the unchanged successful runs:
-
-```bash
-gh run view 37228457288 --log-failed
-sed -n '45,114p' backend/src/test/java/com/lld/workflow/WorkflowConcurrencyTest.java
-gh run view 37228451175
-gh run rerun 37228457288 --failed
-gh pr checks 150 --watch --interval 15
-```
-
-**Step-by-Step Resolution** — Inspect the actual failed test, distinguish scheduling coverage
-from race safety, and confirm the local 2304-test suite and independent push backend job
-passed. Rerun only the failed PR backend job without modifying or weakening any test. Its
-second attempt passes all 2304 tests; frontend, security, and deployment checks also pass.
-Document the incident and recheck CI after this documentation commit before merging.
-
-**Preventative Measures** — Keep merge blocked while any required check is red. Preserve
-logs and disclose reruns rather than treating flaky failures as product regressions. In a
-separate test-maintenance change, exercise each legal ordering deterministically and retain
-the simultaneous-race safety assertions; do not require random scheduling to cover both
-outcomes or alter unrelated backend behavior as part of UI work.
-
-**Resolution (follow-up test-maintenance change)** — `WorkflowConcurrencyTest` no longer
-asserts the win distribution. The 300-round simultaneous race keeps, and tightens, its
-per-round atomicity checks: exactly one contender takes effect; the loser receives the
-matching typed rejection (`InvalidStepTransitionException` for a stale escalation,
-`UnauthorizedApproverException` for a manager approval after escalation); and the final
-status, step-0 decision and approver, `currentStepIndex`, and still-pending Director step all
-match the winner. Unexpected exceptions now fail the round. Each legal outcome is pinned by two
-sequential tests and two contended-lock tests. In the contended tests, the test thread holds
-the fair per-instance `ReentrantLock` and starts each racer in turn, waiting on
-`hasQueuedThread` until it is queued. No sleeps or reruns. The class has 6 tests (was 2); the
-backend suite has 2308. No production code changed.
-
----
-
-## RCA-086: Status Banners Were Cleared Early by Stale Timers
-
-**Overview & Severity** — Low/Medium UX defect across 14 pages (airline, blackjack,
-cachelibrary, coupon, kvstore, library, linkedin, locker, payment, pubsub, shoppingcart,
-stock-brokerage, webcrawler, workflow). A success or error banner could disappear well
-before its intended display time, and errors vanished after four seconds whether or not
-the user had read them. Found during the UI completion program's static scan; no data was
-corrupted because banners are presentation only.
-
-**Symptoms & Error Logs** — No console error. Reproduction: trigger an action, wait three
-seconds, trigger a second action. The second banner disappears about one second later,
-because the first action's timer fires and clears whatever is currently shown. Leaving the
-page within four seconds left the timer pending against an unmounted component.
-
-**Root Cause** — Each page duplicated the same helper:
-`setMessage(value); setTimeout(() => setMessage(null), 4000)`. The timer ID was never
-stored, so a newer message could not cancel an older timer and unmount could not cancel any
-timer. The helper also treated errors like confirmations, so an actionable rejection had
-the same short lifetime as a success notice.
-
-**Diagnostic Commands**
-```bash
-cd frontend/src/lld
-grep -n "setTimeout(() => set\(Message\|StatusMsg\|Banner\|Notice\)" */*.jsx
-npx vitest run src/__tests__/transientMessage.test.jsx
-npx eslint .   # compare warning count with the 16-warning baseline
-```
-
-**Step-by-Step Resolution**
-
-1. Added `hooks/useTransientMessage(empty, duration)`: it stores the timer, cancels the
-   previous timer on every new message, cancels on unmount, and keeps `type`/`kind ===
-   'error'` messages until replaced or cleared.
-2. Replaced the duplicated helpers' state and timers in all 14 pages; each page's banner
-   markup and message shape are unchanged. Pages with an object empty value hoist it to a
-   module constant so the reset value is stable.
-3. In airline, the hold-expiry interval now sets the banner directly and lists the stable
-   setter as a dependency; this also kept lint at its 16-warning baseline.
-4. Moved the coffeemachine, vendingmachine and stackoverflow animation flags onto the same
-   hook; `show(value, 0)` holds the brew/spin flag while the request is pending.
-5. Added fake-timer tests for the stale-timer race, error persistence, the caller-supplied
-   empty value, and unmount cleanup.
-
-**Preventative Measures** — Status banners should use `useTransientMessage` instead of a
-raw `setTimeout`. Any new timer in a page must store its ID and clear it in an effect
-cleanup. The same scan found three short animation flags with the same untracked-timer
-shape (coffeemachine brew, vendingmachine slot spin, stackoverflow rejection flash); they
-now use the hook too, with a per-call `ms` of 0 to hold a flag while a request is pending.
-
-## RCA-087: Welcome Tour Added a Duplicate History Entry on Arrival from the Learning Hub
-
-**Overview & Severity** — Medium navigation defect found while testing the learning
-network in Chromium. First-time arrivals could not return to the hub with one Back action.
-
-**Symptoms & Error Logs** — After following the hub's LLD link, browser Back stayed
-on the LLD homepage. The cross-project check timed out waiting for the hub URL
-(`page.waitForURL: Timeout 60000ms exceeded`).
-
-**Root Cause** — The automatically opened welcome step always called
-`navigate('/')`, even when already on that route. React Router pushed a second
-home entry, hiding the original cross-origin arrival immediately behind it.
-
-**Diagnostic Commands** — Inspected `SiteTourContext.jsx`,
-`WebsiteTour.jsx`, and `tour/tourSteps.js`; reproduced the hub → LLD → Back
-journey against built assets with Playwright request interception, without servers.
-Ran `npx vitest run src/__tests__/siteTour.test.jsx src/components/LearningNetworkNav.test.jsx --maxWorkers=1`.
-
-**Step-by-Step Resolution**
-
-1. Added the current router pathname to the tour preparation context.
-2. Made the welcome step navigate only when its destination differs from that pathname.
-3. Added regressions proving Back reaches the previous entry and manual welcome
-   still navigates home when opened from a module.
-4. The focused suite passes all 15 tests; the production build passes. Chromium
-   confirms hub → LLD → Back and Learning Home from home and deep routes.
-
-**Preventative Measures** — Keep history behavior in the tour regression suite.
-Validate cross-project Back navigation with first-visit onboarding enabled, not
-only with returning-user storage fixtures.
-
-## RCA-088: Outcome Banners Were Silent to Screen Readers and Status Colours Failed AA
-
-**Overview & Severity** — Medium accessibility defect across 46 module pages and the shared
-theme. Success, rejection and error banners rendered visually but were not live regions, so
-screen-reader users received no feedback after an action or a failed request. Separately, the
-light-theme status tokens failed WCAG AA (4.5:1) when used as text on their own tints, the
-pattern most banners use: `--success` 2.95:1, `--danger` 4.14:1, `--warning` 2.86:1,
-`--info` 3.61:1; dark `--danger` 4.35:1. Digital Wallet also swallowed wallet-list and
-history load failures (`console.error`), leaving an unexplained empty state.
-
-**Symptoms & Error Logs** — No runtime error. A static scan found 77 conditional banners of
-the form `{error && <div …>}` with no `role`, and zero `role="status"`/`role="alert"` in the 35
-pages without shared playback. Hardcoded banners in airline, library and linkedin used white on
-`#10b981` (2.54:1) and white on `#ef4444` (3.76:1). The coffee-machine and vending-machine
-errors used `#ef4444` on a 12% tint (3.22:1).
-
-**Root Cause** — Each page hand-built its banners with inline markup, so no shared component
-supplied live-region semantics. The status tokens were chosen as accent colours and were
-later reused as body-text colours on tinted backgrounds without a contrast check. Nothing in CI
-guarded either property.
-
-**Diagnostic Commands**
-```bash
-cd frontend/src/lld
-grep -n "{\(message\|error\|simError\|banner\|notice\) && " */*.jsx | grep -v role=
-npx vitest run src/__tests__/accessibilityContracts.test.js
-node browser-check.cjs <out-dir> digital-wallet,coupon,airline   # intercepted Chromium run
-```
-
-**Step-by-Step Resolution**
-
-1. Added `role="alert"` to error banners and `role="status"` to success/outcome banners.
-   Banners whose type varies at runtime choose the role from that type (`message.type`,
-   `statusMsg.type`, `banner.kind`, `banner.bad`, `alert.status`). Rate Limiter and Thread
-   Pool outcome banners are `status` because throttling and rejection are valid domain
-   results, not failures. The persistent log lines in cricinfo, course-registration and
-   restaurant became `role="status"` regions.
-2. Darkened the light-theme status tokens without changing hue (`--success #127235`,
-   `--danger #c21d1d`, `--warning #a14a07`, `--info #0369a1`), and lowered the dark
-   `--danger-bg` alpha from 0.15 to 0.12. Every token now reaches at least 4.5:1 on its own
-   tint over both `--bg-card` and `--bg-primary`. Brightening dark `--danger` instead would
-   have pushed white-on-solid usage from 3.35:1 to 2.52:1 (caught by the intercepted Chromium
-   run on Stock Brokerage), so the dark solid colour is unchanged. Light-theme white-on-solid
-   rises to about 6:1.
-3. Moved the airline, library and linkedin banners to tinted token backgrounds with
-   `--text-primary` text and a coloured edge, as are Stock Brokerage's solid
-   `.sb-banner` variants. The coffee and vending errors now use the danger tokens.
-4. Digital Wallet now shows a load-failure alert ("Retrying automatically every 8 seconds")
-   and reports history-load failures in its existing alert, instead of logging them.
-5. Added `accessibilityContracts.test.js`. It fails on any conditional banner without a
-   role (and requires the scan to keep matching more than 70 real banners). It also
-   computes token contrast on tints for both themes.
-
-**Preventative Measures** — Keep the contract test in the default suite. New banners need a
-role. Dark-theme white text on solid status tokens is still 1.9–3.35:1 at 69 sites (buttons,
-badges, step dots). Dedicated solid/`--on-*` tokens are tracked in the completion matrix,
-because one token cannot serve both text-on-tint and white-on-solid in dark mode. New status tokens need 4.5:1 on their own tint. Visual checks should cover error
-states, not only seeded success states. The intercepted-Chromium script fails every `/api`
-call, so each page's error banner renders in every theme and viewport.
-
 ## RCA-089: Seven Pages Bypassed the Shared Shell and Splitwise Crashed on Load Failure
 
 **Overview & Severity** — Medium. Airline, coffee-machine, library, linkedin, ludo,
@@ -6829,1809 +7878,755 @@ now fails the default suite. Browser checks should include a run where every API
 not only seeded success states. That run still shows 28 routes rendering no message on a typed
 API failure; this is tracked in the completion matrix as the next batch.
 
-## RCA-090: Logging Console Hid Failures and Submitted the Wrong Root Threshold
+## RCA-088: Outcome Banners Were Silent to Screen Readers and Status Colours Failed AA
 
-### 1. Overview & Severity
+**Overview & Severity** — Medium accessibility defect across 46 module pages and the shared
+theme. Success, rejection and error banners rendered visually but were not live regions, so
+screen-reader users received no feedback after an action or a failed request. Separately, the
+light-theme status tokens failed WCAG AA (4.5:1) when used as text on their own tints, the
+pattern most banners use: `--success` 2.95:1, `--danger` 4.14:1, `--warning` 2.86:1,
+`--info` 3.61:1; dark `--danger` 4.35:1. Digital Wallet also swallowed wallet-list and
+history load failures (`console.error`), leaving an unexplained empty state.
 
-Medium. The live logging console, appender controls, and hierarchy configuration
-could fail without visible feedback or submit a different threshold than selected.
+**Symptoms & Error Logs** — No runtime error. A static scan found 77 conditional banners of
+the form `{error && <div …>}` with no `role`, and zero `role="status"`/`role="alert"` in the 35
+pages without shared playback. Hardcoded banners in airline, library and linkedin used white on
+`#10b981` (2.54:1) and white on `#ef4444` (3.76:1). The coffee-machine and vending-machine
+errors used `#ef4444` on a 12% tint (3.22:1).
 
-### 2. Symptoms & Error Logs
+**Root Cause** — Each page hand-built its banners with inline markup, so no shared component
+supplied live-region semantics. The status tokens were chosen as accent colours and were
+later reused as body-text colours on tinted backgrounds without a contrast check. Nothing in CI
+guarded either property.
 
-Failed reads only called `console.error`; failed writes had no local rejection
-handler. Malformed MDC printed `Invalid JSON context` but still sent the log without
-its context. Selecting ERROR on the root selector could post INFO. Every successful
-poll called `scrollIntoView`, moving the page while the learner read or edited it.
-
-### 3. Root Cause
-
-Mutation handlers lacked a shared pending/error lifecycle. JSON parse failures fell
-through to submission. The root selector reused emitter severity state and ignored
-the change event's selected value. Formatter state changed optimistically without
-rollback, and per-category updates bypassed configuration refresh. Reads neither
-forwarded abort signals nor rejected obsolete snapshots. Fixed desktop grids and
-unassociated labels compounded the usability defects.
-
-### 4. Diagnostic Commands
-
+**Diagnostic Commands**
 ```bash
-rg -n 'scrollIntoView|catch|handleGlobalConfig|setLoggerLevel' frontend/src/lld/logging-framework/LoggingFrameworkPage.jsx
-cd frontend
-npx vitest run src/__tests__/loggingWorkspace.test.jsx
-npm run lint
+cd frontend/src/lld
+grep -n "{\(message\|error\|simError\|banner\|notice\) && " */*.jsx | grep -v role=
+npx vitest run src/__tests__/accessibilityContracts.test.js
+node browser-check.cjs <out-dir> digital-wallet,coupon,airline   # intercepted Chromium run
 ```
 
-### 5. Step-by-Step Resolution
+**Step-by-Step Resolution**
 
-1. Scope the live workspace lifecycle separately from the sandbox and built-in tabs.
-2. Forward abort signals, ignore obsolete reads, preserve the last successful
-   snapshot, and display retryable read errors without swallowing polling failures.
-3. Route writes through one synchronous duplicate guard and pending/error lifecycle.
-   Preserve failed input and distinguish a successful write from a failed refresh.
-4. Require valid JSON objects for MDC; report backend-filtered logs accurately.
-5. Bind thresholds to backend configuration and send the actual selected value.
-   Apply formatter/category/appender changes only through guarded backend requests.
-6. Remove polling-driven scrolling, add clear confirmation and accessible control
-   names, and adapt console/card layouts to narrow viewports.
-7. Add behavioral regression tests for failures, retries, duplicate submission,
-   invalid context, confirmed configuration, stale reads, cancellation, and scroll.
+1. Added `role="alert"` to error banners and `role="status"` to success/outcome banners.
+   Banners whose type varies at runtime choose the role from that type (`message.type`,
+   `statusMsg.type`, `banner.kind`, `banner.bad`, `alert.status`). Rate Limiter and Thread
+   Pool outcome banners are `status` because throttling and rejection are valid domain
+   results, not failures. The persistent log lines in cricinfo, course-registration and
+   restaurant became `role="status"` regions.
+2. Darkened the light-theme status tokens without changing hue (`--success #127235`,
+   `--danger #c21d1d`, `--warning #a14a07`, `--info #0369a1`), and lowered the dark
+   `--danger-bg` alpha from 0.15 to 0.12. Every token now reaches at least 4.5:1 on its own
+   tint over both `--bg-card` and `--bg-primary`. Brightening dark `--danger` instead would
+   have pushed white-on-solid usage from 3.35:1 to 2.52:1 (caught by the intercepted Chromium
+   run on Stock Brokerage), so the dark solid colour is unchanged. Light-theme white-on-solid
+   rises to about 6:1.
+3. Moved the airline, library and linkedin banners to tinted token backgrounds with
+   `--text-primary` text and a coloured edge, as are Stock Brokerage's solid
+   `.sb-banner` variants. The coffee and vending errors now use the danger tokens.
+4. Digital Wallet now shows a load-failure alert ("Retrying automatically every 8 seconds")
+   and reports history-load failures in its existing alert, instead of logging them.
+5. Added `accessibilityContracts.test.js`. It fails on any conditional banner without a
+   role (and requires the scan to keep matching more than 70 real banners). It also
+   computes token contrast on tints for both themes.
 
-### 6. Preventative Measures
+**Preventative Measures** — Keep the contract test in the default suite. New banners need a
+role. Dark-theme white text on solid status tokens is still 1.9–3.35:1 at 69 sites (buttons,
+badges, step dots). Dedicated solid/`--on-*` tokens are tracked in the completion matrix,
+because one token cannot serve both text-on-tint and white-on-solid in dark mode. New status tokens need 4.5:1 on their own tint. Visual checks should cover error
+states, not only seeded success states. The intercepted-Chromium script fails every `/api`
+call, so each page's error banner renders in every theme and viewport.
 
-Keep write success distinct from follow-up read failure so recovery cannot prompt
-an accidental duplicate mutation. Backend-confirmed settings are the display's
-source of truth. Test selected payloads and out-of-order responses, not only the
-presence of controls. Keep browser checks for both themes and mobile widths in the
-completion matrix; the separate pipeline simulation still requires its own review.
+## RCA-087: Welcome Tour Added a Duplicate History Entry on Arrival from the Learning Hub
 
-## RCA-091: Empty Successful API Responses Were Reported as JSON Failures
+**Overview & Severity** — Medium navigation defect found while testing the learning
+network in Chromium. First-time arrivals could not return to the hub with one Back action.
 
-### 1. Overview & Severity
+**Symptoms & Error Logs** — After following the hub's LLD link, browser Back stayed
+on the LLD homepage. The cross-project check timed out waiting for the hub URL
+(`page.waitForURL: Timeout 60000ms exceeded`).
 
-Medium. A successful mutation with an empty HTTP 200 response could appear to fail,
-inviting duplicate requests. Logging clear and sandbox reset return empty bodies.
+**Root Cause** — The automatically opened welcome step always called
+`navigate('/')`, even when already on that route. React Router pushed a second
+home entry, hiding the original cross-origin arrival immediately behind it.
 
-### 2. Symptoms & Error Logs
+**Diagnostic Commands** — Inspected `SiteTourContext.jsx`,
+`WebsiteTour.jsx`, and `tour/tourSteps.js`; reproduced the hub → LLD → Back
+journey against built assets with Playwright request interception, without servers.
+Ran `npx vitest run src/__tests__/siteTour.test.jsx src/components/LearningNetworkNav.test.jsx --maxWorkers=1`.
 
-The client could reject an otherwise successful response with a JSON parsing error
-such as `Unexpected end of JSON input`. A new logging clear confirmation exposed
-the need to distinguish successful empty responses from malformed JSON payloads.
+**Step-by-Step Resolution**
 
-### 3. Root Cause
+1. Added the current router pathname to the tour preparation context.
+2. Made the welcome step navigate only when its destination differs from that pathname.
+3. Added regressions proving Back reaches the previous entry and manual welcome
+   still navigates home when opened from a module.
+4. The focused suite passes all 15 tests; the production build passes. Chromium
+   confirms hub → LLD → Back and Learning Home from home and deep routes.
 
-`apiFetch` handled HTTP 204 and explicit non-JSON content types, but called
-`res.json()` for empty HTTP 200 responses without a content type or labeled JSON.
-Existing resilience tests used a hand-built response with only a JSON reader,
-so they did not exercise real empty-body behavior.
+**Preventative Measures** — Keep history behavior in the tour regression suite.
+Validate cross-project Back navigation with first-visit onboarding enabled, not
+only with returning-user storage fixtures.
 
-### 4. Diagnostic Commands
+## RCA-086: Status Banners Were Cleared Early by Stale Timers
 
+**Overview & Severity** — Low/Medium UX defect across 14 pages (airline, blackjack,
+cachelibrary, coupon, kvstore, library, linkedin, locker, payment, pubsub, shoppingcart,
+stock-brokerage, webcrawler, workflow). A success or error banner could disappear well
+before its intended display time, and errors vanished after four seconds whether or not
+the user had read them. Found during the UI completion program's static scan; no data was
+corrupted because banners are presentation only.
+
+**Symptoms & Error Logs** — No console error. Reproduction: trigger an action, wait three
+seconds, trigger a second action. The second banner disappears about one second later,
+because the first action's timer fires and clears whatever is currently shown. Leaving the
+page within four seconds left the timer pending against an unmounted component.
+
+**Root Cause** — Each page duplicated the same helper:
+`setMessage(value); setTimeout(() => setMessage(null), 4000)`. The timer ID was never
+stored, so a newer message could not cancel an older timer and unmount could not cancel any
+timer. The helper also treated errors like confirmations, so an actionable rejection had
+the same short lifetime as a success notice.
+
+**Diagnostic Commands**
 ```bash
-rg -n 'ResponseEntity<Void>|clear\(|simReset\(' backend/src/main/java/com/lld/logging/controller/LoggingController.java
-cd frontend
-npx vitest run src/__tests__/apiResilience.test.jsx
+cd frontend/src/lld
+grep -n "setTimeout(() => set\(Message\|StatusMsg\|Banner\|Notice\)" */*.jsx
+npx vitest run src/__tests__/transientMessage.test.jsx
+npx eslint .   # compare warning count with the 16-warning baseline
 ```
 
-### 5. Step-by-Step Resolution
+**Step-by-Step Resolution**
 
-1. Read successful response text once and return null for empty bodies or HTTP 204.
-2. Parse declared JSON normally, keeping malformed nonempty JSON failures visible.
-3. Preserve plain-text responses and JSON payloads without explicit content types.
-4. Use real `Response` objects in resilience fixtures and cover empty HTTP 200,
-   empty JSON HTTP 200, HTTP 204, JSON data, plain text, and malformed JSON.
+1. Added `hooks/useTransientMessage(empty, duration)`: it stores the timer, cancels the
+   previous timer on every new message, cancels on unmount, and keeps `type`/`kind ===
+   'error'` messages until replaced or cleared.
+2. Replaced the duplicated helpers' state and timers in all 14 pages; each page's banner
+   markup and message shape are unchanged. Pages with an object empty value hoist it to a
+   module constant so the reset value is stable.
+3. In airline, the hold-expiry interval now sets the banner directly and lists the stable
+   setter as a dependency; this also kept lint at its 16-warning baseline.
+4. Moved the coffeemachine, vendingmachine and stackoverflow animation flags onto the same
+   hook; `show(value, 0)` holds the brew/spin flag while the request is pending.
+5. Added fake-timer tests for the stale-timer race, error persistence, the caller-supplied
+   empty value, and unmount cleanup.
 
-### 6. Preventative Measures
+**Preventative Measures** — Status banners should use `useTransientMessage` instead of a
+raw `setTimeout`. Any new timer in a page must store its ID and clear it in an effect
+cleanup. The same scan found three short animation flags with the same untracked-timer
+shape (coffeemachine brew, vendingmachine slot spin, stackoverflow rejection flash); they
+now use the hook too, with a per-call `ms` of 0 to hold a flag while a request is pending.
 
-Validate API helpers against real HTTP response objects, including empty successful
-mutations. Do not infer failure solely from the absence of JSON, and do not retry
-mutations automatically after an ambiguous result.
+## RCA-085: Workflow Race-Test Scheduling Assumption Temporarily Blocked PR CI
 
-## RCA-092: Returning to a Visible Tab Started Overlapping Polls
+**Overview & Severity** — Low: PR #150's first backend check failed in an unchanged workflow
+test. The identical commit passed the local suite, push CI, and the failed job's rerun.
+The immediate CI interruption is cleared; the underlying flaky assertion remains a separate
+test-maintenance follow-up, not a product fix included in the concurrency UI work.
 
-### 1. Overview & Severity
-
-Medium. Pages using `usePolling` could issue overlapping reads after a learner
-switched away and returned while a request was still pending. Slow backends made
-the overlap last longer and could produce competing refresh loops.
-
-### 2. Symptoms & Error Logs
-
-A controlled pending-request regression failed before the fix:
+**Symptoms & Error Logs** — Run `37228457288`, first attempt:
 
 ```text
-expected "spy" to be called 1 times, but got 3 times
+WorkflowConcurrencyTest.approveAndEscalateRaceNeverBothTakeEffect:111
+over 300 rounds escalate should win at least once ==> expected: <true> but was: <false>
+Tests run: 2304, Failures: 1, Errors: 0, Skipped: 0
 ```
 
-One initial request followed by two visible-state notifications invoked the fetch
-callback three times before the first request completed.
+**Root Cause** — After asserting exactly one winner in each race, the existing test also
+requires both contenders to win at least once across 300 rounds. A shared start latch does
+not guarantee scheduler fairness; all rounds may legitimately favor the approver. The failure
+was this distribution assertion, not the per-round atomicity invariant. No workflow source or
+test changed in this PR; all changed-module tests passed on the first CI attempt.
 
-### 3. Root Cause
-
-The timeout path waited for the fetch to settle before scheduling its next read,
-but `visibilitychange` called the same async executor immediately. The executor
-checked lifecycle and visibility only; it had no in-flight guard. Clearing a timer
-did not stop an already pending request, so visibility notifications bypassed the
-intended serialization.
-
-### 4. Diagnostic Commands
+**Diagnostic Commands** — Compare the failed assertion and the unchanged successful runs:
 
 ```bash
-cd frontend
-npx vitest run src/__tests__/apiResilience.test.jsx
-rg -n 'executePoll|visibilitychange|polling' src/hooks/usePolling.js
+gh run view 37228457288 --log-failed
+sed -n '45,114p' backend/src/test/java/com/lld/workflow/WorkflowConcurrencyTest.java
+gh run view 37228451175
+gh run rerun 37228457288 --failed
+gh pr checks 150 --watch --interval 15
 ```
 
-### 5. Step-by-Step Resolution
-
-1. Reproduce the race using a controlled unresolved promise and repeated visibility
-   notifications; assert callback count and peak concurrent requests.
-2. Add a shared in-flight guard at the executor entry used by all trigger paths.
-3. Release the guard in `finally`, preserving error backoff and abort cleanup.
-4. Verify hidden tabs do not schedule reads, return-to-view refresh remains immediate
-   when idle, and unmount aborts the pending request without rescheduling.
-
-### 6. Preventative Measures
-
-Protect every entry point to asynchronous work, including browser events as well
-as timers. Test slow requests across hide/show transitions, repeated notifications,
-and cleanup. A visibility change does not cancel or replace an in-flight request;
-the existing request remains the sole poll until it settles.
-
-## RCA-093: Logging Simulation Displayed Filter Outcomes That Java Never Applied
-
-### 1. Overview & Severity
-
-Medium. The educational sandbox could label an accepted log as filtered or a
-filtered log as accepted. Its animated steps also claimed async processing that
-the synchronous sandbox never performed.
-
-### 2. Symptoms & Error Logs
-
-Changing the threshold only changed React state. The browser compared selected
-levels locally while Java retained its existing threshold. Startup telemetry said
-DEBUG, but a DEBUG emission before the first reset returned null; a regression
-test failed its `assertNotNull` assertion. Pipeline cards claimed a capacity-50
-queue and async worker activity while telemetry reported capacity 20 and sync mode.
-
-### 3. Root Cause
-
-There was no sandbox configuration endpoint. Animation timers advanced local cards
-independently of backend operations. A separate `simGlobalLevel` field disagreed
-with `LogManager`'s initial INFO root logger, and reset, emission, and telemetry
-had no common lock protecting their multi-object state.
-
-### 4. Diagnostic Commands
-
-```bash
-cd backend
-mvn -Dtest=LoggingSimulationServiceTest,LoggingControllerIntegrationTest,LoggingServiceTest test
-cd ../frontend
-npx vitest run src/__tests__/loggingSimulation.test.jsx src/__tests__/loggingApi.test.js
-```
-
-### 5. Step-by-Step Resolution
-
-1. Reproduce the startup threshold mismatch before any reset.
-2. Initialize the real root logger to DEBUG and derive telemetry from that logger.
-   Add a typed sandbox-only threshold endpoint reusing the existing level parser.
-3. Serialize reset, configuration, emission, and snapshot reads under one sandbox
-   lock; verify consistent counters during concurrent emission/reset/read activity.
-4. Return HTTP 204 for filtered emissions and preserve the live/sandbox separation.
-5. Replace timer-driven pseudo-execution with eight shared guided steps: reset,
-   configure, emit, inspect repository, and inspect each of the four real sinks.
-6. Display returned outcomes and metrics, label synchronous dispatch and snapshots,
-   bound rendered records, and forward cancellation through every sandbox API helper.
-7. Test server-authoritative outcomes, typed failures, recovery, duplicate starts,
-   pause/unmount cleanup, isolation, and bounded snapshot rendering.
-
-### 6. Preventative Measures
-
-Every working configuration control must reach the backend. Educational outcomes
-come from API responses; frontend comparisons must not substitute for Java rules.
-Keep illustrative architecture separate from execution evidence, initialize real
-state before reporting it, and guard aggregate snapshot reads with the same lock
-as writes. Test startup as well as reset-seeded fixtures.
-
-## RCA-094: Status Text Tokens Were Reused as Filled Control Backgrounds
-
-### 1. Overview & Severity
-
-Medium. Filled action buttons, badges, elevator cars, and numbered auction steps
-reused colors intended for semantic text. Labels failed normal-text contrast in
-dark mode. Warning actions with fixed black text also failed in light mode.
-
-### 2. Symptoms & Error Logs
-
-White text on the existing dark status colors measured approximately 1.9–3.35:1.
-The historical inventory included text-free dots and bars as well as real labels;
-those graphics must not be confused with text contrast failures. New regression
-tests initially failed all four cases: missing dedicated palette tokens, unsafe
-CSS fills, and 15 inline controls without an explicit matching foreground.
-
-### 3. Root Cause
-
-The theme distinguished status text and tinted surfaces, but not filled surfaces.
-Dark-mode text colors were brightened for readability on cards while buttons kept
-white labels. Some variants inherited a foreground from an unrelated base class.
-Shopping-cart and workflow warning actions instead hardcoded black text, although
-the light warning color had been darkened for its separate text role.
-
-### 4. Diagnostic Commands
-
-```bash
-cd frontend
-npx vitest run src/__tests__/statusSurfaces.test.js src/__tests__/accessibilityContracts.test.js
-rg -n 'background.*var\(--(success|danger|warning|info)\)' src --glob '*.{jsx,css}'
-```
-
-Inspect computed foreground, fill, opacity, and brightness in Chromium for both
-themes, including enabled hover and focus states. Separate CSS cascade probes
-from routed application checks; neither implies a completed module-wide review.
-
-### 5. Step-by-Step Resolution
-
-1. Added four dedicated `--*-solid` fills and `--on-status-solid`, inherited in
-   both themes without changing existing text/tint tokens.
-2. Migrated 49 CSS/inline rules across the shared danger button and 18 modules,
-   explicitly pairing each fill with its foreground instead of relying on inheritance.
-3. Preserved text-free progress dots, bars, and signal indicators, as well as
-   existing semantic text, borders, tint backgrounds, and business/API behavior.
-4. Added palette tests for normal text, opacity and brightness hover effects, plus
-   source contracts covering CSS and inline control pairings. The original tinted
-   text contrast contract continues to pass.
-5. Verified 48 distinct source controls in 576 Chromium cascade probes at 320/1280px
-   across both themes and normal/hover/focus states; minimum measured contrast was
-   4.85:1. Separately checked three production-built routes across eight theme/viewport
-   contexts (24 views, 56 control checks), including keyboard actions, retry, and
-   approval completion. These routed checks intercepted API fixtures, not live servers.
-6. Passed 629 frontend tests, 2320 backend tests, both production builds, and chunk
-   budgets (310,324-byte entry; 55,479-byte largest non-entry). Lint retains 14 existing
-   warnings and no errors.
-
-### 6. Preventative Measures
-
-Use `--success/--danger/--warning/--info` for text and their `-bg` counterparts for
-tints. Text-bearing filled surfaces use `--*-solid` with `--on-status-solid`.
-Test both foreground roles independently and include actual hover effects rather
-than checking the base palette alone. Brand/accent surfaces need their own audit;
-this fix does not claim that every UI color or every module is fully accessible.
-
-## RCA-095: Parking Live Workflows Hid Load Failures and Allowed Unsafe Retries
-
-### 1. Overview & Severity
-
-Medium. Parking forms could appear usable without gates, failed polls hid or silently
-staled their results, and payment failures offered no safe reconciliation guidance.
-
-### 2. Symptoms & Error Logs
-
-Twelve new workspace tests failed against the original page. Gate directory failures
-were swallowed, retries were absent, failed ticket refreshes replaced valid data,
-and a pending payment did not freeze every related control. Request helpers accepted
-no cancellation options; the old API tests exercised copied functions, not production.
-
-### 3. Root Cause
-
-Each tab managed unrelated fetch/loading/error state, caught poll failures without
-rethrowing them for backoff, and relied only on React loading state for write safety.
-There was no common abort ownership, synchronous mutation guard, or distinction
-between a known rejection and a lost response after a potentially completed write.
-
-### 4. Diagnostic Commands
-
-```bash
-cd frontend
-npx vitest run src/__tests__/parkingWorkspace.test.jsx src/__tests__/parkingApi.test.js src/__tests__/mobilitySimulation.test.jsx
-npx eslint src/lld/parking
-```
-
-### 5. Step-by-Step Resolution
-
-1. Added retryable read feedback, explicit no-gates/empty states, retained successful
-   snapshots, serial reads, and errors propagated to the shared polling backoff.
-2. Guarded mutations synchronously, froze request inputs, preserved failed drafts,
-   focused issued tickets/receipts, and explained potentially completed writes.
-3. Required a fresh scan after uncertain payment, separated preview from the actual
-   charge, and paginated active tickets in a keyboard-scrollable local table.
-4. Passed cancellation through real API wrappers and sandbox calls. Replaced copied
-   API tests with contract tests importing the production module. Removed the obsolete
-   render-time purity suppression rather than adding new blanket suppressions.
-
-### 6. Preventative Measures
-
-Test rejection, timeout, duplicate submission, tab departure and late completion,
-not only the happy path. Keep a useful snapshot visible when refresh fails and make
-retry an explicit read operation. Never infer mutation failure from a lost response.
-
-## RCA-096: Parking Sandbox Reset and Returned Snapshots Were Not Isolated from Mutations
-
-### 1. Overview & Severity
-
-Medium. Sandbox reset could clear tickets and spots during payment. Snapshot lists
-copied containers incompletely or not at all, so older responses changed afterward.
-
-### 2. Symptoms & Error Logs
-
-Three focused regressions failed before the fix: a returned unpaid ticket gained an
-exit timestamp after payment; changing a returned spot changed sandbox occupancy;
-and reset completed while a deliberately held pricing operation was still running.
-The event list and event-detail maps were also shared with callers.
-
-### 3. Root Cause
-
-Entry and payment used separate spot/ticket locks, but reset, reads and event access
-did not share either transaction boundary. `getState()` returned live model objects
-and the live event list. A collection copy alone cannot detach its mutable elements.
-
-### 4. Diagnostic Commands
-
-```bash
-cd backend
-mvn -Dtest=ParkingLotSnapshotTest,ParkingLotSimServiceTest test
-```
-
-### 5. Step-by-Step Resolution
-
-1. Reproduced all three failures with real services and a latch-controlled payment.
-2. Replaced the independent sandbox locks with one reentrant state lock covering
-   reset, entry, scan, payment, snapshots and event reads.
-3. Detached spots, tickets, events and their detail maps before returning them.
-   Stable spot ordering is a presentation convenience, not a new allocation policy.
-4. Passed all 10 focused sandbox tests, including retained-snapshot stability,
-   caller-mutation isolation and reset waiting for an in-flight payment.
-
-### 6. Preventative Measures
-
-Treat a reset as a transaction, not independent map clears. Keep reset and snapshot
-serialization inputs under the same boundary as mutations; never expose mutable
-repository objects as historical snapshots. Browser abort does not undo server work.
-
-## RCA-097: Parking Duration Depended on the Visitor's Timezone
-
-### 1. Overview & Severity
-
-Medium. The active-ticket duration could differ by hours from the actual parking time.
-It was a display defect; backend pricing continued to use server timestamps.
-
-### 2. Symptoms & Error Logs
-
-With a UTC server timestamp `2026-10-18T10:00:00` observed at the same UTC instant,
-the old browser calculation reported 330 elapsed minutes in Asia/Kolkata instead of
-zero. Java's `LocalDateTime` JSON has no offset, so the browser interpreted it locally.
-
-### 3. Root Cause
-
-The table used `Date.now() - new Date(ticket.entryTime)` during render, mixing a
-browser absolute clock with a server-local timestamp and suppressing render purity.
-
-### 4. Diagnostic Commands
-
-```bash
-TZ=Asia/Kolkata node -e 'console.log((Date.parse("2026-10-18T10:00:00Z")-new Date("2026-10-18T10:00:00").getTime())/60000)'
-cd backend && mvn -Dtest=ParkingTicketElapsedTest,ParkingLotControllerIntegrationTest test
-```
-
-### 5. Step-by-Step Resolution
-
-1. Added a Java-derived `elapsedMinutes` property using the server's own entry/exit
-   timestamps and clock, with null for an unknown entry and zero for a future entry.
-2. Restored the duration column using the returned minutes only. Server-local entry
-   times are displayed as such, without silently converting them to a visitor timezone.
-3. Tested recorded intervals, live/future entries, unknown time and the real HTTP body.
-   Existing pricing strategies and their billing arithmetic are unchanged.
-
-### 6. Preventative Measures
-
-Do not infer an instant from an offset-free timestamp. Prefer server-provided time
-observations for domain displays, label their clock, and distinguish elapsed time
-from the amount charged. Formatting is presentation; pricing remains on the backend.
-
-## RCA-098: Shared Learning Controls Had Low Contrast and Lost Focus on Disclosure
-
-### 1. Overview & Severity
-
-Medium. Shared selected tabs, view selectors, reveal buttons, tour actions and primary
-buttons used bright text-accent colors behind white labels. Keyboard focus was lost
-when a reveal button disappeared, and design-section selection had no semantic state.
-
-### 2. Symptoms & Error Logs
-
-Parking's eight browser contexts all recorded `BODY` as the focused element after
-revealing a diagram. Two disclosure tests failed for missing region focus and missing
-`aria-pressed`. Two palette tests failed before the dedicated accent roles existed.
-The active design-section count also inherited reduced opacity over a lightened fill.
-
-### 3. Root Cause
-
-Text, gradients and filled controls shared the same accent token. The reveal action
-unmounted the focused button without choosing a stable focus destination. Design
-sections exposed selection only through inline colors, not an accessible state.
-
-### 4. Diagnostic Commands
-
-```bash
-cd frontend
-npx vitest run src/__tests__/statusSurfaces.test.js src/__tests__/revealFocus.test.jsx
-```
-
-Check actual computed colors and focus in both themes; exercise reveal/hide, section
-selection, fullscreen Escape and narrow layouts independently of token calculations.
-
-### 5. Step-by-Step Resolution
-
-1. Introduced independent solid accent, solid gradient and foreground tokens while
-   retaining the existing text/link accent and decorative gradient.
-2. Migrated shared primary/tour buttons, main tabs, design sections, class view toggles,
-   sequence flow selectors and reveal buttons. Removed low-opacity active-count text.
-3. Kept a stable, named diagram solution region and focused it on reveal/hide. Design
-   sections now expose `aria-pressed` and regain focus after disclosure.
-4. Kept disclosure/view controls at 44px touch height and added focused regressions
-   for palette roles and keyboard focus. Reveal storage and attempt drafts are unchanged.
-5. Browser checks caught a 3.18:1 intermediate count label while section colors
-   animated. Removed broad color transitions on learning sections and main tabs;
-   kept the contrast assertion instead of waiting out or suppressing the failure.
-
-### 6. Preventative Measures
-
-Use solid accent roles for white-labelled surfaces, not text/link tokens. Test gradient
-endpoints and hover effects. When a user action removes its own control, explicitly
-choose a persistent focus target. Module-specific accent fills still require review.
-
-## RCA-099: Retrying a Failed Lesson Import Did Not Fetch the Content Again
-
-### 1. Overview & Severity
-
-Medium, caught before release while building the first curriculum lesson. The
-initial recovery button re-invoked the same dynamic import; in the production
-Chromium test it could not recover after the lesson chunk first returned HTTP 503.
-The catalog and saved progress were unaffected, but the lesson stayed unavailable.
-
-### 2. Symptoms & Error Logs
-
-The intercepted production build showed the lesson error panel correctly. After
-restoring the asset response and pressing Retry, the heading never appeared:
-
-```text
-Context light 320
-{"afterRetry":true,"contentRequests":["/assets/classes-and-objects-WZmL3SRX.js"],"failureStillVisible":true}
-locator.waitFor: Timeout 10000ms exceeded.
-```
-
-There was only one asset request, even after the retry. A unit test whose mocked
-loader rejected once and then resolved did not reproduce this browser behavior.
-
-### 3. Root Cause
-
-The component treated dynamic module loading like a repeatable API read. The
-browser/build-loader path retained the failed module load in the same document;
-changing a React attempt counter did not create a fresh asset request. This is a
-measured Chromium production-build behavior, not a claim that every failure is
-cached identically by every JavaScript runtime.
-
-### 4. Diagnostic Commands
-
-```bash
-cd frontend
-npx vitest run src/__tests__/curriculum.test.js src/__tests__/learningLessons.test.jsx
-npm run build
-node /home/prem/validation/lld-curriculum/browser.cjs
-```
-
-The last command is a local external validation harness, not a tracked project
-dependency. It intercepts built assets at `http://lld.test`; it starts no frontend
-or backend server. Browser requests and the persistent error panel were recorded
-in `/home/prem/validation/lld-curriculum/chunk-retry-red.log`.
-
-### 5. Step-by-Step Resolution
-
-1. Reproduced a real asset 503 and the ineffective retry in production Chromium.
-2. Removed the attempt counter and same-document retry from the lesson page.
-3. Offered an explicit **Reload lesson** action using `window.location.reload()`.
-   Reload is user-initiated only; there is no automatic reload loop.
-4. Preserved the catalog link and explained that saved notes/progress are unchanged.
-5. Updated the component test to assert reload and preservation, then verified
-   failure-to-reload-to-lesson recovery with the actual production assets.
-
-### 6. Preventative Measures
-
-- Verify chunk-failure recovery in a browser, not only with a mocked import helper.
-- Keep lesson notes in the separate browser-storage namespace; do not clear them
-  when content loading fails or an address is invalid/unpublished.
-- Keep the lesson asset lazy and expose publication status honestly. Planned topics
-  must never render as empty completed lessons.
-- Retain mounted-lifecycle guards so late imports cannot update a departed page.
+**Step-by-Step Resolution** — Inspect the actual failed test, distinguish scheduling coverage
+from race safety, and confirm the local 2304-test suite and independent push backend job
+passed. Rerun only the failed PR backend job without modifying or weakening any test. Its
+second attempt passes all 2304 tests; frontend, security, and deployment checks also pass.
+Document the incident and recheck CI after this documentation commit before merging.
+
+**Preventative Measures** — Keep merge blocked while any required check is red. Preserve
+logs and disclose reruns rather than treating flaky failures as product regressions. In a
+separate test-maintenance change, exercise each legal ordering deterministically and retain
+the simultaneous-race safety assertions; do not require random scheduling to cover both
+outcomes or alter unrelated backend behavior as part of UI work.
+
+**Resolution (follow-up test-maintenance change)** — `WorkflowConcurrencyTest` no longer
+asserts the win distribution. The 300-round simultaneous race keeps, and tightens, its
+per-round atomicity checks: exactly one contender takes effect; the loser receives the
+matching typed rejection (`InvalidStepTransitionException` for a stale escalation,
+`UnauthorizedApproverException` for a manager approval after escalation); and the final
+status, step-0 decision and approver, `currentStepIndex`, and still-pending Director step all
+match the winner. Unexpected exceptions now fail the round. Each legal outcome is pinned by two
+sequential tests and two contended-lock tests. In the contended tests, the test thread holds
+the fair per-instance `ReentrantLock` and starts each racer in turn, waiting on
+`hasQueuedThread` until it is queued. No sleeps or reruns. The class has 6 tests (was 2); the
+backend suite has 2308. No production code changed.
 
 ---
 
-## RCA-100: A Failed Lazy Route Blanked the Application
+## RCA-084: Concurrency Replays Merged Independent Maps and Invented Worker State
 
-### 1. Overview & Severity
+**Overview & Severity** — Medium: concurrency demonstrations could misrepresent backend
+state. The Concurrent HashMap view merged two independent map objects into one segment grid;
+ordering views inferred live worker states and H2O cleared acquired atoms at bonding rather
+than at each recorded departure. Standalone playback also lacked shared lifecycle safeguards.
 
-Medium. While checking curriculum recovery, a rejected route chunk exposed a
-pre-existing application-wide gap: the route tree had Suspense but no error
-boundary. The same mechanism is used by existing lazy module pages.
+**Symptoms & Error Logs** — Counter entries and configuration entries appeared to share
+segment locks despite separate backend objects. FooBar changed lowercase backend tokens into
+title case. Printed events were labelled as completed semaphore handoffs although the release
+occurs later; H2O atoms vanished before their DEPARTED events. These are semantic errors, not
+server exceptions. Invalid draft settings could drive local preview allocation.
 
-### 2. Symptoms & Error Logs
+**Root Cause** — Trace events identified a segment index but not its owning map. Frontend
+projections guessed thread/lock state from partial observations and generated previews from
+draft values. Four ordering APIs return `events`, while the shared playback originally only
+accepted `trace`, leaving these modules on independent timer/request implementations.
 
-A production-built `/learn` route whose page asset returned HTTP 503 produced:
-
-```text
-{"unhandledErrors":["Failed to fetch dynamically imported module: http://lld.test/assets/Learn-D2FkIGEc.js"],"mainCount":0,"alerts":[],"body":""}
-```
-
-The error unmounted the page and global navigation; there was no recovery control.
-
-### 3. Root Cause
-
-Suspense displays a loading fallback for a pending lazy import, not for a rejected
-one or a component render exception. No ancestor boundary caught these errors.
-
-### 4. Diagnostic Commands
+**Diagnostic Commands** — Inspect event recording relative to mutation/unlock and run the
+focused regressions without starting application servers:
 
 ```bash
-cd frontend
-npm run build
-npx vitest run src/__tests__/pageRecovery.test.jsx
-node /home/prem/validation/lld-curriculum/route-failure.cjs
+rg -n 'new StripedHashMap|recorderFor|SEGMENT_LOCK_RELEASED|unlock' backend/src/main/java/com/lld/concurrency/concurrenthashmap
+cd backend && mvn -Dtest=ConcurrentHashMapServiceTest,StripedHashMapTest,StripedHashMapConcurrencyTest,FooBarServiceTest,ZeroEvenOddServiceTest,FizzBuzzServiceTest,H2OServiceTest test
+cd frontend && npx vitest run src/__tests__/concurrencyRecordedReplay.test.jsx src/__tests__/recordedTrace.test.jsx src/__tests__/recordedTraceApi.test.js
 ```
 
-The external browser probe intercepts production assets and starts no application
-server. Its before/after evidence is in `route-failure-red.log` and
-`route-failure-green.log` under the same local validation directory.
+**Step-by-Step Resolution** — Add typed COUNTERS/CONFIG map-source telemetry to every
+Concurrent HashMap event while preserving the shared sequence and existing business logic.
+Fold each map independently, reject recordings missing identity, and label release events as
+announcements rather than unlocked state. Inspect eight segments per page. Extend shared
+playback to select the backend's event collection, and use it for all five modules. Preserve
+actual printed tokens, track atom acquisitions by thread until matching departures, and show
+worker observations instead of invented live states. Bound output/worker/log rendering and
+validate native forms before requesting a run. Abort pending browser requests on departure,
+discard late responses, and preserve previous recordings after failures.
 
-### 5. Step-by-Step Resolution
+**Preventative Measures** — Require explicit object identity when independent objects share
+indices. Inspect exactly where telemetry is emitted relative to locks, barriers, and releases.
+Do not infer thread termination, permit counts, parity, hashing, or output in the browser.
+Test intermediate and reverse-seek projections, malformed telemetry, large recordings,
+parameter validation, failed reruns, and pending-request cleanup in both themes and on mobile.
+During validation, give output and worker panels distinct run-scoped React keys: sharing a
+key between sibling panels can duplicate stale output when stepping backwards.
 
-1. Reproduced the empty document with a failed route chunk, separately from the
-   lesson-content failure in RCA-099.
-2. Wrapped the shared route Suspense tree in `PageErrorBoundary`, leaving global
-   navigation and utilities outside the failure boundary.
-3. Added a named, focused recovery heading, explicit Reload page action, and a
-   full-navigation library link. Recovery warns that unsaved changes may be lost.
-4. Keyed the boundary by pathname so one failed route does not poison the next.
-5. Verified rejected imports and render failures in component tests. The same
-   production browser probe now returns one main landmark, a recovery alert,
-   preserved global navigation, and zero unhandled page errors.
-
-### 6. Preventative Measures
-
-- Test pending, rejected, and successful lazy loads as distinct cases.
-- Keep route/data imports lazy; do not hide loading failures by bundling every page.
-- Never automatically clear saved learning or enter automatic reload loops.
-- Boundaries do not catch arbitrary event-handler errors or repair the original
-  backend/render bug. Those defects still require per-module investigation.
+**Validation** — 2304 backend tests and 575 frontend tests pass; package/build and both chunk
+budgets pass. Lint reports zero errors, with 16 unchanged warnings elsewhere. Chromium checks
+all five routes at 320px light, 390px dark, and 1280px light with reduced motion, using recordings
+generated directly by the Java services and intercepted static assets/API responses (no
+application servers started). Checks include keyboard seeking, exact output, map separation,
+H2O acquisitions/departures, bounded lists, failed reruns, stopped waits, and tab departure.
 
 ---
 
-## RCA-101: Recording a Lesson Visit Overwrote Newer Cross-Tab Notes
+## RCA-083: Sort and Queue Replays Claimed State Their Traces Did Not Record
 
-### 1. Overview & Severity
+**Overview & Severity** — Medium. Merge Sort and Blocking Queue duplicated the detached
+replay-timer lifecycle from RCA-082 and presented inferred state as a backend observation.
 
-Medium, pre-release curriculum data-loss defect. Another tab could save notes
-after the progress hook read its initial snapshot but before the lesson recorded
-its resume destination. Recording that visit overwrote the newer stored notes.
+**Symptoms & Error Logs** — Merge Sort changed its displayed array on every `MERGE_WRITE`,
+even though Java writes those values into a scratch buffer and commits them only at
+`MERGE_COMPLETE`. Blocking Queue labelled an inferred last-event thread as the current
+lock owner; no lock-release event exists in its trace. Its fixed three-column scene overflowed
+narrow screens. Invalid draft queue capacities could reach `Array.from({ length: capacity })`
+before validation, creating large render allocations. Merge Sort silently rounded/clamped
+invalid settings instead of explaining why they were rejected. Both pages discarded previous
+recordings before a new run succeeded and could start replay intervals after tab departure.
 
-### 2. Symptoms & Error Logs
+**Root Cause** — Visual reconstruction treated every merge write as a committed array write
+and the last event as proof of live lock ownership. Backend facts, draft settings, and replay
+state were not separated. Buttons bypassed native form validation and async callbacks owned
+timers without abort/generation guards. Queue columns had fixed 200px side widths.
 
-The full learning-flow suite intermittently lost a simulated cross-tab update.
-A deterministic hook test narrowed the issue to initialization followed by a
-storage update and then `visit()`:
+**Diagnostic Commands**
+```bash
+rg -n 'MERGE_WRITE|MERGE_COMPLETE|arraycopy' backend/src/main/java/com/lld/concurrency/mergesort
+rg -n 'record|await|unlock' backend/src/main/java/com/lld/concurrency/blockingqueue/model/BoundedBlockingQueue.java
+cd frontend && npx vitest run src/__tests__/sortQueueReplay.test.jsx src/__tests__/recordedTraceApi.test.js
+cd backend && mvn -Dtest=MergeSortServiceTest,ParallelMergeSorterTest,ParallelMergeSorterConcurrencyTest,BlockingQueueServiceTest,BoundedBlockingQueueTest test
+```
+
+**Step-by-Step Resolution** — Move both modules to the shared recorded-trace hook and local
+playback controls, pass caller abort signals, and key each tab's recording lifecycle. Validate
+required integer inputs before submitting, preserve earlier successful recordings on failure,
+and allocate views only from returned data. Display separate scratch and committed arrays;
+apply recorded writes to scratch and commit the recorded range on merge completion. Show
+only recorded task ranges and last-applied worker events, not predicted tasks or live locks.
+Rebuild FIFO contents from successful queue events and label logical order separately from
+physical ring indices. Use responsive queue columns, collapsed large worker rosters, and
+16-index windows shared by both arrays, with paginated full traces and separate backend
+summaries. Move ordered trace markers inside the scroll container so multi-digit event
+numbers are not clipped by its fixed left padding.
+
+**Preventative Measures** — Trace event names are not sufficient: inspect where the backend
+records them relative to mutations, waits, and lock release. Do not invent missing lifecycle
+facts. Test intermediate states, zero/signed values, interleaved tasks, reverse seeking,
+invalid drafts, preserved errors, and late responses. Verify narrow layouts, keyboard controls,
+both themes, and reduced motion without starting application servers.
+
+## RCA-082: Recorded Experiments Started Replay Timers After Tab Departure
+
+**Overview & Severity** — Medium. TTL Cache and Bloom Filter used separate replay loops
+that could create timers after unmount, discard earlier successful recordings on failure,
+and confuse a completed experiment's recording with current live state.
+
+**Symptoms & Error Logs** — Leaving a tab during its backend request did not prevent the
+late response from creating a new replay interval after cleanup had already run. The UI
+offered no pause, backwards step, seek, or replay-without-rerun controls. Editing an invalid
+Bloom bit-size draft could reach `Array(bitSize)` before backend validation, causing
+`RangeError: Invalid array length`; large arrays rendered thousands of cells in a long strip.
+TTL's recording was labelled live cache state and presented a countdown derived in the client.
+
+**Root Cause** — Each page created intervals inside an awaited request handler without
+an abort signal, lifecycle/generation guard, or mounted check. Draft configuration directly
+controlled render allocation, backend collection and replay shared one button, and error
+handling cleared the previous result before a new recording succeeded.
+
+**Diagnostic Commands**
+```bash
+rg -n 'setInterval|Array\(bitSize\)|LIVE CACHE' frontend/src/lld
+cd frontend && npx vitest run src/__tests__/recordedTrace.test.jsx src/__tests__/recordedTraceApi.test.js
+cd backend && mvn -Dtest=TtlCacheServiceTest,BloomFilterServiceTest test
+```
+
+**Step-by-Step Resolution** — Add a shared recorded-trace lifecycle hook with serialized
+explicit runs, caller abort signals, late-response generation checks, and effect-owned replay
+timers. Load recordings paused, provide local pause/step/seek/rewind/final-state controls, and
+preserve the previous result on errors. Clearly distinguish stopping the browser wait from
+cancelling backend threads. Validate form parameters before submitting and allocate Bloom
+cells only from returned run data. Render bit windows and paginated, labelled full traces.
+Show TTL changes solely from recorded put/removal events, and keep server summaries separate
+from the selected replay state. Add regressions for cancellation, duplicate runs, backwards
+seeking, timers, invalid drafts, empty traces, signal forwarding, and large recordings.
+
+**Preventative Measures** — Do not create detached playback intervals inside async run
+callbacks. Guard every late response and cancel local work on unmount; never claim that aborting
+HTTP stops server computation. Keep draft inputs separate from committed recording parameters,
+never rerun the backend to rewind a trace, and verify large data, narrow layouts, both themes,
+keyboard navigation, and reduced-motion behavior without starting application servers.
+
+## RCA-081: Resilience Walkthroughs Continued After Failures or Leaving the Page
+
+**Overview & Severity** — Medium. Circuit Breaker and LRU Cache had independent demo
+controllers that could advance after failed requests or keep mutating a sandbox after the
+visitor left the simulation tab.
+
+**Symptoms & Error Logs** — Circuit Breaker's catch path incremented progress after any
+exception, treating transport failures like an expected rejected call. LRU's fixed-delay
+workload had no cancellation or catch/finally recovery, and manual writes, policy changes,
+reset, and background polling could overlap it. A cache miss claimed to query a persistent
+database even though the backend is entirely in memory. Placeholder-only inputs and fixed
+dark scene styling made the controls less accessible and inconsistent in light mode.
+
+**Root Cause** — The pages coordinated side effects with local state and an uncancellable
+async loop instead of the shared serialized playback hook. Circuit Breaker conflated HTTP
+failures with its backend's successful snapshot containing a `CALL_REJECTED` event. LRU's
+illustration mixed real cache telemetry with an invented database fallback, without explaining
+that counters persist across resets.
+
+**Diagnostic Commands**
+```bash
+rg -n 'runAutoScenario|setStep|simCall|Querying DB' frontend/src/lld
+cd frontend && npx vitest run src/__tests__/resilienceSimulation.test.jsx src/__tests__/simulationPlayback.test.jsx
+cd backend && mvn -Dtest=CircuitBreakerServiceTest,LruCacheServiceTest test
+```
+
+**Step-by-Step Resolution** — Replace the bespoke controllers with shared playback and
+reset-required error recovery. Split breaker clock advancement and trial calls into separate
+steps, verify expected event types, and show the actual post-call phase. Initialize the cache
+guide with an explicit clear, capacity five, and LRU policy; remove simulation polling and
+the detached workload loop. Preserve manual experiments after completion through the same
+serialized action gate, with labelled forms and explicit capacity/policy submissions. Render
+theme-aware server snapshots, retain cumulative counters/logs honestly, and describe misses
+without a fabricated database call. Add frontend recovery/control regressions and real backend
+scenario tests proving the expected outcomes and isolation from live state.
+
+**Preventative Measures** — Never count a failed request as a completed step or conflate
+domain events with transport errors. Cancel scheduled actions on tab departure, serialize
+manual mutations with guided actions, and require explicit reset after ambiguous failures.
+Verify reset semantics against backend code, label forms independently of placeholders, and
+check narrow screens, both themes, and reduced motion without starting application servers.
+
+## RCA-080: Game Walkthroughs Misrepresented Random Outcomes and Retried Ambiguous Actions
+
+**Overview & Severity** — Medium. Ludo, Chess, and Snakes & Ladders simulations had
+inconsistent progress, unsafe recovery, and misleading board or outcome descriptions.
+
+**Symptoms & Error Logs** — Ludo advertised capture and exact-home milestones that random
+rolls did not guarantee. Its client-selected token could be blocked or overshoot. Dice-game
+request failures could reject without an error handler, and the UI could retry an action
+after its mutation succeeded but the log response failed. Snakes & Ladders displayed initial
+position 0 as cell 1 and inferred the wrong actor on a winning roll. Chess's fixed-width
+simulation board exceeded narrow screens. These were code-path defects, not server startup errors.
+
+**Root Cause** — Per-page asynchronous controllers tracked progress independently of
+committed backend state. Ludo duplicated token-choice rules in the client, random games used
+scripted-outcome labels, and the snakes board used hardcoded connections and falsy fallbacks.
+
+**Diagnostic Commands**
+```bash
+rg -n 'autoAct|position \\|\\||simRoll|nextMoveAction' frontend/src/lld
+cd frontend && npx vitest run src/__tests__/gameSimulation.test.jsx src/__tests__/simulationPlayback.test.jsx
+cd backend && mvn -Dtest=LudoServiceTest,ChessServiceTest,SnakeLaddersServiceTest test
+```
+
+**Step-by-Step Resolution** — Replace the three bespoke playback controllers with the
+shared serialized hook and accessible controls. Advance only after state and telemetry
+reads succeed; preserve the last committed result and require sandbox reset on failure.
+Expose Ludo's legal token indices under the existing game lock, sharing the legality query
+with automatic turn passing. Use truthful finite random-roll guides, server-supplied board
+connections, exact player positions, and responsive labelled chess squares. Allow guarded
+post-guide dice play and read-only review after a winner. Add focused rule, progress,
+duplicate-request, free-play, and recovery regressions without starting application servers.
+Use numeric dice labels in Ludo's sandbox board after browser inspection exposed an unavailable
+emoji glyph, preserving the live board's existing presentation.
+
+**Preventative Measures** — Keep move legality and winner determination on the backend.
+Never promise random milestones or retry an ambiguous mutation automatically. Test zero
+positions, early completion, failed telemetry reads, and legal token choices; verify layouts
+at narrow widths in both themes and with reduced motion enabled.
+
+## RCA-079: Vehicle Illustrations Depended on Unavailable Emoji Fonts
+
+**Overview & Severity** — Low, resolved during browser verification of the fleet
+simulation refresh. Decorative vehicles were not consistently visible across environments.
+
+**Symptoms & Error Logs** — Headless Chromium screenshots showed empty replacement
+glyph boxes where traffic and rental vehicle emoji should appear. No JavaScript or API
+error accompanied the missing illustrations.
+
+**Root Cause** — Vehicle artwork was text relying on a platform-provided emoji font.
+The WSL Chromium environment did not provide those glyphs, unlike typical Windows browsers.
+
+**Diagnostic Commands** — Capture Traffic Signal and Car Rental walkthroughs using
+Chromium at 390px and inspect the screenshots, alongside the SVG text nodes.
+
+**Step-by-Step Resolution** — Replace decorative vehicle emoji with small inline SVG
+shapes. Keep textual server-status summaries as the accessible equivalent, and repeat
+light/dark, mobile, and reduced-motion browser checks without installing platform fonts.
+
+**Preventative Measures** — Use code-native vector shapes for essential scene artwork;
+do not depend on emoji availability for an illustration. Verify the production build
+in an environment without the author's desktop fonts.
+
+## RCA-078: Fleet Walkthroughs Retried Ambiguous Mutations and Misreported Race Outcomes
+
+**Overview & Severity** — Medium, resolved during the Elevator, Traffic Signal, and
+Car Rental playback rollout. Network failures could leave partially committed sandbox
+actions available for retry, and rental race results could name a nonexistent winner.
+
+**Symptoms & Error Logs** — Traffic Signal offered "Retry Step" after any failed clock
+advance, although the server could already have advanced. Car Rental's seed/pickup/return
+steps combined mutations, could be rerun after partial failure, and assumed Cleo won
+whenever Ben's request failed, including when both requests failed. Elevator's busy
+wrapper had no catch, so rejected API promises did not populate its error panel.
+
+**Root Cause** — Local step state was used as an action/retry gate without acknowledging
+unknown server outcomes. Rental's Promise.allSettled results were interpreted without
+checking winner count, pending status, or the losing error's HTTP/domain contract.
+
+**Diagnostic Commands** — Inspect the old simulation handlers; run
+`cd frontend && npx vitest run src/__tests__/fleetSimulation.test.jsx`.
+
+**Step-by-Step Resolution** — Adopt serialized shared playback and require reset after
+ambiguous failures. Separate rental pickup and return, retain returned reservation IDs,
+require exactly one pending winner and one typed availability conflict, and refresh
+the fleet/ledger after each step. Elevator errors now stop visibly, and maintenance is
+described as changing the next dispatch rather than reassigning passengers in transit.
+
+**Preventative Measures** — Cover transport failures, both-success/both-failure races,
+wrong conflict codes, partial initialization, returned IDs, and reset completion. Keep
+clock advancement explicit and distinguish completed playback from completed business work.
+Preserve free-form exploration behind the same action lock and reset guard rather than
+reintroducing an independent request lifecycle after a guide finishes.
+
+## RCA-077: Fixed Site Utilities Obscured Page Controls
+
+**Overview & Severity** — Medium, resolved during mobile playback validation. Global
+documentation and theme controls covered page headings and simulation progress.
+
+**Symptoms & Error Logs** — Chromium screenshots at 390px showed the Swagger link
+overlapping "Guided simulation". Desktop screenshots also hid the progress summary
+when the page scrolled. No JavaScript error was required to reproduce the overlap.
+
+**Root Cause** — The application layout positioned its utilities at a fixed top-right
+coordinate with a high stacking order, without reserving space in the document flow.
+
+**Diagnostic Commands** — Inspect `Layout` in `frontend/src/App.jsx`; capture the
+commerce simulation screens at 320px, 390px, and 1280px using Chromium.
+
+**Step-by-Step Resolution** — Keep documentation and theme controls in a named,
+wrapping navigation row before the page content rather than overlaying it. Add a
+layout regression test and repeat the browser walkthrough and screenshot checks.
+
+**Preventative Measures** — Reserve document space for persistent utilities and
+inspect scrolled as well as initial layouts; a lack of horizontal overflow does not
+prove that floating controls leave important content unobscured.
+
+## RCA-076: Commerce Demos Advanced After Failed or Overlapping Actions
+
+**Overview & Severity** — Medium, resolved in the Zomato, Splitwise, and Movie Ticket
+Booking playback rollout. Progress could imply an action succeeded without a committed response.
+
+**Symptoms & Error Logs** — Movie Ticket Booking's interval dispatched the next action from
+inside a state updater regardless of whether the current action had finished. It advanced
+before awaiting responses, swallowed hold failures, and cancelled hardcoded booking ID 1.
+Zomato treated every cancellation failure, including network errors, as an expected 409 guard.
+Splitwise's initial step advanced locally without resetting stale sandbox users and balances.
+
+**Root Cause** — Each demo had independent step setters and error handling. Timer pacing
+was allowed to dispatch mutations, and expected domain failures were not checked against
+the shared status/code contract. IDs and initial state were partly assumed by the UI.
+
+**Diagnostic Commands** — Inspect the old simulation handlers and interval; run
+`cd frontend && npx vitest run src/__tests__/commerceSimulation.test.jsx`.
+
+**Step-by-Step Resolution** — Adopt shared serialized playback and an explicit initialization
+step. Retain IDs and state from committed responses, separate booking/expiry/cancellation actions,
+refresh server snapshots and activity, and cancel future playback on unmount. Require the exact
+expected domain error and status for demonstration guards; stop on unrelated errors or success.
+Provide readable summaries, responsive layouts, and reduced-motion support.
+
+**Preventative Measures** — Test all terminal actions, returned IDs, partial user creation,
+settlement refresh, known versus unrelated rejections, unexpected successful conflicts, and
+reset cleanup. Keep pacing separate from backend time and guard validation on the server.
+
+## RCA-075: Zomato Simulation Delivered Orders Without Verifying the OTP
+
+**Overview & Severity** — Medium, resolved during the simulation controls rollout. The
+sandbox's delivery endpoint claimed OTP verification but accepted incorrect or missing OTPs.
+
+**Symptoms & Error Logs** — `simDeliver(orderId, "0000")` changed an out-for-delivery order
+to DELIVERED, incremented deliveries, released its agent, and logged "OTP verified" without
+checking the supplied value. Live delivery checked the value using a raw exception.
+
+**Root Cause** — The sandbox copied the delivery transition and agent-release logic but
+omitted the live path's OTP comparison before mutation.
+
+**Diagnostic Commands** — Inspect `ZomatoService#simDeliver` and `verifyOtpAndDeliver`;
+run `mvn test -Dtest=ZomatoSimDeliveryTest,ZomatoServiceTest` in `backend`.
+
+**Step-by-Step Resolution** — Use one OTP validator before either path mutates the order.
+Return a typed `InvalidDeliveryOtpException` through the shared 400 error contract. Add
+service tests proving invalid/null OTPs leave status, agent, counters, and events untouched,
+and a MockMvc test for rejected then successful delivery.
+
+**Preventative Measures** — Exercise rejection paths against the real sandbox service and
+HTTP error contract. A visual OTP demonstration must rely on server validation, and a demo
+must distinguish a known domain rejection from transport failures or unrelated errors.
+
+## RCA-074: Playback Recovery Test Observed Reset Start Instead of Completion
+
+**Overview & Severity** — Low, intermittent frontend CI test failure during the playback
+rollout. The application reset worked, but its recovery test could assert too early.
+
+**Symptoms & Error Logs** — One CI run failed in `mobilitySimulation.test.jsx` with
+`expected '5' to be '1'` after reset; the parallel run and local suite passed.
+
+**Root Cause** — Playback clears the error when reset starts, then commits progress after
+the reset response. The test waited only for the alert to disappear and assumed progress
+had already changed, making its assertion depend on scheduling.
+
+**Diagnostic Commands** — `gh run view 37148761647 --job 111278023281 --log-failed`;
+`cd frontend && npx vitest run src/__tests__/mobilitySimulation.test.jsx`.
+
+**Step-by-Step Resolution** — Make both recovery tests wait for reset's committed progress
+of one completed step, then assert that the error has cleared and no mutation was retried.
+
+**Preventative Measures** — Await the outcome that proves an asynchronous operation has
+completed. Clearing a loading indicator or an old error can signal only that a new operation
+has started; it is not evidence that the response has been committed.
+
+## RCA-073: Parking Scene Diverged from Assigned Spots and Uber Kept a Stale Final Snapshot
+
+**Overview & Severity** — Medium, resolved in the Parking Lot and Uber playback rollout.
+Simulation visuals and summaries could contradict the sandbox's actual state.
+
+**Symptoms & Error Logs** — Parking highlighted the first visually empty cell even when the
+server assigned a different vehicle type or floor. Its delayed animation callbacks survived
+reset and could advance the scene again. Uber refreshed its snapshot only after the driver
+race, so the final activity log missed OTP, arrival, and payment events; the final snapshot
+step was labeled but never fetched. Async action failures were not handled consistently.
+
+**Root Cause** — Independent local step setters, visual spot selection, and untracked timers
+were separate from server responses. Uber kept ride updates and its event/driver snapshot in
+different state variables, without refreshing the latter after subsequent mutations.
+
+**Diagnostic Commands** — Inspect both simulation components and their `/sim/*` response
+contracts; run `cd frontend && npx vitest run src/__tests__/mobilitySimulation.test.jsx`.
+
+**Step-by-Step Resolution** — Replace both per-action control flows with shared serialized
+playback. Initialize on explicit start/reset, derive Parking spaces and assigned highlighting
+from server spot IDs, remove delayed step mutations, and use the payment event's actual receipt.
+Give incorrect and correct OTP attempts separate guided steps. Refresh Uber snapshots after
+each action and at the final step so payment, driver availability, and events stay current.
+Stop after any failed action or follow-up read and require reset before continuing.
+
+**Preventative Measures** — Test server-selected non-default parking assignments, distinct
+preview/paid amounts, duplicate-click serialization, both OTP outcomes, final snapshot contents,
+reset cleanup, and snapshot failure after a mutation. Keep business state in backend responses;
+presentation steps and CSS transitions must never trigger business operations. The shared
+executor receives the last committed result directly, so successive steps do not depend on
+a rendered component closure having caught up with the prior response.
+
+## RCA-072: Diagram Details Depended on Hover and Flow Changes Could Crash
+
+**Overview & Severity** — Medium, resolved in the shared diagram viewing update. Diagram
+content was difficult to inspect with a keyboard or on small screens.
+
+**Symptoms & Error Logs** — Sequence labels longer than 56 characters were shortened, notes
+were clipped, and extra detail required pointer hover. Class cards handled clicks but lacked
+keyboard selection. Replacing sequence data with fewer flows could leave the selected index
+outside the array and fail when reading `flow.participants`.
+
+**Root Cause** — Visual rendering was the only complete interaction path; there was no full
+text transcript or fallback for a stale flow index. Class connector measurements used screen
+coordinates, which also needed normalization before adding zoom.
+
+**Diagnostic Commands** — Inspect `ClassDiagram.jsx` and `SequenceDiagram.jsx`; run
+`cd frontend && npx vitest run src/__tests__/diagramViewer.test.jsx`.
+
+**Step-by-Step Resolution** — Add a shared scrollable zoom/fullscreen viewer with native
+dialog focus containment and Escape dismissal. Supply legends and full text from the same
+module data; support keyboard class selection; fall back to an existing flow when the index
+is stale. Normalize connector coordinates to unscaled layout units, remove card scaling on
+hover, and use unique SVG marker IDs per instance.
+
+**Preventative Measures** — Test complete text availability, flow replacement, zoom bounds,
+connector geometry, independent markers, and fullscreen focus/scroll restoration. Keep text
+explanations sourced from diagram data so they cannot drift from the visual representation.
+
+## RCA-071: Simulation Controls Skipped Initialization and Terminal Actions
+
+**Overview & Severity** — Medium, resolved in the first shared playback rollout for Tic Tac
+Toe, Rate Limiter, and Thread Pool. The UI could report progress without executing its steps.
+
+**Symptoms & Error Logs** — Tic Tac Toe's initial Next action incremented past creation
+while its game remained null; failed requests were logged but still advanced the index.
+Rate Limiter disabled its last summary action. Thread Pool disabled its shutdown action
+and had an unreachable snapshot branch. Rapid clicks were not synchronously serialized.
+These were behavioral defects rather than compiler errors.
+
+**Root Cause** — Each module combined displayed-step indices, next-action indices, and
+completion state differently. Button disabling compared an upcoming index with the last
+index rather than counting successful actions. Some indices advanced before awaiting APIs.
+
+**Diagnostic Commands** — Inspect each module's runStep/handleNext implementation; run
+`cd frontend && npx vitest run src/__tests__/simulationPlayback.test.jsx src/__tests__/simulationModules.test.jsx`.
+
+**Step-by-Step Resolution** — Use a shared completed-action counter and synchronous request
+lock. Execute index zero on Start, advance only after success, and run the complete sequence,
+including shutdown and an explicit final snapshot. Stop playback on failure, prevent automatic
+mutation retries, and require reset to recover. Stop timers and ignore late results on unmount.
+
+**Preventative Measures** — Keep progress tied to successful backend responses. Regression
+tests cover rapid clicks, pacing, pause during a request, failure/reset, unmount, and full module
+API sequences. Do not apply linear autoplay to branching flows without adapting their semantics.
+
+## RCA-070: Module Tab Semantics Did Not Match Keyboard Navigation
+
+**Overview & Severity** — Medium, resolved in the navigation-memory update. The shared module
+shell exposed tabs without the corresponding keyboard behavior and panel relationships.
+
+**Symptoms & Error Logs** — Every tab was in the sequential tab order; arrow keys did not
+switch sections, panels lacked accessible tab labels, and narrow layouts wrapped long labels
+into multiple rows. Direct sessionStorage access could also throw when storage was blocked.
+
+**Root Cause** — The tab list supplied roles and selected state but lacked roving focus,
+aria-controls/labelledby relationships, and selected-tab visibility management.
+
+**Diagnostic Commands** — Inspect `frontend/src/components/LldPage.jsx` and run
+`cd frontend && npx vitest run src/__tests__/navigationMemory.test.jsx`.
+
+**Step-by-Step Resolution** — Add roving focus with Left/Right and Home/End navigation; link
+each tab to its named panel; keep selected tabs visible by adjusting only the navigation strip's
+horizontal scroll. Preserve existing tab storage keys and guard storage access. Add regression
+coverage for focus wrapping, restored selection, panel relationships, and unavailable storage.
+
+**Preventative Measures** — Treat ARIA roles as behavioral contracts. Test tab selection with
+keyboard input and stored state, and verify narrow layouts without moving the page vertically.
+
+## RCA-069: Homepage Cards Nested Buttons Inside Navigation Links
+
+**Overview & Severity** — Medium, resolved during the homepage discovery refresh. Module
+cards combined navigation and progress actions in one interactive element.
+
+**Symptoms & Error Logs** — DOM inspection found review/revisit buttons nested inside
+anchors. The global arrow-key handler also moved focus into the grid from unrelated controls.
+No runtime exception was required to trigger either accessibility issue.
+
+**Root Cause** — Each whole card was a React Router Link containing buttons; cancelling click
+events did not correct the invalid interactive nesting. Arrow handling did not require card focus.
+
+**Diagnostic Commands** — Inspect `frontend/src/pages/Home.jsx`; run
+`cd frontend && npx vitest run src/__tests__/homeControls.test.jsx`.
+
+**Step-by-Step Resolution** — Replace the outer link with an article, put the navigation link
+in its heading, and use a stretched CSS hit area without wrapping the action buttons. Restrict
+arrow-key interception to focused module links. Add regression tests for independent actions,
+next-module selection, search recovery, category filtering, and keyboard focus.
+
+**Preventative Measures** — Keep controls as siblings of links; test keyboard behavior from
+both cards and unrelated controls. Preserve visible focus, reduced motion, and named search controls.
+
+## RCA-068: Stray Comment Marker Broke the FooBar Trace Comparator
+
+**Overview & Severity** — High, **Resolved** (2026-09-09). An accidental `//` inside the
+`TraceEvent::sequence` method reference made `FooBarService` syntactically invalid and prevented
+the entire backend from compiling.
+
+**Symptoms & Error Logs** — Maven failed during main-source compilation before any tests could
+run:
 
 ```text
-does not overwrite notes saved by another tab between initialization and recording a visit
-Cannot read properties of undefined (reading 'notes')
+[ERROR] FooBarService.java:[82,67] ')' expected
+[ERROR] Failed to execute goal maven-compiler-plugin:3.11.0:compile
+[ERROR] BUILD FAILURE
 ```
 
-The old implementation replaced the saved lesson map with its earlier empty map.
+The affected statement was
+`orderedTrace.sort(Comparator.comparingLong(TraceEvent::seq//uence));`. Java treated `//uence));`
+as a line comment, leaving an incomplete method reference and unmatched parentheses.
 
-### 3. Root Cause
+**Root Cause** — The `sequence` accessor name was split by an unintended line-comment marker in
+an uncommitted working-tree edit. Because Java comments are processed before parsing, the visible
+suffix was discarded and the comparator expression could not be parsed. The defect was unrelated
+to FooBar's synchronization or trace-ordering algorithm.
 
-`visit()` merged `lastLessonId` into a ref initialized from an earlier storage read.
-It assumed the storage listener had already applied every intervening change.
-That assumption is invalid during mounting, before passive subscriptions run.
-
-### 4. Diagnostic Commands
-
+**Diagnostic Commands**
 ```bash
-cd frontend
-npx vitest run src/__tests__/learningLessons.test.jsx -t 'between initialization'
-npx vitest run src/__tests__/curriculum.test.js src/__tests__/learningLessons.test.jsx src/__tests__/pageRecovery.test.jsx
+git diff -- backend/src/main/java/com/lld/concurrency/foobar/service/FooBarService.java
+sed -n '1,140p' backend/src/main/java/com/lld/concurrency/foobar/service/FooBarService.java
+mvn -Dtest=FooBarServiceTest,FooBarPrinterTest test
 ```
 
-The first command failed on the original implementation; evidence is retained in
-`/home/prem/validation/lld-curriculum/storage-visit-red.log` on this machine.
+**Step-by-Step Resolution**
+
+1. Inspected the only outstanding working-tree diff and isolated the malformed method reference.
+2. Reproduced the failure with the focused FooBar Maven command and captured javac's exact
+   `')' expected` diagnostic at line 82.
+3. Restored `Comparator.comparingLong(TraceEvent::sequence)`, preserving the intended stable
+   ordering by each event's monotonic sequence number.
+4. Re-ran the focused FooBar tests (`8` passed), the complete backend suite (`2,282` passed),
+   frontend Vitest (`396` passed), and the production build (`268.34 kB` entry chunk). Backend
+   validation ran from an isolated Linux-filesystem copy after javac stalled on the OneDrive mount;
+   no server was started.
+
+**Preventative Measures** — Keep compiler-backed validation in the pre-merge workflow and run at
+least the affected module's tests before leaving a source edit pending. Review the actual diff for
+comment delimiters inside identifiers or expressions; formatting and lint checks alone cannot
+validate code that does not parse.
 
-### 5. Step-by-Step Resolution
-
-1. Replaced a timing-dependent symptom with a deterministic initialization/write/visit test.
-2. Re-read and normalize the latest stored progress immediately before recording a visit.
-3. Merge only the resume ID into that fresh map. If storage cannot be read, preserve
-   the current in-page snapshot rather than discarding it.
-4. Retained the cross-tab subscription, bounded notes, publication validation, and
-   storage-failure warning. The focused 20-test curriculum/recovery suite passes.
-
-### 6. Preventative Measures
-
-- Test cross-tab writes between initial reads and bootstrap metadata writes.
-- Do not assume that a DOM node appearing proves every passive effect has run.
-- Keep lesson and module progress separate; never infer mastery from review marks.
-- Browser storage remains a local, last-writer-wins convenience, not transactional
-  multi-user storage or cross-device synchronization.
-
----
-
-## RCA-102: Java Example Output Checks Assumed Checkout and Runtime Newlines Matched
-
-### 1. Overview & Severity
-
-Low, caught before merge. The new teaching example's output contract compared
-whole strings. This repository has `core.autocrlf=true`; a Windows-drive checkout
-can supply CRLF fixtures while the required WSL Java process emits LF.
-
-### 2. Symptoms & Error Logs
-
-`git cat-file --filters` confirmed that Git would write the text fixture as CRLF.
-A deterministic CRLF copy in the test's temporary directory reproduced the failure:
-
-```text
-Tests run: 5, Failures: 1, Errors: 0, Skipped: 0
-ClassesAndObjectsExampleTest.runnableDemoMatchesTheDisplayedOutput:123
-expected: <first: Objects, reviews=2 ...> but was: <first: Objects, reviews=2 ...>
-```
-
-The visible text was identical; the internal line separators were not. `.strip()`
-removed only outer whitespace and did not normalize the interior line endings.
-
-### 3. Root Cause
-
-The output is instructional line-oriented text, not a byte-level wire protocol.
-The test unintentionally asserted an OS/checkout convention instead of its four
-meaningful lines. Linux CI alone would not expose this Windows/WSL mismatch.
-
-### 4. Diagnostic Commands
-
-```bash
-git config --get core.autocrlf
-git check-attr -a -- frontend/src/learning/examples/classes-and-objects-output.txt
-git cat-file --filters HEAD:frontend/src/learning/examples/classes-and-objects-output.txt
-cd backend && mvn -Dtest=ClassesAndObjectsExampleTest test
-```
-
-The red regression is retained in
-`/home/prem/validation/lld-curriculum/crlf-red.log` on this machine.
-
-### 5. Step-by-Step Resolution
-
-1. Kept an explicit CRLF fixture copy in the existing output-contract test.
-2. Compared `Files.readAllLines(...)` with `actual.lines().toList()` for both the
-   canonical fixture and that CRLF copy.
-3. Retained all output values, line ordering, exit-code, termination, identity,
-   and illustration assertions. No repository line-ending settings were changed.
-
-### 6. Preventative Measures
-
-- Test line-oriented output in both LF and CRLF forms when WSL and Windows checkouts mix.
-- Reserve byte-exact comparisons for formats that actually require byte identity.
-- Keep generated fixtures/classes in JUnit's temporary directory, not in Git.
-
----
-
-## RCA-103: ATM Learning Data Invented a Transaction Template Method
-
-### 1. Overview & Severity
-
-Medium, educational correctness. The curriculum source audit found that ATM's
-learning views advertised Template Method and `Transaction.execute(...)`, although
-the Java base class only holds transaction data and initializes shared fields.
-
-### 2. Symptoms & Error Logs
-
-The design details, class diagram, homepage pattern filter and README repeated the
-claim. Two focused regression tests failed against the original data:
-
-```text
-does not advertise ATM transaction records as a Template Method implementation
-expected false; received true
-does not invent an ATM Transaction.execute method in either learning view
-expected false; received true
-```
-
-No live transaction execution failed; the defect was in what the UI taught.
-
-### 3. Root Cause
-
-An abstract DTO superclass was mistaken for an invariant algorithm with overridable
-hooks. The real withdrawal/deposit algorithms are in `AtmService`, not in
-`Transaction`. A derived pattern-filter map and README propagated the unsupported
-prose without checking the Java call path. The structural content tests checked
-data shape, not the truth of this method/pattern claim.
-
-### 4. Diagnostic Commands
-
-```bash
-rg -n 'execute|Template Method' frontend/src/data/design/atm.js frontend/src/data/diagrams/atm.js
-cat backend/src/main/java/com/lld/atm/model/Transaction.java
-rg -n 'withdraw|deposit' backend/src/main/java/com/lld/atm/service/AtmService.java
-rg -n 'final T read|onMissing|onFound' backend/src/main/java/com/lld/kvstore/template/KvReadTemplate.java
-cd frontend && npx vitest run src/__tests__/curriculumCoverage.test.js -t 'ATM'
-```
-
-The original two failures and corrected pass are retained locally in
-`/home/prem/validation/lld-coverage/atm-red.log` and `atm-green.log`.
-
-### 5. Step-by-Step Resolution
-
-1. Verified the actual base class, subclasses, and service-owned execution path.
-2. Removed the fictional execution method from both learning views and described
-   the record's generated accessor and actual initialization/status semantics.
-3. Marked Template Method unused in ATM, removed ATM from that homepage filter,
-   and replaced the README example with the real `KvReadTemplate` implementation.
-4. Kept inheritance, State, Strategy, and the existing live/sandbox behavior intact.
-5. Added regression checks linking the claim to source and the real KV repository
-   calls to `GetOperation`/`PeekOperation`. Both ATM regressions now pass.
-
-### 6. Preventative Measures
-
-- Verify pattern intent, implementation, and production call sites; names and
-  annotations alone do not establish a GoF pattern.
-- Keep the per-topic curriculum evidence audit distinct from publication status.
-- A class diagram must describe real members, including generated Lombok members,
-  rather than methods that would make the design more textbook-like.
-- Distinguish class-level singleton state instances from Spring bean scope, and
-  simple policy registries from Factory Method or Abstract Factory.
-
----
-
-## RCA-104: KV Learning Views Overstated Atomicity, Immutability and Durability
-
-### 1. Overview & Severity
-
-Medium, educational correctness. During the concurrency coverage audit, KV's design
-data, diagram, walkthrough, README and source documentation made stronger guarantees
-than the implementation and its tests establish. No runtime algorithm was changed.
-
-### 2. Symptoms & Error Logs
-
-The UI called ConcurrentHashMap.compute-based CAS "fully lock-free" and used
-"WAL Replay: Durability Proof" for a map rebuilt from a retained in-memory list.
-It also called the Lombok @Data KvEntry model an immutable value object.
-The new regression failed on the original teaching data:
-
-```text
-does not teach per-key atomic compute as a lock-free progress guarantee
-Expected not to match: CAS is lock-free / genuinely lock-free
-Received: ... genuinely lock-free compare-and-swap ...
-```
-
-### 3. Root Cause
-
-- No repository-owned ReentrantLock was incorrectly equated with nonblocking
-  progress; internal map coordination is still relevant.
-- Repository replacement-on-write discipline was confused with an immutable type,
-  although @Data supplies setters.
-- Replaying an in-memory command list was confused with surviving a process crash.
-  A passing winner/version test also does not prove concurrent WAL append ordering.
-
-The [Java 17 compute contract](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html#compute(K,java.util.function.BiFunction))
-specifies atomicity and permits contending updates to block; it does not promise
-lock-free progress. The model and log declarations establish the other limits.
-
-### 4. Diagnostic Commands
-
-```bash
-rg -n -i 'lock.free|durability|immutable' frontend/src/data/design/kvstore.js frontend/src/lld/kvstore/KvStorePage.jsx
-cat backend/src/main/java/com/lld/kvstore/model/KvEntry.java
-cat backend/src/main/java/com/lld/kvstore/repository/WriteAheadLog.java
-rg -n 'compute|wal.append' backend/src/main/java/com/lld/kvstore/repository/KvStoreRepository.java
-cd frontend && npx vitest run src/__tests__/curriculumCoverage.test.js -t 'lock-free progress'
-```
-
-The red regression is retained locally in
-`/home/prem/validation/lld-coverage/kv-red.log`.
-
-### 5. Step-by-Step Resolution
-
-1. Read the actual compute call, generated-setter model and in-memory log, and
-   checked the official Java 17 API contract.
-2. Described the CAS operation as per-key atomic conditional replacement and
-   explicitly stated that contending updates may block.
-3. Replaced immutable-value claims with the repository's replacement discipline
-   and renamed the walkthrough to in-memory reconstruction, without changing calls.
-4. Corrected shared documentation, source documentation and the class-diagram text.
-5. Preserved all existing race/value/version assertions. The focused source/data
-   regression now passes; concurrent WAL ordering remains a separately identified
-   verification gap, not a newly claimed guarantee or a resolved runtime defect.
-
-### 6. Preventative Measures
-
-- Distinguish safety/atomicity, progress, type immutability and crash persistence.
-- Inspect the underlying API's guarantees, not just explicit application locks.
-- Name demonstrations by what was actually tested and retain architectural limits
-  in the coverage matrix before reusing a module as a teaching example.
-- Treat map mutation/log-append ordering as its own future verification concern;
-  do not imply that correcting this teaching copy repairs runtime ordering.
-
----
-
-## RCA-105: Shared Design Pattern Cards Overflowed a 320px Page
-
-### 1. Overview & Severity
-
-Medium usability defect. Rendering ATM's corrected Design Patterns section at a
-320px viewport created page-wide horizontal scrolling. The shared PatternsTab
-component made this possible for any module with the same available width.
-
-### 2. Symptoms & Error Logs
-
-Production-asset Chromium checks exercised seven learning/filter views at four
-widths in both themes. Two of 56 views failed the page-overflow assertion:
-
-```text
-{"theme":"light","width":320,"view":"atm-patterns","overflow":16}
-{"theme":"dark","width":320,"view":"atm-patterns","overflow":16}
-```
-
-Other measured widths/views had no overflow or page errors. The original failed
-browser output is retained in `/home/prem/validation/lld-coverage/browser-red.log`.
-
-### 3. Root Cause
-
-PatternsTab used `repeat(auto-fill, minmax(320px, 1fr))`. The viewport was 320px,
-but the actual grid container was narrower after its parent's padding. The fixed
-minimum forced the grid track beyond that container rather than allowing it to shrink.
-
-### 4. Diagnostic Commands
-
-```bash
-cd frontend
-npm run build
-node /home/prem/validation/lld-coverage/browser.cjs
-npx vitest run src/__tests__/curriculumCoverage.test.js
-```
-
-The external harness serves intercepted production assets; no frontend/backend
-server is started. It measures document scrollWidth minus viewport width, not just
-a component's declared CSS width.
-
-### 5. Step-by-Step Resolution
-
-1. Reproduced the overflow in both themes while checking the corrected ATM content.
-2. Changed the shared track minimum to `min(320px, 100%)`, preserving the desktop
-   card preference while capping the minimum at the actual container width.
-3. Added a regression guard for that responsive minimum without changing themes,
-   module data, business behavior or intentional diagram/table scroll containers.
-4. Repeated all 56 production-built view checks: no page overflow or page errors.
-
-### 6. Preventative Measures
-
-- Use the available container width, not the viewport width, when choosing minimums.
-- Exercise actual design subsections rather than treating a successful module landing
-  page check as complete mobile coverage.
-- Keep local scrolling for genuinely wide diagrams/tables, but do not mask an
-  oversized card grid with document-level overflow hiding.
-
----
-
-## RCA-106: KV Map Updates and Log Appends Could Replay in Different Orders
-
-### 1. Overview & Severity
-
-High correctness issue. Concurrent SET/CAS/DELETE operations could leave the retained
-in-memory log in a different order from map mutations. Replay could silently change
-the latest committed value or resurrect a removed key. Replay/reset could also split
-a write between mutation and append. This does not concern disk persistence; this
-application has none.
-
-### 2. Symptoms & Error Logs
-
-A latch-controlled probe paused the first CAS before its append, completed a second
-CAS, then released the first. The original code produced:
-
-```text
-live=second@v3; replayed=first@v2
-AssertionError: Replay must preserve the latest committed value and version
-```
-
-The initial repository regression matrix failed all 15 interleavings: paused SET,
-CAS or DELETE overtaken by another same-key write, replay or reset. Existing tests
-proved CAS winner counts and sequential replay, not their composition.
-
-### 3. Root Cause
-
-ConcurrentHashMap.compute protected only the map mutation. The append happened
-after compute returned; delete similarly removed before appending. The log's
-CopyOnWriteArrayList made list access safe but supplied no cross-object ordering.
-Replay/reset had no common exclusion with key operations. Mutable entry responses
-also let callers change stored values without any command, and snapshot reads
-collected entries and commands independently.
-
-### 4. Diagnostic Commands
-
-Run in the WSL checkout, without starting application servers:
-
-```bash
-cd backend
-mvn -Dtest=KvStoreReplayConcurrencyTest test
-mvn -Dtest='com.lld.kvstore.**' test
-```
-
-The external initial probe and red log are retained under
-`/home/prem/validation/lld-coverage/`; the 15-case red matrix and subsequent
-validation are under `/home/prem/validation/lld-kv-order/` on this machine.
-
-### 5. Step-by-Step Resolution
-
-1. Reproduce map/log inversion with an append spy and bounded latches.
-2. Append SET/CAS/DELETE commands inside the key's compute callback, before
-   returning the replacement/removal. A rejected CAS throws inside compute,
-   preserving the mapping and command list, including on expiry.
-3. Use the shared side of a fair ReentrantReadWriteLock for key operations and its
-   exclusive side for replay/reset/snapshots. Independent bins retain concurrent
-   writes; readers cannot observe the cleared map midway through reconstruction.
-4. Capture detached entries and commands together; build the simulation's entry,
-   WAL and WAL-count fields from that snapshot. Remove the public mutable WAL
-   accessor. Return detached entries from SET/CAS/GET/peek as well.
-5. Verify contention, lifecycle exclusion, independent-key concurrency, rejected
-   appends, detached responses and original expiry. Correct sequence/class/design
-   views and source comments to explain the actual two layers of coordination.
-
-Validation: 2,360 backend tests / 287 suites and 693 frontend tests / 40 files
-passed; Maven package, frontend lint (14 existing warnings), production build and
-both chunk budgets passed. The initial frontend run hit one existing Bloom test's
-5-second timeout on a loaded host. Its focused file and the complete suite passed
-with one worker, unchanged assertions and unchanged timeouts. Eight intercepted
-browser contexts passed 80 learning/diagram views across both themes and
-320/390/768/1280px, including keyboard flow selection. This is scoped browser
-evidence plus real-service MockMvc, not live HTTP end-to-end verification.
-
-### 6. Preventative Measures
-
-Keep deterministic append/replay pause tests alongside simultaneous CAS races.
-Do not sort commands by version: DELETE followed by SET restarts the version at 1.
-Do not call ConcurrentHashMap updates lock-free or imply that an in-memory log
-survives restart. The repository snapshot proves map/log consistency only; complete
-sandbox-operation/event serialization and the module-wide UI audit remain open.
-
-## RCA-107: Recorded Lesson Values Collapsed Meaningful Whitespace
-
-### 1. Overview & Severity
-
-Medium teaching-fidelity issue found while adding Enums and Interfaces. Canonical
-Java and fixture values were correct, but their browser presentation lost meaningful
-input spacing. At 320px the value column also split TaggedFormatter across lines.
-
-### 2. Symptoms & Error Logs
-
-The recorded input `"  Hello  "` retained two spaces in the JSON/DOM but appeared
-with one because the definition-list value inherited `white-space: normal`.
-The browser regression added after visual inspection failed on the earlier build:
-
-```text
-AssertionError: recorded input whitespace must remain visible
-false !== true
-```
-
-The earlier mobile screenshot also showed the implementation name split into
-`TaggedForm` and `atter`. Neither issue caused page overflow, so an overflow-only
-check could pass while the illustration was harder to read or visually inaccurate.
-
-### 3. Root Cause
-
-The first reference lesson displayed a topic and a number. Generalizing it to
-recorded strings and longer type names exposed assumptions in the inherited
-two-column layout and default HTML whitespace handling. Verifying JSON values
-against Java proves the facts, not their rendered spacing or line breaks.
-
-### 4. Diagnostic Commands
-
-Build from WSL without starting an application server:
-
-```bash
-cd frontend
-npm run build
-node /home/prem/validation/lld-oop/browser.cjs
-```
-
-The intercepted browser checks inspect computed `whiteSpace` on illustration
-values, DOM Range line rectangles for the mobile implementation name, page width,
-and both themes. The red log is retained as `field-values-red.log` in that directory.
-
-### 5. Step-by-Step Resolution
-
-1. Inspect actual 320px screenshots after the functional browser checks pass.
-2. Add a browser assertion for preserved whitespace and reproduce the failure on
-   the preceding production build.
-3. Apply `white-space: pre-wrap` to recorded values and stack label/value fields
-   at widths up to 480px. Preserve the two-column layout on larger screens.
-4. Rebuild and verify preserved whitespace plus one-line TaggedFormatter values
-   at 320/390px. Repeat the whole light/dark viewport and lesson-flow matrix.
-   Canonical Java, fixture strings and parsing/formatting algorithms stay intact.
-
-### 6. Preventative Measures
-
-Treat significant whitespace as part of displayed code/input data. Keep the Java
-fixture checks, but also inspect computed styles and representative narrow-screen
-renderings. A passing DOM-text assertion or absence of overflow does not prove
-that a recorded illustration faithfully displays its values.
-
-## RCA-108: The SPA Rewrite Returned HTML for Vercel's Analytics Script
-
-### 1. Overview & Severity
-
-Medium deployment issue found by a real production browser check after the
-Enums/Interfaces release. Lessons rendered, but loading the analytics script
-produced an unhandled syntax error. The configuration fix shipped in #170 and
-the deployed platform response was checked on production after that merge.
-
-### 2. Symptoms & Error Logs
-
-The public production endpoint returned:
-
-```text
-GET /_vercel/insights/script.js
-HTTP/2 200
-content-type: text/html; charset=utf-8
-<!doctype html>
-```
-
-Playwright recorded `Unexpected token '<'`. Actual app/lesson chunks had JavaScript
-MIME types. Earlier intercepted browser checks stubbed the analytics script, so
-they correctly verified lesson behavior but did not exercise Vercel's routing.
-
-### 3. Root Cause
-
-The negative-lookahead SPA rewrite excluded API/Swagger and several metadata
-paths, but included `/_vercel/*` and `/assets/*`. A missing/platform script could
-therefore receive index.html with a successful status. Mounting the SDK does not
-prove that Vercel Web Analytics is enabled; the app must leave its reserved paths
-to Vercel whether the resulting platform response is JavaScript or an unavailable
-resource. Dashboard enablement and visitor totals remain separately unverified.
-
-### 4. Diagnostic Commands
-
-```bash
-curl -i https://lld-with-ui.vercel.app/_vercel/insights/script.js
-cd frontend
-npx vitest run src/__tests__/deploymentRouting.test.js
-node /home/prem/validation/lld-oop/live.cjs
-```
-
-The live response and failing browser evidence are retained under
-`/home/prem/validation/lld-oop/`; matcher red/green evidence is under
-`/home/prem/validation/lld-routing/`. Two matcher groups failed before the fix:
-reserved platform paths and build-asset paths incorrectly matched the HTML fallback.
-
-### 5. Step-by-Step Resolution
-
-1. Inspect actual script response status/MIME and the production page error rather
-   than assuming the lesson chunk caused it.
-2. Add route-boundary tests using the actual fallback source. Preserve module/
-   lesson/not-found deep links, API/Swagger proxies and metadata routes.
-3. Exclude `/_vercel/` and `/assets/` from the SPA rewrite. Keep the analytics SDK
-   and existing URL redaction unchanged; do not hide the error with an exception filter.
-4. Re-run the routing checks, required suites, lint, package and build budgets.
-   After deployment, repeat the real production browser and inspect the analytics
-   endpoint's status/MIME; do not count a login page or SPA HTML as a working script.
-
-Post-deployment verification on `lld-with-ui.vercel.app` passed six real lesson
-views (the three then-published lessons in both themes) and two catalog views with
-no runtime JavaScript errors. The analytics and missing-asset endpoints returned
-404/text/plain instead of 200/HTML; actual app/lesson chunks remained JavaScript.
-No backend mutations were made. Evidence is in `lld-routing/live-final.log`,
-`analytics-final-headers.txt`, and `lld-oop/live-results.json` under the external
-validation directory. Dashboard collection remains unavailable/unverified.
-
-### 6. Preventative Measures
-
-Keep reserved platform paths and missing asset requests outside SPA fallbacks.
-Use [Vercel's analytics troubleshooting guidance](https://vercel.com/docs/analytics/troubleshooting)
-for enablement/redeployment and reserved analytics paths. Retain a real deployed
-asset/MIME check alongside intercepted browser flows. A successful build or
-deployment check alone does not prove routing or dashboard collection works.
-
-## RCA-109: KV Read Failures Were Reported as Missing Keys and Writes Could Overlap
-
-### 1. Overview & Severity
-
-High for correctness of the live Store/CAS workspace. A service failure was shown as
-a missing key, and repeated submissions could issue multiple writes. The simulation
-and backend request-validation audit remain separate unfinished work.
-
-### 2. Symptoms & Error Logs
-
-The production-build browser reproduction read `welcome` successfully at version 7,
-then received a typed HTTP 503. It recorded `falseMisses: 1` and
-`confirmedRecordVisible: false`. A focused regression submitted SET twice before the
-first response and observed two API calls. These failures are retained in
-`/home/prem/validation/lld-state/kv-read-red.*` and
-`/home/prem/validation/lld-kv-live/red.log`.
-
-### 3. Root Cause
-
-The GET catch handler replaced the last result with `hit: false` for every error,
-without checking HTTP status or the Java domain error code. Mutations had no
-synchronous request guard or request ownership. They could overlap, and results
-could update the page after tab departure. The shared shell suppresses its children
-on built-in design tabs, so putting draft ownership inside the live view would also
-discard input on those transitions.
-
-### 4. Diagnostic Commands
-
-```bash
-node /home/prem/validation/lld-state/kv-read-red.cjs
-cd frontend
-npx vitest run src/__tests__/kvWorkspace.test.jsx --maxWorkers=1
-npm run lint
-```
-
-The browser uses the actual production build and API client with intercepted HTTP
-responses; it starts no application server and does not mutate deployed data.
-
-### 5. Step-by-Step Resolution
-
-1. Reproduce the false missing-key result and overlapping writes before fixing them.
-2. Preserve the last confirmed record; identify a missing key only from HTTP 404
-   with Java's `KeyNotFoundException` code. Pin that code in the real-service MockMvc
-   contract. Offer an explicit retry of the failed read's captured key.
-3. Keep live drafts above the shared shell. Attach an abortable scope to each live
-   tab visit, guard requests synchronously and ignore obsolete responses. Forward
-   abort signals through the four live API wrappers.
-4. Preserve rejected drafts, validate labeled fields and refresh a CAS version only
-   by an explicit read. Require confirmation before DELETE, with safe cancellation
-   focus and a stable focus target after dismissal.
-5. Explain uncertain write outcomes after cancellation, connection failure or 5xx.
-   Require a read and explicit user decision before another write. State clearly
-   that a read cannot cancel or prove completion of an earlier server request.
-6. Add responsive theme-based controls and bounded recent response history after
-   the forms/confirmed record, with non-shrinking mobile Delete labels, without
-   treating saved responses as a current inventory or deleting server keys to cap it.
-   Sixteen focused regressions passed after these changes.
-
-### 6. Preventative Measures
-
-Test HTTP domain failures separately from route/proxy failures and network outages.
-Cover rapid submissions, late responses, tab departure, renewed requests, unknown
-write outcomes and keyboard confirmation. Keep Java responsible for key state,
-versions, expiry and CAS decisions. Browser cancellation must never be presented as
-server rollback. Finish full-suite and production-build browser validation before
-merging; these scoped fixes do not close the entire KV module review.
-
-## RCA-110: KV Request Coercion Crashed on Missing Values and Silently Overflowed TTLs
-
-### 1. Overview & Severity
-
-High for API correctness and bounded sandbox execution. Invalid input could become
-an internal failure, overwrite a value after coercion, or create a permanent key
-when expiry was requested. Race requests had no upper worker bound.
-
-### 2. Symptoms & Error Logs
-
-Direct calls to the compiled controller/service reproduced:
-
-```text
-missing value: NullPointerException — Cannot invoke "Object.toString()" ... null
-explicit null TTL: NullPointerException — Cannot invoke "Object.toString()" ... null
-structured value: accepted, stored={nested=value}
-negative TTL: accepted, expiry=null
-overflow TTL: accepted, expiry=null
-```
-
-The initial 50-case MockMvc/domain regression run had 35 assertion failures and
-nine errors. Before the guard existed, the red race test used at most 33 workers;
-huge positive worker inputs were added only after the guard to avoid unbounded
-allocation. Evidence is retained in `/home/prem/validation/lld-kv-input/red.log`
-and `/home/prem/validation/lld-kv-live/next-backend-probe.log`.
-
-### 3. Root Cause
-
-Controllers called `.toString()` on unvalidated map fields and parsed the result,
-conflating JSON strings, numbers and structured values. Both service SET methods
-treated nonpositive TTLs as absent and multiplied positive seconds without overflow
-checks. Repository expiry addition was also unchecked. The CAS experiment passed
-the requested count straight to its thread pool before validating a resource bound.
-
-### 4. Diagnostic Commands
-
-```bash
-cd backend
-mvn -Dtest=KvStoreRequestValidationTest,DomainExceptionContractTest test
-mvn test
-mvn package -DskipTests
-```
-
-Tests use the real controller, service and repository through MockMvc, with the
-application's ISO-date Jackson settings. No application server is started.
-
-### 5. Step-by-Step Resolution
-
-1. Require actual JSON strings for value fields and whole JSON integers within the
-   signed 64-bit range for numeric fields. Preserve empty strings; omitted or null
-   TTL means no expiry. Keep malformed bodies under the shared framework handler.
-2. Add `InvalidKvRequestException` under the module's domain hierarchy with HTTP
-   400. Service entry points independently validate keys, values, TTLs and versions.
-3. Use checked multiplication for seconds-to-milliseconds and checked addition at
-   the repository's actual expiry calculation. Reject before publishing state or
-   appending a command; never convert overflow to no expiry.
-4. Bound CAS experiments to 1–32 workers before seeding, logging or pool creation.
-   Omitted worker count remains eight. Preserve real simultaneous Java CAS workers
-   and one-winner semantics within the accepted range.
-5. Verify invalid live/sandbox requests leave values, versions, commands and events
-   unchanged. Compare detached JSON snapshots in the tests so the existing mutable
-   sandbox event list cannot hide changes to the before-state assertion.
-6. Pass all 58 new request cases and the four shared domain-contract cases, then
-   all 2453 backend tests and 726 frontend tests, Maven package, lint (14 existing
-   warnings), Vite build and both chunk budgets.
-
-### 6. Preventative Measures
-
-Exercise the real HTTP parser as well as direct Java entry points. Cover null,
-missing, structured, fractional and out-of-range input, both TTL overflow stages,
-empty-string round trips, valid expiry preservation, and lower/default/upper worker
-bounds. Keep rejected input side-effect free and typed 4xx. Do not use potentially
-unbounded resource requests as pre-fix probes. Sandbox operation/event serialization,
-detached event responses and UI playback remain separate unfinished work.
-
-## RCA-111: KV Sandbox Operations Could Interleave and Responses Exposed Live Events
-
-### 1. Overview & Severity
-
-High for sandbox correctness and teaching fidelity. Reset, replay and experiment
-operations lacked a shared lifecycle gate. Responses exposed the mutable event list,
-events and detail maps. The UI also counted expired retained mappings as live entries.
-
-### 2. Symptoms & Error Logs
-
-Three pre-fix regressions failed: mutating a returned event rewrote stored history,
-a two-event captured snapshot grew to three after a later operation, and the final
-snapshot read lost the completed race result. Evidence is in
-`/home/prem/validation/lld-kv-sim/red.log`. Source inspection also found pool shutdown
-only on the successful coordinator path, and unexpected worker failures discarded
-inside unobserved Futures.
-
-### 3. Root Cause
-
-Only reset synchronized on the service monitor; other sandbox methods never acquired
-that monitor. Repository locks protect map/log coherence, not the larger operation's
-event commit or the TTL/race experiment. CopyOnWriteArrayList protects iteration but
-does not detach a returned list or its mutable elements. CountDownLatch completion
-did not propagate worker exceptions, and interruption bypassed executor shutdown.
-
-### 4. Diagnostic Commands
-
-```bash
-cd backend
-mvn '-Dtest=KvStoreSimulationLifecycleTest' test
-mvn '-Dtest=KvStoreServiceTest,KvStoreRequestValidationTest,KvStoreControllerIntegrationTest,DomainExceptionContractTest' test
-```
-
-Latch-controlled tests pause a mutation before its event commit, hold all actual
-CAS workers concurrently, and hold interrupted workers in cleanup. Observer/reset
-Futures must remain pending until release. No application server is started.
-
-### 5. Step-by-Step Resolution
-
-1. Move sandbox state into a separate plain Java coordinator. One fair operation
-   gate protects mutations, reset, replay, experiments and snapshot/event reads.
-   Reset returns its snapshot under that same gate, without a second controller read.
-2. Keep CAS workers outside the coordinator gate. Each still calls the real
-   repository CAS concurrently. A separate event monitor orders IDs and event append.
-3. Observe Future failures. Always shut down and join the finite worker pool before
-   releasing the operation gate. Record interrupted/failed runs without a success
-   summary; unexpected failures carry typed HTTP 409 and explicit reset guidance.
-4. Copy event models and scalar detail maps on response; persist a detached last
-   race summary for final review. Reset clears that summary. Captured responses
-   remain independent of later appends and reset.
-5. Report server capture time, retained/readable counts, expired keys and event
-   count. TTL checks still use the real server clock; expired mappings are retained
-   and are never mislabeled as currently readable by browser time arithmetic.
-6. Pass 14 new lifecycle cases and 87 combined focused Java cases, retaining typed
-   request rejection, actual 1/8/32-worker races and independent live-store state.
-
-### 6. Preventative Measures
-
-Test operation boundaries as well as per-key atomicity. Prove workers reach CAS
-concurrently so lifecycle protection cannot accidentally remove the teaching race.
-Do not equate cancellation with termination or release reset while workers can still
-write. Treat returned collection elements/details as part of snapshot ownership.
-Future event detail types beyond the current scalar counters need corresponding
-copying rules. Browser progress must represent acknowledged steps, not fabricated
-JVM scheduling, and must stop after failure or tab departure.
-
-## RCA-112: Class Diagram Colors and Selection Toolbar Reduced Readability and Keyboard Usability
-
-### 1. Overview & Severity
-
-Medium for the shared class-diagram renderer, discovered during the final KV
-browser review. Four header colors failed text contrast, selected-class actions
-clipped on narrow screens, and Clear could leave keyboard focus on BODY.
-
-### 2. Symptoms & Error Logs
-
-The production-build probe recorded 40 failed measurements over light/dark and
-320/390/768/1280px: 32 header-color cases, four clipped-toolbar cases and four
-undersized Clear targets. The lowest measured header ratio was 3.18:1. The
-independent fix verification also reproduced focus loss when Clear removed itself.
-Evidence: `/home/prem/validation/lld-kv-sim/diagram-probe-red.json` (red) and
-`/home/prem/validation/lld-diagram-accessibility/browser-results.json` (green).
-
-### 3. Root Cause
-
-One palette served both class identity markers and text-bearing fills, despite
-different contrast requirements. Relationships used those same hues as text on
-theme surfaces. A non-wrapping action row grew when selection inserted Clear, and
-that button used small padding without a minimum height or focus restoration.
-
-### 4. Diagnostic Commands
-
-```bash
-node /home/prem/validation/lld-kv-sim/diagram-probe.cjs
-cd frontend
-npx vitest run src/__tests__/classDiagramAccessibility.test.jsx src/__tests__/diagramViewer.test.jsx
-npm run build
-```
-
-Browser probes intercept static assets and start no application server. The
-separate KV workflow review passes requests through actual Java MockMvc; neither
-method claims hosted HTTP end-to-end verification.
-
-### 5. Step-by-Step Resolution
-
-1. Preserve class identifier colors on non-text markers/borders and introduce
-   darker matching header fills for white text. Remove stereotype opacity so
-   small text uses the same readable pair.
-2. Use theme text colors for relationship names, retaining class identity in a
-   colored border. Wrap relationship labels, the legend and toolbar actions.
-3. Give Clear a 44px minimum height and constrain controls to the available width.
-   Return focus to the selected graph card, or the named heading in list mode.
-4. Pass 22 focused checks and an independent eight-context browser review: minimum
-   header ratio 5.02:1, no clipped toolbar, and Enter/Space/list/fullscreen focus
-   restoration. Parent integration repeats the complete KV workflow and probe.
-
-### 6. Preventative Measures
-
-Verify text/fill pairs independently of identity colors. Test selection states,
-not only the initial empty toolbar, and include both graph and relationship views.
-Any control that removes itself needs an intentional stable focus destination.
-Keep the transcript, graph semantics and class colors; accessibility changes must
-not discard the information or require every learner to use the same view.
-
-## RCA-113: Async Tests Observed Intermediate States Before the Required Outcome
-
-### 1. Overview & Severity
-
-Medium for regression reliability. The full frontend suite intermittently rejected
-correct lazy-navigation behavior because it observed heading insertion before
-React's effect assigned focus. A later run exposed the same postcondition mistake
-in simulation recovery: clearing an error did not mean reset had been acknowledged.
-No application behavior was changed.
-
-### 2. Symptoms & Error Logs
-
-The 737-case review run reported 736 passes and one failure in
-`learningLessons.test.jsx`: Constructors and Initialization was present, but
-`expect(element).toHaveFocus()` observed BODY. The new class-diagram checks passed.
-Evidence is retained in `/home/prem/validation/lld-kv-sim/review-vitest.log`.
-A later 739-case run passed 738 cases but observed Next disabled immediately after
-error clearance in `kvSimulation.test.jsx`; the reset response was still pending.
-A subsequent 756-case CI run observed an unpublished completion mark in raw
-storage before the lesson visit effect had persisted normalized progress.
-
-### 3. Root Cause
-
-`findByRole` waits for a heading to exist. `LessonContent` assigns focus in
-`useEffect`, which is a separate observable condition. An immediate focus assertion
-after the DOM query raced that effect under load. The same assertion pattern was
-used at three heading transitions. Simulation reset clears the prior error before
-awaiting its response, so disappearance of the alert is also an intermediate state.
-Likewise, rendering normalized lesson state precedes the visit effect's storage
-commit; a rendered textbox does not prove raw storage has been rewritten.
-
-### 4. Diagnostic Commands
-
-```bash
-cd frontend
-npx vitest run src/__tests__/learningLessons.test.jsx --maxWorkers=1
-npx vitest run src/__tests__/kvSimulation.test.jsx --maxWorkers=1
-npx vitest run --maxWorkers=1
-```
-
-### 5. Step-by-Step Resolution
-
-1. Inspect the failing BODY/heading assertion and the existing focus effect.
-2. Use Testing Library `waitFor` around the unchanged focused-heading expectation
-   at the three transitions. Missing focus still fails the test.
-3. Pass all 18 focused learning-journey checks. Keep existing timeouts, browser
-   behavior, route logic and test assertions; no arbitrary sleeps were introduced.
-4. Wait for Next to become enabled after reset acknowledgement, rather than using
-   earlier error clearance as proof of completion. Retain the error and busy guards.
-5. Wait for the unchanged raw-storage cleanup expectation in the unpublished-mark
-   test. Keep progress normalization and application behavior unchanged; verify the
-   focused journey and full frontend suites again before merging.
-
-### 6. Preventative Measures
-
-Wait for the actual user-visible postcondition of asynchronous navigation, rather
-than assuming DOM insertion means all effects have run. Preserve focus assertions
-and their default timeout instead of removing them or treating reruns as the fix.
-Browser keyboard/navigation checks independently verify the runtime behavior.
-
-## RCA-114: Large Valid Expiry Timestamps Were Misreported as Unknown Writes
-
-### 1. Overview & Severity
-
-Medium. Java's valid timestamp range exceeds both JavaScript's precise integer
-range and Date's supported range. Metadata display limits must not turn a valid
-write acknowledgement into an unknown outcome or make the value inaccessible.
-
-### 2. Symptoms & Error Logs
-
-A TTL of 10,000,000,000,000 seconds passes the UI's whole-number validation and
-Java's checked arithmetic. Its successful response has an expiry beyond the
-browser's precise numeric range. Two pre-fix cases failed: the unsafe integer
-blocked the acknowledged record and further writes; a safe integer outside Date's
-range appeared as an unlabeled number. Red/green evidence is retained in
-`/home/prem/validation/lld-kv-sim/expiry-red.log` and `expiry-green.log`.
-
-### 3. Root Cause
-
-The whole-record validator treated expiry precision as a prerequisite for displaying
-value/version. Its exception flowed into mutation failure handling despite a valid
-acknowledgement. The date formatter's fallback also printed epoch milliseconds
-under a UTC-date label without explaining the unsupported display range.
-
-### 4. Diagnostic Commands
-
-```bash
-cd frontend
-npx vitest run src/__tests__/kvWorkspace.test.jsx src/__tests__/kvSimulation.test.jsx --maxWorkers=1
-node /home/prem/validation/lld-kv-sim/browser-review.cjs
-```
-
-The browser verifier sends the large-TTL SET and confirmed DELETE through the real
-Java controller/service in MockMvc. It uses no deployed mutations or listening server.
-
-### 5. Step-by-Step Resolution
-
-1. Accept a finite integral expiry as valid metadata independently of whether the
-   browser can render its exact number/date. Keep value/version schema validation.
-2. Share a presentation formatter between live and sandbox views. For unsafe JSON
-   integers, say that the precise timestamp cannot be represented; never print a
-   rounded number as exact. For safe integers outside Date range, show the exact
-   epoch milliseconds with their unit and explain the date limit.
-3. Preserve the confirmed value, version and normal write/delete controls after
-   acknowledgement. Do not change Java's expiry policy or infer readability locally.
-4. Pass both added range cases and all 25 focused live/simulation checks, including
-   confirmed deletion after the acknowledged write.
-
-### 6. Preventative Measures
-
-Separate optional metadata presentation from mutation outcome. Exercise both numeric
-precision and date-format limits at the API/browser boundary, not only TTL overflow
-inside Java. Never replace an explicit acknowledgement with a warning about network
-uncertainty solely because a timestamp cannot be formatted.
-
-## RCA-115: ATM Live State Was Lost and Operations Could Overlap
-
-**Overview & Severity** — Medium. The live terminal could lose its displayed session
-on tab departure, repeat monetary requests, or replace newer data with an old read.
-
-**Symptoms & Error Logs** — The original implementation failed ten initial behavioral
-checks: an inventory outage appeared as zero cash, pending actions could repeat,
-read/eject failures were silent, and tab return discarded the session. PIN, amount
-and strategy controls lacked associated form labels. Evidence is retained outside
-the repository in `/home/prem/validation/lld-atm-live/`.
-
-**Root Cause** — The child tab owned state while Java's terminal outlived it.
-Async handlers lacked a synchronous operation guard and request lifetime identity;
-live API wrappers dropped cancellation options. Failed reads only logged errors.
-
-**Diagnostic Commands** — Inspect `AtmController`, `AtmService`, initializer and
-typed exceptions; run `npx vitest run src/__tests__/atmLiveWorkspace.test.jsx
-src/__tests__/atmLiveApi.test.js` from `frontend`. The agent also ran shared API,
-accessibility and status suites (43 focused cases), scoped lint and production build.
-`node /home/prem/validation/lld-atm-live/browser-probe.cjs` checks eight built-browser
-contexts using contract-shaped fixtures, not Java execution or a deployed backend.
-
-**Step-by-Step Resolution** — Retain confirmed state in a hook owned by `AtmPage`;
-activate requests only while the live child is present. Guard mutations before
-React rerenders, invalidate pre-mutation reads, forward abort signals and discard
-stale results. Preserve drafts, receipts and good snapshots with explicit retries.
-Associate form labels, focus results and errors, and contain the live layout in
-both themes. Interrupted writes remain uncertain and are never automatically replayed.
-
-**Preventative Measures** — Keep behavioral and transport regression tests; repeat
-keyboard, theme and narrow-screen checks when controls change. Browser abort does
-not roll back Java. No live session-read endpoint or idempotency key exists. Source
-inspection also found missing positive/finite deposit validation in Java; that
-separate backend follow-up remains pending and is outside this frontend fix.
-
-## RCA-116: ATM Requests Could Corrupt Balances or Debit More Than the Dispensed Notes
-
-### 1. Overview & Severity
-
-High for the demo's money/state consistency. Invalid deposits could reduce or poison
-balances. Withdrawal validation ran after narrowing a double to int, allowing a
-different account debit from the physical notes dispensed.
-
-### 2. Symptoms & Error Logs
-
-The new 77-case real-service/MockMvc suite originally reported 62 assertion failures,
-14 errors and one pass. A ₹500.25 withdrawal could debit ₹500.25 while dispensing
-₹500; negative/non-finite deposits were accepted. Missing/null request fields could
-throw NPE, and typed string maps could coerce numeric credentials into strings.
-A null service-level dispense mode could fail after the debit and leave DISPENSING.
-Logs: `/home/prem/validation/lld-atm-validation/red-behavior.log`.
-
-### 3. Root Cause
-
-Controllers called `toString`/`parseDouble` on unvalidated values. The service cast
-withdrawals before checking divisibility and lacked positive/finite deposit and
-resulting-balance checks. Invalid mode selection was deferred until cash dispensing.
-Simulation reused the same permissive narrowing without the live amount check.
-
-### 4. Diagnostic Commands
-
-Inspect `AtmController`, `AtmService`, `CashDispenser` and the strategy factory. Run
-`mvn -Dtest=AtmRequestValidationTest test` from `backend`. Recheck the fix with
-`mvn -Dtest=AtmRequestValidationTest,AtmServiceTest,AtmConcurrencyTest,DomainExceptionContractTest test`.
-No application server is required: requests execute through real MockMvc controllers,
-the global advice, service, repositories and dispenser strategies.
-
-### 5. Step-by-Step Resolution
-
-1. Require actual JSON numbers and nonblank string fields; preserve omitted/null
-   HTTP mode as the existing MINIMIZE_NOTES default. Reject unknown/mistyped modes.
-2. Add `InvalidAtmRequestException` under `AtmException` with `@ResponseStatus(400)`;
-   keep the shared `ErrorResponse` contract.
-3. Validate finite positive amounts and exact ₹100 withdrawal divisibility/range
-   before narrowing, debiting, changing session state or appending simulation events.
-4. Validate PIN shape before insertion or consuming failed attempts. Check finite
-   resulting deposit balance under the account lock before mutation.
-5. Pass all 104 focused cases, including the 77 new regressions and existing ATM,
-   concurrent withdrawal and domain-exception checks. Assert rejected requests leave
-   balances, inventory, transaction history, session and sandbox snapshots unchanged.
-
-### 6. Preventative Measures
-
-Retain HTTP and direct-service boundary tests, including fractional/out-of-range
-withdrawals, non-finite amounts, overflow and invalid modes. Keep valid fractional
-deposits, both strategies and live/sandbox isolation covered. Validate the original
-amount before narrowing. Full session/snapshot/simulation UX review remains separate;
-this fix does not establish overall ATM module completion.
-
-## RCA-117: A WSL Instance Restart Terminated Validation and Agent Handles
-
-### 1. Overview & Severity
-
-Medium for verification reliability. A WSL instance restart interrupted validation;
-incomplete logs could not be treated as passing evidence. Source edits survived.
-
-### 2. Symptoms & Error Logs
-
-The pending tool call was aborted. Later `write_stdin` returned `Unknown process id`
-for the prior Maven/frontend handles, and agent lookups returned not found. Process
-inspection found none of the earlier Java/Node jobs. Kernel logs recorded
-`systemctl poweroff did not terminate the instance in 10000 ms, calling reboot(RB_POWER_OFF)`.
-Evidence: `/home/prem/validation/lld-atm-validation/wsl-restart.log`.
-
-### 3. Root Cause
-
-The WSL instance lifecycle ended the process/agent runtime independently of Git
-worktree storage. The initiator of shutdown is not established by the logs; neither
-an application defect nor an out-of-memory cause has been demonstrated.
-
-### 4. Diagnostic Commands
-
-Use `ps -eo pid,ppid,etime,args`, re-poll the original `write_stdin` handles, inspect
-`git status --short` in each isolated worktree, and read `dmesg --level=err,warn`.
-Inspect test summaries rather than assuming that a present log/report is complete.
-
-### 5. Step-by-Step Resolution
-
-1. Confirm the original processes and handles are missing before restarting work.
-2. Preserve all existing source files, staged changes and worktree branches.
-3. Restore bounded lesson review tasks from those files; avoid repeating authorship.
-4. Resume ATM validation with bounded JVM heaps and fewer concurrent compilation
-   jobs. The resumed focused run completes with 104 passes; interrupted logs remain
-   distinct from successful evidence. Restart the incomplete frontend verification.
-
-### 6. Preventative Measures
-
-Checkpoint changes and evidence in isolated worktrees. Poll confirmed live jobs
-instead of spawning duplicate compilers after observation timeouts. Bound heavy
-compilation concurrency on a shared host. A runtime restart requires renewed proof,
-not a pass inferred from previous intent or a partially written report.
-
-## RCA-118: ATM Teaching Claims Exceeded Implemented Workflow Contracts
-
-### 1. Overview & Severity
-
-Medium for teaching accuracy. Design, diagram and sequence data overstated state
-transition enforcement, rollback, entity behavior and snapshot guarantees. The
-teaching audit is resolved in those data files; broader runtime gaps stay open.
-
-### 2. Symptoms & Error Logs
-
-Teaching described universal state gating and implied stronger transaction and
-snapshot semantics than Java implements. Source inspection found direct setState
-and simState writes, separate locks, shallow snapshots and no general rollback.
-The audit commit also documented the then-current greedy false negatives; after
-the exact-planner integration those statements and the int total became stale.
-There was no single runtime exception for this documentation drift. Scoped browser
-checks also found 345px horizontal overflow at 320px from the sequence description’s
-unbroken class-and-test-method identifier; screenshot and DOM evidence are retained
-in the integration validation directory.
-
-### 3. Root Cause
-
-Pattern names and intended architecture were treated as guarantees without
-following actual call paths, lock ownership, mutation order and return aliases.
-Teaching data can drift when an audited implementation subsequently changes.
-
-### 4. Diagnostic Commands
-
-Compare `AtmService`, `CashDispenser`, session state types, controller, models and
-`AtmConcurrencyTest` against `frontend/src/data/{design,diagrams,sequences}/atm.js`.
-Search `rg -n "greedy|Greedy|chain|Chain|heuristic|getTotalCashAvailable"` in ATM
-source/teaching/UI. Run design-data coverage and the full frontend suites. Logs
-and scoped browser evidence: `/home/prem/validation/lld-atm-exact-integrated/`.
-
-### 5. Step-by-Step Resolution
-
-1. Cherry-pick 67018a6e175156a6b1bb066f875e852588d851ba, changing only its
-   three ATM design/diagram/sequence files.
-2. Retain distinctions between guarded insert/auth/eject and direct money-phase
-   writes, account/cassette locks and sessionLock, specific InsufficientCash
-   compensation and general recovery, and separate sandbox/live behavior.
-3. Update affected dispensing requirements, method descriptions, strategy mapping,
-   planner node/edges, complexity limits, regression examples and long cash return.
-   Preserve the live race sequence fixture and distinguish its sufficient-stock
-   assumption from the separate exact-plan regressions.
-4. Replace only the stale Greedy mode labels in the live and simulation selectors
-   with Exact; retain the legacy Java class name and explain its mapping. No
-   Chain of Responsibility label exists in these scoped ATM views.
-5. Use a readable same-account test description in the sequence prose and keep the
-   exact method mapping in a source comment. This removes the 320px overflow
-   without changing shared diagram rendering or the live workspace.
-6. Full frontend: 838 tests across 57 files passed with one worker. Lint passed
-   (zero errors, 14 existing warnings), and final production build/chunk budgets
-   passed (entry 313,174 bytes; largest non-entry 57,287 bytes). A final targeted
-   data/workspace recheck passed 397 cases. The preceding supplemental run hit an
-   intermittent existing balance-retry focus assertion (input held focus instead
-   of Retry); preserve its failure log and treat that reliability gap as open.
-7. Scoped browser evidence: four contexts (light/dark × 320/1280), 32 checked
-   views plus four layout-follow-up observations and 92 actual Java MockMvc HTTP
-   requests over stdin. Both modes rendered the exact ₹600/₹500 plans. Updated
-   objectives, long signature, planner node, sequence and open limitations were
-   checked in the built UI. The teaching/app/sequence checks had no page overflow
-   or page errors; the simulation label was checked separately. Its existing
-   320px account/card panel overflow is 149px with both the new Exact label and
-   the legacy Greedy label, and remains open. Evidence: `browser-results.json`,
-   `browser.log`, screenshots, DOM overflow records and `frontend-*.log` in the
-   integration directory. Built assets were copied to a separate stable snapshot
-   before the final browser run. Browser route fulfillment does not verify hosted
-   MIME/cache/304 behavior, a deployed API, or physical delivery.
-
-### 6. Preventative Measures
-
-Map teaching claims to actual Java calls and tests; absence of a dangling edge or
-passing frontend shape tests does not prove concurrency semantics. Keep partial
-state enforcement, concurrent session changes, sandbox workflow authorization,
-shallow/mixed snapshots, PIN exposure, double-valued money, unbounded events and
-the simulation race walkthrough, mobile simulation layout and intermittent live
-focus-test reliability as open follow-ups. This audit does not publish
-the capstone, redesign the live workspace, or provide hosted/full ATM signoff.
-
-## RCA-119: A KV Lifecycle Test Confused Task Completion with Thread Death
-
-### 1. Overview & Severity
-
-Medium for verification reliability. The full 2622-case backend run failed one
-existing KV lifecycle assertion despite completed worker tasks and a correctly
-blocked reset. ATM request regressions passed.
-
-### 2. Symptoms & Error Logs
-
-`interruptedCoordinatorJoinsWorkersBeforeResetCanBegin` failed at the immediate
-`workers.stream().noneMatch(Thread::isAlive)` check. Earlier latch, interruption,
-reset-blocking and coordinator-completion assertions passed. Evidence:
-`/home/prem/validation/lld-atm-validation/backend-full.log`.
-
-### 3. Root Cause
-
-The coordinator waits for executor task termination. The test then asserted the
-stronger condition that captured physical threads were already dead, without
-joining them. OpenJDK 17 `processWorkerExit` calls `tryTerminate` before returning
-from the worker, leaving a small observation window. The
-[ExecutorService contract](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/ExecutorService.html#isTerminated())
-covers completed tasks; the
-[OpenJDK implementation](https://github.com/openjdk/jdk17u/blob/master/src/java.base/share/classes/java/util/concurrent/ThreadPoolExecutor.java)
-explains why that is not an immediate `Thread.isAlive` guarantee.
-
-### 4. Diagnostic Commands
-
-Inspect the failing source line, `KvStoreSimulation.stopAndJoin` and the JDK worker
-exit path. Run `mvn -Dtest=KvStoreSimulationLifecycleTest test`. The original run
-and JDK source excerpt are retained in `/home/prem/validation/lld-atm-validation/`.
-
-### 5. Step-by-Step Resolution
-
-Join each captured worker with the existing 3000 ms completion bound, then assert
-it is no longer alive. Preserve the earlier latch-driven proof that reset cannot
-proceed while CAS tasks drain, coordinator interruption, final event check and all
-cleanup. All 14 focused lifecycle cases pass. No production code, test timeout,
-skip or race-safety expectation changed.
-
-### 6. Preventative Measures
-
-Wait for the exact lifecycle being asserted. Executor task completion and physical
-thread termination are separate observations; use task latches for mutation safety
-and `Thread.join` when checking thread death. A rerun alone does not resolve an
-unsynchronized assertion.
-
-## RCA-120: ATM Greedy Policies Rejected Feasible Withdrawals
-
-### 1. Overview & Severity
-
-High for ATM dispensing correctness. Both registered note policies could reject
-valid requests despite an exact in-stock combination. Inventory totals could
-overflow int and falsely report insufficient cash. Resolved for the four supported
-denominations; this is not whole-module ATM signoff.
-
-### 2. Symptoms & Error Logs
-
-Largest-first failed ₹600 with one ₹500 and three ₹200 notes, no ₹100 notes.
-Smallest-first failed ₹500 with one each of ₹100/₹200/₹500. A cassette whose
-value exceeded Integer.MAX_VALUE could fail its total-cash admission check.
-Prepared regression/oracle evidence was revalidated after integrating main 1292415.
-Logs for this integration live in `/home/prem/validation/lld-atm-exact-integrated/`.
-
-### 3. Root Cause
-
-Single-pass greedy choices cannot establish bounded-change feasibility for this
-cassette. Opposite traversal orders did not repair the missing search. The cash
-sum also multiplied and accumulated int counts/values as int.
-
-### 4. Diagnostic Commands
-
-Inspect `ExactDenominationPlanner`, both strategy wrappers and `CashDispenser`.
-Run `MAVEN_OPTS=-Xmx512m mvn -B -ntp -DargLine=-Xmx512m -Dtest="com.lld.atm.dispenser.*Test" test`.
-Run the complete bounded Maven test/package and one-worker frontend suites, lint,
-build and chunk budgets. Browser evidence must use the built worktree assets and
-real Java MockMvc responses over stdin, without application servers.
-
-### 5. Step-by-Step Resolution
-
-1. Rebase prepared commit 95c6c88 onto origin/main 1292415.
-2. Delegate both policies to the shared exact planner. Decompose counts into
-   residues and ₹2000 bundles of 1/4/10/20 notes: at most 800 residue vectors,
-   then four policy-ordered bundle-allocation steps per vector. Every feasible
-   plan has this decomposition; equal-value bundles make that allocation optimal
-   for a fixed residue vector. Compare complete candidates globally.
-3. Minimize total count for MINIMIZE_NOTES, with larger-note lexicographic ties.
-   For CONSERVE_LARGE_NOTES minimize ₹2000, then ₹500, then ₹200 usage; do not
-   claim it minimizes total count. Keep the legacy Greedy class name compatible.
-4. Keep plan/deduction within the existing cassette lock. Use long cash products
-   and sums, reject negative/null restocks and per-denomination count overflow.
-5. Verify against independent enumeration (22,016 small-inventory comparisons
-   plus 766 bundle-boundary comparisons), extreme amounts/counts, detached maps,
-   unchanged inventory on rejection and contested exact withdrawals. Add real
-   MockMvc regressions for both stranded-remainder cases, cash-failure balance
-   compensation and the serialized long cash total.
-6. Validation on main 1292415: 40 focused dispenser cases (including five new
-   MockMvc cases); full backend 2,752 cases, including 147 ATM cases; no backend
-   failures/errors/skips. The original 58-case dispenser/service/concurrency
-   grouping is now 63 cases within that full run. Maven/test heaps were 512 MiB.
-   `backend-focused.log`, `backend-full.log`, `atm-test-counts.log` and
-   `backend-package.log` retain the evidence. JAR packaging passed separately
-   with tests skipped after the complete passing suite.
-
-### 6. Preventative Measures
-
-The proof covers only the fixed ₹2000/₹500/₹200/₹100 list and positive int amounts
-in ₹100 steps with valid non-negative int stock. Revisit decomposition, bounds,
-objectives and oracle tests before changing denominations. Preserve separate
-session/account coordination, sandbox authorization/snapshot and recovery issues
-as open; dispenser and scoped browser checks do not resolve them.
 
 ## RCA-122: Catalog bookmarks could overwrite newer lesson notes
 
@@ -8667,6 +8662,7 @@ that a subsequent metadata action preserves the in-session notes.
 Keep metadata actions covered by concurrent-tab and quota-failure regressions.
 This is not cross-tab transaction isolation: simultaneous writers remain subject
 to localStorage's last-write behavior. No cross-device synchronization is claimed.
+
 
 ## RCA-123: Browser validation read assets while Vite replaced the build directory
 
@@ -8707,6 +8703,7 @@ Record build provenance and per-context results so a partial run is distinguisha
 from a full pass. Local intercepted assets still do not prove deployed MIME types
 or hosted backend availability; verify those separately after release.
 
+
 ## RCA-124: A visited Next suggestion lost its catalog focus target
 
 ### 1. Overview & Severity
@@ -8745,6 +8742,7 @@ Navigation tests must resolve the action's state-changing effects. A stable cont
 ID is not stable semantic identity when its destination changes. Keep both the
 last-unreviewed and additional-unreviewed cases in the regression suite.
 
+
 ## RCA-125: ATM sandbox resource cards expanded the mobile page
 
 ### 1. Overview & Severity
@@ -8782,6 +8780,7 @@ A responsive outer grid does not override descendants' intrinsic minimum widths.
 Use scoped shrinkable tracks and wrapped values, and keep overflow assertions
 strict rather than exempting a known failing simulation view. This layout change
 does not certify sandbox state/race fidelity or the full ATM workflow.
+
 
 ## RCA-126: ATM sandbox snapshots and request burst reported stale results
 
@@ -8839,47 +8838,6 @@ serialization. Keep detached historical responses and explicit failed-read
 recovery in regression coverage. Full module and hosted integration review remain
 separate gates; this sandbox does not introduce idempotency or a durable ledger.
 
-## RCA-127: Class model viewer skipped a heading level
-
-### 1. Overview & Severity
-Medium accessibility defect. Each learning class-model section used h2 followed
-by the shared viewer's fixed h4, skipping h3 in the structural outline. This was
-reported as moderate heading-order by axe during the Class Diagram lesson review.
-
-### 2. Symptoms & Error Logs
-The prepared lesson's four browser contexts reported the viewer title at h4 after
-its h2 section title. The same component served all published learning models.
-The original review is retained under
-`/home/prem/validation/lld-class-diagram-sidecar/`; heading-specific verification
-belongs to `diagramViewerHeadings.test.jsx` and the viewer-heading sidecar.
-
-### 3. Root Cause
-DiagramViewer assumed its caller had an h3 title, as the module ClassDiagram and
-SequenceDiagram do. LessonClassModel has an h2 section title, so that fixed level
-was inappropriate when the shared viewer was reused there.
-
-### 4. Diagnostic Commands
-`rg -n 'DiagramViewer|<h3' frontend/src/components/ClassDiagram.jsx frontend/src/components/SequenceDiagram.jsx`
-confirms existing module contexts. `npx vitest run src/__tests__/diagramViewerHeadings.test.jsx`
-checks native heading levels, invalid-input fallback and fullscreen accessible names.
-The frozen browser sidecar covers36 model/theme cases, including the prepared
-lesson, with no heading-order violations inline or in native fullscreen.
-
-### 5. Step-by-Step Resolution
-1. Add a validated headingLevel input to DiagramViewer, retaining h4 by default
-   for existing module h3 contexts.
-2. Set headingLevel3 in LessonClassModel beneath its h2 section title.
-3. Keep the same native heading, ID/accessible-name relationship, appearance and
-   fullscreen/zoom/focus controls; do not hide meaningful titles to silence axe.
-4. Verify shared module defaults, class-model context, invalid-level fallback,
-   native modal, Escape and focus return. Broader release checks are recorded
-   on the Class Diagram lesson PR; sidecar tests alone are not full integration.
-
-### 6. Preventative Measures
-Shared components need explicit semantic context when callers have different
-heading hierarchies. Check rendered native headings and modal accessible names,
-not just screenshots or label text. A heading-order check is a scoped automated
-check, not a complete assistive-technology or whole-site accessibility audit.
 
 ## RCA-128: Live ATM transition focus could overwrite a newer focus choice
 
@@ -8934,6 +8892,49 @@ cannot overwrite a later ready-control choice, and test intermediate disabled
 states separately. Use synchronous pre-paint effects only for the small visual
 focus step, not request orchestration or expensive work. Passing a rerun does not
 prove that an intermittent focus failure was fixed.
+
+
+## RCA-127: Class model viewer skipped a heading level
+
+### 1. Overview & Severity
+Medium accessibility defect. Each learning class-model section used h2 followed
+by the shared viewer's fixed h4, skipping h3 in the structural outline. This was
+reported as moderate heading-order by axe during the Class Diagram lesson review.
+
+### 2. Symptoms & Error Logs
+The prepared lesson's four browser contexts reported the viewer title at h4 after
+its h2 section title. The same component served all published learning models.
+The original review is retained under
+`/home/prem/validation/lld-class-diagram-sidecar/`; heading-specific verification
+belongs to `diagramViewerHeadings.test.jsx` and the viewer-heading sidecar.
+
+### 3. Root Cause
+DiagramViewer assumed its caller had an h3 title, as the module ClassDiagram and
+SequenceDiagram do. LessonClassModel has an h2 section title, so that fixed level
+was inappropriate when the shared viewer was reused there.
+
+### 4. Diagnostic Commands
+`rg -n 'DiagramViewer|<h3' frontend/src/components/ClassDiagram.jsx frontend/src/components/SequenceDiagram.jsx`
+confirms existing module contexts. `npx vitest run src/__tests__/diagramViewerHeadings.test.jsx`
+checks native heading levels, invalid-input fallback and fullscreen accessible names.
+The frozen browser sidecar covers36 model/theme cases, including the prepared
+lesson, with no heading-order violations inline or in native fullscreen.
+
+### 5. Step-by-Step Resolution
+1. Add a validated headingLevel input to DiagramViewer, retaining h4 by default
+   for existing module h3 contexts.
+2. Set headingLevel3 in LessonClassModel beneath its h2 section title.
+3. Keep the same native heading, ID/accessible-name relationship, appearance and
+   fullscreen/zoom/focus controls; do not hide meaningful titles to silence axe.
+4. Verify shared module defaults, class-model context, invalid-level fallback,
+   native modal, Escape and focus return. Broader release checks are recorded
+   on the Class Diagram lesson PR; sidecar tests alone are not full integration.
+
+### 6. Preventative Measures
+Shared components need explicit semantic context when callers have different
+heading hierarchies. Check rendered native headings and modal accessible names,
+not just screenshots or label text. A heading-order check is a scoped automated
+check, not a complete assistive-technology or whole-site accessibility audit.
 
 ## RCA-129: ATM live commands used different lifecycle and money lock boundaries
 
@@ -9634,6 +9635,7 @@ behavioral probes. Distinguish evaluation from structural descriptions, and
 avoid inferring purity or concurrency guarantees for arbitrary custom children
 from the built-in immutable condition implementations.
 
+
 ## RCA-144: Fractional lesson field columns split readable desktop labels
 
 ### 1. Overview & Severity
@@ -9677,6 +9679,7 @@ Validate text geometry as well as page overflow. Use shared intrinsic column
 sizing for aligned field lists, retain stacked small-card layouts and complete
 text alternatives, and review existing lessons when shared illustration CSS changes.
 
+
 ## RCA-145: Shared quiz label layout squeezed the pattern practice writing field
 
 ### 1. Overview & Severity
@@ -9716,6 +9719,7 @@ Scope generic control-label rules by their role or override intentional note
 layouts explicitly. Inspect real writing areas, not only overflow and text
 presence; DOM-only form tests do not prove a usable input width.
 
+
 ## RCA-146: Shared state-machine legend described only the original reservation
 
 ### 1. Overview & Severity
@@ -9753,6 +9757,7 @@ Keep domain-specific teaching claims with their authored model. Exercise shared
 viewers with at least two materially different domains; correct geometry and a
 single original model do not prove reusable semantic presentation.
 
+
 ## RCA-147: Workflow context misclassified Coupon's eligibility chain
 
 ### 1. Overview & Severity
@@ -9786,6 +9791,7 @@ Search AGENTS.md, CLAUDE.md and README.md for claim-and-stop contrasts.
 Describe request handling, acceptance, rejection and continuation separately.
 Verify each production chain's own contract before comparing it with other
 linked-handler structures; the common shape does not determine stop semantics.
+
 
 ## RCA-148: Pattern practice prose omitted required construction and request contracts
 
@@ -9830,6 +9836,7 @@ private next declaration. Peer review used plain source reads.
 Audit every named comparison and every exercise input/output against its source
 requirement before marking a phase complete. Validate independent tasks as
 implementable contracts, and distinguish object state from Java inherited members.
+
 
 ## RCA-149: H2O atom failures leaked acquired semaphore permits
 
@@ -10014,6 +10021,29 @@ Update source evidence, lesson prose, coverage and their semantic assertions in
 one integration concern. Run the affected lesson suite after reconciling an
 external source fix, before treating earlier author checks as final release proof.
 
+## RCA-163: Queue trace coverage depended on an optional thread schedule
+
+### 1. Overview & Severity
+Moderate test reliability defect blocking release validation. A valid producer/consumer execution could fail an assertion requiring every possible blocking narration event.
+
+### 2. Symptoms & Error Logs
+The interview release package ran 3490 tests with one failure in BlockingQueueServiceTest.traceCoversEveryEventTypeForASmallContendedRun: a legal schedule omitted empty-queue blocking events. Original report and log are preserved in /home/prem/validation/blocking-queue-trace-coverage/.
+
+### 3. Root Cause
+Capacity one and multiple producers/consumers do not guarantee that both sides encounter a wait. The test confused possible trace paths with mandatory events of every legal run.
+
+### 4. Diagnostic Commands
+Inspect BoundedBlockingQueue, TraceRecorder and the service test. Run the three blocking-queue suites under the shared Maven lock; independently omit each blocked callback in temporary source copies to check the new test detects missing narration.
+
+### 5. Step-by-Step Resolution
+1. Keep service checks for exactly one attempt/success per operation, actual item identities and global FIFO. Preserve both existing stress tests.
+2. Add a real core-queue protocol: fill a capacity-one queue, observe a blocked producer, drain it, then observe an empty-queue consumer before supplying its item. Recorder callbacks only signal; they never wait while holding the queue lock.
+3. Own both non-daemon workers, interrupt and join them in finally, and verify all eight events, occupancy, ordering and monotonic elapsed time.
+4. All 13 focused checks pass. Both isolated omitted-blocked-event controls fail at their expected bounded assertion and leave zero owned workers alive. Full package and pinned-head CI remain required before merge.
+
+### 6. Preventative Measures
+Use controlled synchronization to cover optional concurrency paths. Keep schedule-independent orchestration assertions separate from forced primitive-path coverage; do not retry until a preferred schedule occurs.
+
 ## RCA-155: Interview draft reload rejected valid escaped notes
 
 ### 1. Overview & Severity
@@ -10079,29 +10109,6 @@ Inspect Learn.jsx and catalogNavigation.js; exercise filtered catalog to lesson,
 ### 6. Preventative Measures
 Test navigation after transient state disappears as well as ordinary Back. Reuse validated history context without adding persistence or clearing user progress.
 
-## RCA-163: Queue trace coverage depended on an optional thread schedule
-
-### 1. Overview & Severity
-Moderate test reliability defect blocking release validation. A valid producer/consumer execution could fail an assertion requiring every possible blocking narration event.
-
-### 2. Symptoms & Error Logs
-The interview release package ran 3490 tests with one failure in BlockingQueueServiceTest.traceCoversEveryEventTypeForASmallContendedRun: a legal schedule omitted empty-queue blocking events. Original report and log are preserved in /home/prem/validation/blocking-queue-trace-coverage/.
-
-### 3. Root Cause
-Capacity one and multiple producers/consumers do not guarantee that both sides encounter a wait. The test confused possible trace paths with mandatory events of every legal run.
-
-### 4. Diagnostic Commands
-Inspect BoundedBlockingQueue, TraceRecorder and the service test. Run the three blocking-queue suites under the shared Maven lock; independently omit each blocked callback in temporary source copies to check the new test detects missing narration.
-
-### 5. Step-by-Step Resolution
-1. Keep service checks for exactly one attempt/success per operation, actual item identities and global FIFO. Preserve both existing stress tests.
-2. Add a real core-queue protocol: fill a capacity-one queue, observe a blocked producer, drain it, then observe an empty-queue consumer before supplying its item. Recorder callbacks only signal; they never wait while holding the queue lock.
-3. Own both non-daemon workers, interrupt and join them in finally, and verify all eight events, occupancy, ordering and monotonic elapsed time.
-4. All 13 focused checks pass. Both isolated omitted-blocked-event controls fail at their expected bounded assertion and leave zero owned workers alive. Full package and pinned-head CI remain required before merge.
-
-### 6. Preventative Measures
-Use controlled synchronization to cover optional concurrency paths. Keep schedule-independent orchestration assertions separate from forced primitive-path coverage; do not retry until a preferred schedule occurs.
-
 ## RCA-165: Interview worktree index became zero-filled across a WSL restart
 
 ### 1. Overview & Severity
@@ -10121,7 +10128,7 @@ Inspect /proc/uptime and live process command lines; run git rev-parse HEAD and 
 1. Preserve the exact corrupt index plus a source/working-file tar archive before modifying metadata.
 2. Build a temporary GIT_INDEX_FILE using git read-tree HEAD. Replace only the index; do not reset or overwrite working files.
 3. Confirm recovered status contains the two expected documentation edits. HEAD remains c73baf5; full Git fsck exits zero without findings.
-4. Preserve the empty interrupted log and the first restart failure. Inventory the 99 invalid generated class files, move the entire target directory into the recovery evidence folder, and rebuild cleanly from unchanged sources. Do not delete source or dependency caches. Earlier completed frontend results are not rerun solely because the session interrupted. Final clean package and release checks remain separate gates.
+4. Preserve the empty interrupted log and the first restart failure. Inventory the 99 invalid generated class files, move the entire target directory into the recovery evidence folder, and rebuild cleanly from unchanged sources. Do not delete source or dependency caches. Earlier completed frontend results are not rerun solely because the session interrupted. The final clean Maven package passes 3491 tests /367 suites with zero failures/errors/skips and successful JAR packaging. CI and deployed checks remain release gates.
 
 ### 6. Preventative Measures
 Keep branch commits and independent source backups before metadata recovery. Verify process state after interruption instead of treating a timeout as termination. Diagnose missing index metadata separately from object/source integrity; never use a hard reset to recover staging metadata or guess an external restart cause.
