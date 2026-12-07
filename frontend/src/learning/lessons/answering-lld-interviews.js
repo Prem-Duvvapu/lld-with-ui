@@ -11,7 +11,7 @@ import snapshots from '../examples/interview-snapshots.json';
 export default {
   "id": "answering-lld-interviews",
   "summary": "Build an interview answer from agreed scope and observable invariants through contracts, interactions, failures, concurrency, tests and tradeoffs. Practise explaining evidence instead of collecting pattern names.",
-  "prerequisites": "How to Learn LLD, SOLID Pictures and Code through SOLID Code, Class Diagram, Sequence Diagram, and Race Conditions and Critical Sections. Use their responsibilities, behavioral contracts, typed relationships, ordered calls and complete critical sections.",
+  "prerequisites": "How to Learn LLD, SOLID Code, Class Diagram, Sequence Diagram, and Race Conditions and Critical Sections. Use their responsibilities, behavioral contracts, typed relationships, ordered calls and complete critical sections.",
   "objectives": [
     "Use the ten-step framework to turn an ambiguous brief into a bounded, testable design.",
     "Trace a complete Parking answer while distinguishing the standalone teaching model from inspected application behavior.",
@@ -37,11 +37,11 @@ export default {
     },
     {
       "title": "4. Responsibilities",
-      "text": "Assign admission, ticket identity, open/closed validation and coherent counters to InterviewParkingLot because those rules need one consistent view. ParkingTicket and ParkingSnapshot are immutable values, not active transaction coordinators. The CLI client supplies requests and prints results. Begin with a plain sequential available-count baseline; introduce the shared owner only when receipts and concurrent requests require it. No Strategy is justified while the agreed policy has one flat fee."
+      "text": "Assign admission, ticket identity, open/closed validation and coherent counters to InterviewParkingLot because those rules need one consistent view. ParkingTicket and ParkingSnapshot are immutable values, not active transaction coordinators. The CLI client supplies requests and prints results. Begin with the shown plain sequential available-count baseline: one entry and exit restore the count, but it has no receipt identity, full-lot rejection or concurrent-call contract. Introduce the shared owner when those requirements are agreed. No Strategy is justified while the agreed policy has one flat fee."
     },
     {
       "title": "5. Contracts",
-      "text": "enter requires a nonblank exact vehicle label and available capacity, then returns a new immutable open ticket. preview requires an existing open ticket and returns its receipt without mutation. completeExit replaces an open receipt with a closed value and frees one bay; a repeated call throws. ticket reads retained open or closed receipts. snapshot copies counts while holding the lock. Negative configuration, invalid IDs and missing IDs are IllegalArgumentException; full or closed conflicts are IllegalStateException in this teaching CLI, not HTTP contracts."
+      "text": "enter requires a nonblank exact vehicle label and available capacity, then returns a new immutable open ticket. preview requires an existing open ticket and returns its receipt without mutation. completeExit replaces an open receipt with a closed value and frees one bay; a repeated call throws. ticket reads retained open or closed receipts. snapshot copies counts while holding the lock. Public record constructors also accept valid caller-created values; such a value is not proof that this lot issued it. Commands take a lot-local ID, not a client-supplied receipt to trust. Negative configuration, invalid IDs and missing IDs are IllegalArgumentException; full or closed conflicts are IllegalStateException in this teaching CLI, not HTTP contracts."
     },
     {
       "title": "6. Interactions",
@@ -49,7 +49,7 @@ export default {
     },
     {
       "title": "7. Failures",
-      "text": "Try a full-lot admission and verify both the failure and unchanged counts/next successful ID. Try an unknown or already closed ticket and verify no extra bay is released. Math.incrementExact computes ID/completed successors before assignment. Immutable returned values keep earlier snapshots readable after later operations. This model neither calls external providers nor claims recovery from out-of-memory errors. A real charge-before-release flow needs idempotency, failure reconciliation and recovery requirements; rejecting repeat exits is not a complete distributed retry policy."
+      "text": "Try a full-lot admission and verify both the failure and unchanged counts/next successful ID. Try an unknown or already closed ticket and verify no extra bay is released. Math.incrementExact computes the long ID and int completed-count successors before assignment; overflow throws ArithmeticException without publishing a receipt or counter change. Exhaustion is an explicit numeric limit, not automatic wraparound or a claim of unbounded operation. Immutable returned values keep earlier snapshots readable after later operations. This model neither calls external providers nor claims recovery from out-of-memory errors. A real charge-before-release flow needs idempotency, failure reconciliation and recovery requirements; rejecting repeat exits is not a complete distributed retry policy."
     },
     {
       "title": "8. Concurrency",
@@ -61,7 +61,7 @@ export default {
     },
     {
       "title": "10. Tradeoffs",
-      "text": "One lot-wide lock is easy to explain but serializes independent activity. Receipts remain strongly retained without a history bound, and state disappears on restart. If time-based pricing is approved, separate and test a fee policy rather than inventing all rates now; if physical spot compatibility is approved, add spot identity and search-and-claim ownership. Multiple independent lots can remain separate until a global quota is required. Finish by restating scope, guarantees, one rejected scenario and the next requirement to clarify; a pattern name is optional evidence of a justified responsibility."
+      "text": "One lot-wide lock is easy to explain but serializes independent activity. Receipts remain strongly retained without a history bound, and state disappears on restart. If time-based pricing is approved, separate and test a fee policy rather than inventing all rates now; if physical spot compatibility is approved, add spot identity and search-and-claim ownership. Multiple independent lots can remain separate until a global quota is required. Introduce a pattern only if its responsibility earns the extra structure. Finish by restating scope, guarantees, one rejected scenario and the next requirement to clarify; a pattern name is optional evidence of a justified responsibility."
     },
     {
       "title": "Reconcile the answer with the real Parking module",

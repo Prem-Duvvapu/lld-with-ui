@@ -28,12 +28,12 @@ class InterviewLessonExampleTest {
         for (String name : List.of("InterviewParkingLot.java","ParkingTicket.java","ParkingSnapshot.java","InterviewWalkthrough.java","InterviewDemo.java"))
             args.add(EXAMPLES.resolve("interview/" + name).toString());
         assertEquals(0,ToolProvider.getSystemJavaCompiler().run(null,null,null,args.toArray(String[]::new)));
-        Path source=classes.resolve("IndependentClient.java");
+        Path source=classes.resolve("InterviewClient.java");
         Files.writeString(source,CLIENT);
         assertEquals(0,ToolProvider.getSystemJavaCompiler().run(null,null,null,"--release","17","-classpath",
                 classes.toString(),"-d",classes.toString(),source.toString()));
         loader=new URLClassLoader(new java.net.URL[]{classes.toUri().toURL()});
-        client=loader.loadClass("IndependentClient");
+        client=loader.loadClass("InterviewClient");
     }
     @AfterAll static void closeLoader() throws Exception { if(loader!=null) loader.close(); }
     @AfterEach void noExampleOwnedWorkerLeaks() {
@@ -42,6 +42,8 @@ class InterviewLessonExampleTest {
     }
     @Test void independentInputStateAndFailureBoundaries() throws Exception { client.getMethod("boundaries").invoke(null); }
     @Test void independentOwnershipContentionAndCleanup() throws Exception { client.getMethod("ownership").invoke(null); }
+    @Test void checkedCounterExhaustionPreservesPublishedState() throws Exception { client.getMethod("overflow").invoke(null); }
+    @Test void walkthroughReturnsImmutableIndependentRecordedValues() throws Exception { client.getMethod("walkthrough").invoke(null); }
     @Test void predictionHasOperationalEvidence() throws Exception { client.getMethod("prediction").invoke(null); }
 
     @Test void cliOutputMatchesWithOnlyCrLfNormalization() throws Exception {
@@ -61,7 +63,8 @@ class InterviewLessonExampleTest {
         }
     }
     @Test void everyRecordedLabelTypeAndScalarComesFromRealCalls() throws Exception {
-        JsonNode actual=JSON.valueToTree(client.getMethod("replay").invoke(null));
+        // JSON numbers do not retain Java int/long wrapper widths. Compare serialized values.
+        JsonNode actual=JSON.readTree(JSON.writeValueAsString(client.getMethod("replay").invoke(null)));
         JsonNode recorded=JSON.readTree(EXAMPLES.resolve("interview-snapshots.json").toFile());
         assertEquals(5,recorded.size()); assertEquals(recorded.size(),actual.size());
         for(int step=0;step<recorded.size();step++) {
@@ -84,7 +87,13 @@ class InterviewLessonExampleTest {
             }
         }
     }
-    @ParameterizedTest @ValueSource(strings={"void bypass(InterviewParkingLot c) { c.active = 0; }","void bypass(InterviewParkingLot c) { c.lock.unlock(); }"})
+    @ParameterizedTest @ValueSource(strings={
+        "void bypass(InterviewParkingLot c) { c.active = 0; }",
+        "void bypass(InterviewParkingLot c) { c.lock.unlock(); }",
+        "void bypass(InterviewParkingLot c) { c.sequence = 0; }",
+        "void bypass(InterviewParkingLot c) { c.tickets.clear(); }",
+        "void bypass(ParkingTicket c) { c.closed = true; }",
+        "void bypass(ParkingSnapshot c) { c.active = 0; }"})
     void externalClientsCannotBypassPrivateState(String member) throws Exception {
         Path source=scratch.resolve("Probe.java");
         Files.writeString(source,"import com.lld.learning.examples.interview.*; public class Probe { " + member + " }");
@@ -135,13 +144,19 @@ class InterviewLessonExampleTest {
                 catch (InterruptedException e) { Thread.currentThread().interrupt(); throw new AssertionError(e); }
             }
             static void workers(Runnable... actions) throws Exception {
+                var ready = new CountDownLatch(actions.length);
+                var start = new CountDownLatch(1);
                 var failure = new java.util.concurrent.atomic.AtomicReference<Throwable>();
                 var threads = new ArrayList<Thread>();
                 try {
                     for (Runnable action : actions) {
-                        Thread thread = new Thread(() -> { try { action.run(); } catch (Throwable e) { failure.compareAndSet(null,e); } });
+                        Thread thread = new Thread(() -> {
+                            try { ready.countDown(); await(start); action.run(); }
+                            catch (Throwable e) { failure.compareAndSet(null,e); }
+                        }, "interview-owned-" + threads.size());
                         threads.add(thread); thread.start();
                     }
+                    await(ready); start.countDown();
                     long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(4);
                     for (Thread thread : threads) {
                         long remaining = end - System.nanoTime();
@@ -150,6 +165,7 @@ class InterviewLessonExampleTest {
                     }
                     if (failure.get()!=null) throw new AssertionError(failure.get());
                 } finally {
+                    start.countDown();
                     boolean interrupted = Thread.interrupted();
                     for (Thread thread : threads) thread.interrupt();
                     for (Thread thread : threads) {
@@ -190,10 +206,15 @@ class InterviewLessonExampleTest {
           reject(IllegalStateException.class, () -> lot.preview(a.id()));
           var prior=lot.snapshot(); reject(IllegalStateException.class, () -> lot.completeExit(a.id())); check(lot.snapshot().equals(prior));
           check(lot.enter("new").id()==3 && lot.ticket(b.id()).equals(b));
-          reject(IllegalArgumentException.class, () -> new ParkingTicket(0,"v",1,false));
+          for (long id : new long[]{Long.MIN_VALUE,-1,0})
+           reject(IllegalArgumentException.class, () -> new ParkingTicket(id,"v",1,false));
+          reject(IllegalArgumentException.class, () -> new ParkingTicket(1,null,1,false));
           reject(IllegalArgumentException.class, () -> new ParkingTicket(1," ",1,false));
           reject(IllegalArgumentException.class, () -> new ParkingTicket(1,"v",-1,false));
+          check(new ParkingTicket(Long.MAX_VALUE,"  preserved  ",0,true).vehicle().equals("  preserved  "));
+          check(new ParkingTicket(1,"v",Long.MAX_VALUE,true).closed()); // Valid values need not originate in a lot.
           reject(IllegalArgumentException.class, () -> new ParkingSnapshot(-1,0,0));
+          reject(IllegalArgumentException.class, () -> new ParkingSnapshot(1,-1,0));
           reject(IllegalArgumentException.class, () -> new ParkingSnapshot(1,2,0));
           reject(IllegalArgumentException.class, () -> new ParkingSnapshot(1,0,-1));
           check(new ParkingSnapshot(Integer.MAX_VALUE,Integer.MAX_VALUE,0).available()==0);
@@ -207,16 +228,54 @@ class InterviewLessonExampleTest {
           check(!open.closed() && !preview.closed() && closed.closed() && !open.equals(closed));
           check(lot.ticket(open.id()).equals(closed) && held.active()==1 && initial.active()==0);
           var other=new InterviewParkingLot(1,0); check(other.enter("other").id()==1 && lot.snapshot().active()==0);
-          CountDownLatch start=new CountDownLatch(1);
           var one=new InterviewParkingLot(1,50); var winners=new java.util.concurrent.atomic.AtomicInteger(); var rejected=new java.util.concurrent.atomic.AtomicInteger();
-          Runnable enter=() -> { await(start); try { one.enter("candidate"); winners.incrementAndGet(); } catch(IllegalStateException expected) { rejected.incrementAndGet(); } };
-          start.countDown(); workers(enter,enter,enter,enter,enter,enter);
+          Runnable enter=() -> { try { one.enter("candidate"); winners.incrementAndGet(); } catch(IllegalStateException expected) { rejected.incrementAndGet(); } };
+          workers(enter,enter,enter,enter,enter,enter);
           check(winners.get()==1 && rejected.get()==5 && one.snapshot().active()==1);
           winners.set(0); rejected.set(0);
           Runnable exit=() -> { try { one.completeExit(1); winners.incrementAndGet(); } catch(IllegalStateException expected) { rejected.incrementAndGet(); } };
           workers(exit,exit,exit,exit);
           check(winners.get()==1 && rejected.get()==3 && one.snapshot().active()==0 && one.snapshot().completed()==1);
           check(one.enter("next").id()==2);
+          noOwnedWorkers("interview-owned-");
+         }
+         // Test-only reflection seeds exhausted counters without billions of retained receipts.
+         // This is not a public reset/seeding API and is not used by the public-client scenarios.
+         static void seed(InterviewParkingLot lot, String name, Object value) throws Exception {
+          var field=InterviewParkingLot.class.getDeclaredField(name); field.setAccessible(true); field.set(lot,value);
+         }
+         static Object field(InterviewParkingLot lot, String name) throws Exception {
+          var field=InterviewParkingLot.class.getDeclaredField(name); field.setAccessible(true); return field.get(lot);
+         }
+         public static void overflow() throws Exception {
+          var admission=new InterviewParkingLot(1,0);
+          seed(admission,"sequence",Long.MAX_VALUE-1);
+          var last=admission.enter("last"); check(last.id()==Long.MAX_VALUE);
+          admission.completeExit(last.id()); var before=admission.snapshot();
+          reject(ArithmeticException.class, () -> admission.enter("overflow"));
+          check(admission.snapshot().equals(before) && admission.ticket(last.id()).closed());
+          check(field(admission,"sequence").equals(Long.MAX_VALUE));
+          check(((Map<?,?>)field(admission,"tickets")).size()==1);
+          var exits=new InterviewParkingLot(2,5); var a=exits.enter("a"); var b=exits.enter("b");
+          seed(exits,"completed",Integer.MAX_VALUE-1);
+          exits.completeExit(a.id()); check(exits.snapshot().completed()==Integer.MAX_VALUE);
+          var held=exits.snapshot();
+          reject(ArithmeticException.class, () -> exits.completeExit(b.id()));
+          check(exits.snapshot().equals(held) && exits.ticket(b.id()).equals(b) && !exits.preview(b.id()).closed());
+          check(exits.ticket(a.id()).closed() && field(exits,"sequence").equals(2L));
+          check(((Map<?,?>)field(exits,"tickets")).size()==2);
+         }
+         public static void walkthrough() {
+          var trace=InterviewWalkthrough.run(); check(trace.size()==5);
+          var expected=replay();
+          for(int i=0;i<trace.size();i++) {
+           var fields=new LinkedHashMap<>(expected.get(i).get(0)); fields.remove("label"); fields.remove("typeLabel");
+           check(trace.get(i).equals(fields));
+           final int index=i;
+           reject(UnsupportedOperationException.class, () -> trace.get(index).put("available",99));
+          }
+          reject(UnsupportedOperationException.class, () -> trace.clear());
+          check(InterviewWalkthrough.run().equals(trace));
          }
          public static void prediction() {
           var lot=new InterviewParkingLot(1,25); var a=lot.enter("A");

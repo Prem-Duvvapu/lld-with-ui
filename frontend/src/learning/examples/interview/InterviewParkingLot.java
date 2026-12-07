@@ -5,6 +5,8 @@ import java.util.Map;
 import java.util.concurrent.locks.ReentrantLock;
 
 /** Agreed scope: interchangeable bays, one flat fee, immutable receipts, in-memory instance-local state.
+ * One private lock covers the entire receipt/capacity invariant, including coherent reads.
+ * Checked counters reject exhaustion before publishing state; history has no retention bound.
  * No gate/type matching, clock, payment provider, persistence, authentication or duplicate-vehicle quota.
  */
 public final class InterviewParkingLot {
