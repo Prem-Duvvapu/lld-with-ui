@@ -157,11 +157,11 @@ export default {
     },
     {
       name: 'Open/Closed (OCP)',
-      description: 'A new pricing model or spot-selection policy is a new enum constant, a new PricingStrategy/SpotAssignmentStrategy implementation, and one line in the factory constructor — the service and repository are never touched.'
+      description: 'Add a policy implementation and enum constant, then wire and register it in the factory. The service workflow still dispatches through the strategy interface without a new policy branch. Construction and registration remain assembly changes, including explicit factory construction sites when constructor parameters change.'
     },
     {
       name: 'Dependency Inversion (DIP)',
-      description: 'ParkingLotService depends on the PricingStrategy/SpotAssignmentStrategy interfaces and the repository, not on concrete implementations — Spring injects the concrete beans at runtime.'
+      description: 'The injected service constructor receives the repository and the two factories. Workflow methods invoke PricingStrategy and SpotAssignmentStrategy through their interfaces; the factories hold concrete strategy beans supplied by Spring. The convenience constructor explicitly assembles concrete strategies for direct Java callers, so the abstraction boundary is the policy call, not every construction site.'
     },
     {
       name: 'Liskov Substitution (LSP)',
@@ -176,7 +176,7 @@ export default {
     {
       name: 'Polymorphism — Strategy dispatch',
       description: 'PricingStrategy and SpotAssignmentStrategy implementations are polymorphically selected by their factories based on an enum parsed from the request string, then invoked through the interface — the service code is identical regardless of which concrete strategy runs.',
-      alternative: 'Could inline a switch on vehicle type or strategy name at each call site (the pre-upgrade state of the DynamicPricingStrategy in an earlier revision). Strategy + Factory is chosen so the switch exists exactly once, in the factory.'
+      alternative: 'Could repeat policy-name selection at each call site. Here each factory parses a requested name to an enum and resolves an existing strategy from its EnumMap; it does not use a switch or create a new strategy per request. Adding a policy still requires wiring and registration.'
     },
     {
       name: 'Polymorphism — Enum-based vehicle dispatch',
@@ -196,8 +196,8 @@ export default {
   ],
   extensibility: [
     { area: 'New vehicle types', description: 'Add a constant to VehicleType, a spot count in ParkingLotInitializer, a rate branch in each PricingStrategy\'s switch expression, and a frontend selector option.', difficulty: 'Easy' },
-    { area: 'New pricing strategy', description: 'Implement PricingStrategy, add one constant to PricingStrategyType, register it in PricingStrategyFactory\'s constructor. The service and controller need no changes.', difficulty: 'Easy' },
-    { area: 'New spot assignment strategy', description: 'Implement SpotAssignmentStrategy (e.g. a "closest to elevator" policy), add a SpotAssignmentStrategyType constant, register it in the factory.', difficulty: 'Easy' },
+    { area: 'New pricing strategy', description: 'Implement PricingStrategy, add a PricingStrategyType constant, and wire/register it in PricingStrategyFactory. Update explicit assembly sites if constructor parameters change; service/controller workflows need no new policy branch.', difficulty: 'Easy' },
+    { area: 'New spot assignment strategy', description: 'Implement SpotAssignmentStrategy (e.g. a "closest to elevator" policy), add a SpotAssignmentStrategyType constant, and wire/register it in the factory. Update explicit assembly sites if its constructor changes.', difficulty: 'Easy' },
     { area: 'Database persistence', description: 'Implement a JPA-backed ParkingLotRepository with the same method signatures (including completeExit\'s atomicity contract, likely via a DB row lock or optimistic version check) and swap via Spring @Profile.', difficulty: 'Medium' },
     { area: 'Reservation system', description: 'Add a Reservation entity with a time slot; on entry, check for a matching reservation before falling back to the assignment strategy.', difficulty: 'Medium' },
     { area: 'Payment gateway integration', description: 'Add a PaymentGateway interface (Razorpay, Stripe, …), call it inside completeExit\'s critical section before marking PAID, and roll back the ticket mutation on a gateway failure.', difficulty: 'Medium' },
