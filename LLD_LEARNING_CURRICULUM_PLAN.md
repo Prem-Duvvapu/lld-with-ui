@@ -466,7 +466,7 @@ Local integrated release checks pass2798 backend tests (308 suites),941 frontend
 tests (66 files), Maven package with clean exit, lint (14 existing warnings),
 production build and chunk budgets (313607-byte entry /54680-byte largest
 non-entry). The final frozen routed build passes544 browser views across both
-themes and320/390/768/1280px: all18 models, typed pairs, h3 viewer context, native
+themes and 320/390/768/1280px: all18 models, typed pairs, h3 viewer context, native
 fullscreen/focus, all five new recorded states, six canonical Java files/output,
 standards link and failed-model-chunk recovery retaining notes. Results and
 limits are retained under `/home/prem/validation/lld-class-diagram-release/`;
@@ -968,3 +968,21 @@ Current learning/source reconciliation bounds Prototype evidence to sandbox copi
 distinguishes live Java aliases, updates normal-idle versus unchecked pool exits
 and bounded sandbox reset, and corrects Aggregation practice to /parking-lot.
 Canonical examples and topic IDs/prerequisites remain unchanged.
+
+## Current complete-curriculum local integration — 2026-12-07
+
+At frozen code head bb8ba8e, clean package passes 3600 tests /376 suites and the
+full frontend passes 1611 tests /131 files. Standard lint has zero errors and
+14 retained warnings; entry 315063B and largest other chunk 45643B meet budgets.
+Current browser proof covers all 69 published routes in four light/dark 390/1280
+contexts: 276 route audits, 556 prerequisite and 272 Next links, a complete guided
+traversal retaining 69 distinct note records, explicit import-failure/reload recovery,
+and 32 readable Interview model states. Source/build hash guards pass.
+
+The separate six-module/shared-view review passes 80 distinct contexts including
+24 changed-lesson views and 8 real Aggregation/Parking return journeys. Canonical
+Java/scalar semantics retain their full test and earlier vertical-review evidence;
+these navigation checks are not a new claim of universal visual or WCAG certification.
+Offline fallback fonts and intercepted assets/read fixtures were used. PR #205
+still requires normal CI and hosted shared-release verification. Phases 6/7 remain
+open until those final release results are reconciled; module review is independent.

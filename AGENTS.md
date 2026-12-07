@@ -42,8 +42,8 @@ values in `ci.yml` exactly).
 Before opening the PR, run the suites locally so CI is a confirmation, not a discovery:
 
 ```bash
-cd backend  && mvn test        # latest validated: 3491 tests
-cd frontend && npx vitest run  # latest validated: 1554 tests
+cd backend  && mvn test        # latest validated: 3600 tests
+cd frontend && npx vitest run  # latest validated: 1611 tests
 cd frontend && npm run build   # entry chunk must stay under 500 kB
 ```
 
@@ -2093,8 +2093,8 @@ Override with `VITE_BACKEND_URL` (proxy target) or `VITE_SWAGGER_URL` (link href
 
 ## Testing
 ```bash
-cd backend && mvn test        # 3491 tests, 367 suites
-cd frontend && npx vitest run # 1554 tests, 124 files
+cd backend && mvn test        # 3600 tests, 376 suites
+cd frontend && npx vitest run # 1611 tests, 131 files
 ```
 
 ### Cross-cutting suites — keep these green
