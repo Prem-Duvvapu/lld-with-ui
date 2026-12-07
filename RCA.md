@@ -10020,3 +10020,77 @@ Inspect the failed GitHub Actions log and the evidence guard in
 Update source evidence, lesson prose, coverage and their semantic assertions in
 one integration concern. Run the affected lesson suite after reconciling an
 external source fix, before treating earlier author checks as final release proof.
+
+## RCA-153: Admitted pool work could lose its consumer
+
+### 1. Overview & Severity
+High lifecycle defect: legal zero-core submissions could remain queued indefinitely;
+a normal idle-retirement race could strand later admitted work as well.
+
+### 2. Symptoms & Error Logs
+Deterministic zero-core submission failed without a second arrival. Holding a
+non-core worker after its timed takeTask decision reproduced the retirement race.
+An intermediate early-removal fix also falsely reported termination while that
+owned retiring thread remained alive. Red logs are retained under
+`/home/prem/validation/thread-pool-lifecycle-ux/`.
+
+### 3. Root Cause
+Admission assumed a queued task always had an existing consumer. Zero core size
+and the interval between an idle-retirement decision and final bookkeeping broke
+that assumption. Removing ownership too early fixed admission but lost shutdown
+tracking and interruption of the retiring worker.
+
+### 4. Diagnostic Commands
+Run ZeroCorePoolTest and WorkerCleanupTest under the shared Maven validation
+flock. Use controlled gates around real idle retirement, admission and shutdown;
+inspect CustomThreadPool and Worker registration/final-callback ownership.
+
+### 5. Step-by-Step Resolution
+1. Ensure an admitted queue has a consumer when workerCount is zero, under the
+   existing admission lock. This is submission-triggered, not failure replacement.
+2. Keep retiring workers tracked until their final callback. Record normal idle
+   retirement and normal exit separately; only that final normal path may restore
+   a zero-consumer pending queue. Exceptional exits still do not auto-replace.
+3. Verify final-slot admission, normal retirement, graceful draining, immediate
+   shutdown ownership and unchecked-failure distinctions with bounded owned
+   workers. Initial 32 focused checks passed; the final eleven-suite run also
+   passes after the ownership correction. Parent release validation is separate.
+
+### 6. Preventative Measures
+Treat admission capacity, consumer progress and owned-thread termination as
+separate invariants. Test lifecycle boundaries with gates, not scheduling luck,
+and retain handles until all pool-controlled cleanup has finished.
+
+## RCA-154: Sandbox reset abandoned the prior pool and its gates
+
+### 1. Overview & Severity
+High sandbox resource-lifecycle defect. Reset replaced the pool and cleared its
+gate handles without stopping the previous owned workers.
+
+### 2. Symptoms & Error Logs
+A deterministic test retained the previous sandbox pool across reset and observed
+that it remained open; gated workers could outlive the handles needed to release
+them. The original two-case red run and focused green reports are retained in
+`/home/prem/validation/thread-pool-lifecycle-ux/lifecycle-*`.
+
+### 3. Root Cause
+Reset treated visible counters/events and the pool reference as the whole state,
+omitting the lifetime of already admitted work and its blocking gate resources.
+
+### 4. Diagnostic Commands
+Inspect ThreadPoolService.simReset/stopSimulation and run
+SimulationResetLifecycleTest with the existing pool cleanup regressions.
+
+### 5. Step-by-Step Resolution
+1. Shut down the previous sandbox immediately and await its bounded termination
+   before clearing gates/events or installing a new pool.
+2. On timeout/interruption retain old handles for retry; restore interruption and
+   return the typed 409 SimulationCleanupException through ErrorResponse.
+3. Serialize sandbox reads/reset and add bean-destruction cleanup. Keep live
+   pools separate. Initial focused lifecycle/pool verification passed 32 checks;
+   later module checks and final release validation remain separately recorded.
+
+### 6. Preventative Measures
+Reset must dispose of owned work before discarding its control handles. Make
+cleanup failure visible and retryable, and test old-resource termination rather
+than only the new screen state. Browser abort is not server rollback.
