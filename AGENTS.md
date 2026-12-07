@@ -78,15 +78,17 @@ assignment, but zero typed exceptions, a single service test file, and a `dto`/`
 pair silently duplicating the frontend's own design/diagram data) to the reference bar — same pass
 shape as elevator/ludo.
 - `ParkingLotInitializer`: 3 floors, 10 spots each (4 CAR + 4 BIKE + 2 TRUCK). Gates: G1/G2=ENTRY, G3/G4=EXIT.
-- `ParkingLotService`: `entry(gateId, vehicleNumber, vehicleType, strategy)` → assigns a spot via the selected `SpotAssignmentStrategy` and creates a ticket; `scanTicket(...)` → read-only price preview on a throwaway ticket copy, spot and live ticket untouched; `payAndExit(...)` → atomically finalizes payment and releases the spot.
+- `ParkingLotService`: `entry(gateId, vehicleNumber, vehicleType, strategy)` → assigns a spot via the selected `SpotAssignmentStrategy` and creates a ticket; `scanTicket(...)` → read-only price preview on a throwaway ticket copy, spot and live ticket untouched; `payAndExit(...)` → finalizes the ticket under `ticketLock`, then releases its spot under the separate `spotLock`; this is not one cross-resource transaction or an external payment-provider call.
 - Pricing: `HourlyPricingStrategy` (CAR=₹20/hr, BIKE=₹10/hr, TRUCK=₹40/hr, 1hr minimum), `FlatRatePricingStrategy` (flat per-type rate), `DynamicPricingStrategy` (1.5x surge over the hourly base).
 - **Strategy Pattern + Factory, upgraded to EnumMap** — `com.lld.parkinglot.strategy`: `PricingStrategyFactory` and `SpotAssignmentStrategyFactory` were already real (both pre-existing), but resolved strategies through a `Map<String, ...>` keyed by raw uppercase strings. Both now parse the request string to a `PricingStrategyType`/`SpotAssignmentStrategyType` enum and resolve through an `EnumMap` built once in the constructor — the same shape as `inventory.strategy.ReorderStrategyFactory`. The service never branches on the policy itself; an unknown strategy name now throws `InvalidParkingRequestException` (400) instead of a bare `IllegalArgumentException`.
-- **Exception hierarchy (new)**: `ParkingLotException` (abstract) `extends com.lld.config.DomainException`, with `GateNotFoundException` (404), `InvalidGateTypeException` (400 — entering through an EXIT gate or exiting through an ENTRY gate), `VehicleTypeNotSupportedException` (400 — an unparseable `VehicleType` string), `SpotNotAvailableException` (409 — every spot of the requested type is occupied), `SpotNotFoundException` (404 — `releaseSpot` given an unknown id), `TicketNotFoundException` (404), `TicketAlreadyExitedException` (409), `InvalidParkingRequestException` (400 — null body, blank vehicle type, unknown strategy name). `ParkingLotController` no longer hand-catches every endpoint into a flat `ResponseEntity.badRequest()` — that swallowed the real status code every one of these carries (a missing gate returned 400, not 404) — it now lets `GlobalExceptionHandler` resolve the status from each exception's `@ResponseStatus`.
+- **Exception hierarchy (new)**: `ParkingLotException` (abstract) `extends com.lld.config.DomainException`, with `GateNotFoundException` (404), `InvalidGateTypeException` (400 — entering through an EXIT gate or exiting through an ENTRY gate), `VehicleTypeNotSupportedException` (400 — an unparseable `VehicleType` string), `SpotNotAvailableException` (409 — every spot of the requested type is occupied), `SpotNotFoundException` (404 — `releaseSpot` given an unknown id), `TicketNotFoundException` (404), `TicketAlreadyExitedException` (409), `InvalidParkingRequestException` (400 — null body, malformed mandatory gate/ticket identifiers, blank vehicle type or unknown strategy name). `ParkingLotController` no longer hand-catches every endpoint into a flat `ResponseEntity.badRequest()` — that swallowed the real status code every one of these carries (a missing gate returned 400, not 404) — it now lets `GlobalExceptionHandler` resolve the status from each exception's `@ResponseStatus`.
 - **Concurrency, closing the double-exit race**: spot allocation was already correctly guarded — `occupySpot` holds one `spotLock` across the *entire* search-then-claim, not a per-spot lock, because the assignment strategy has to scan every spot to pick one; that's the right granularity here, not a bug. What was missing was the exit side: `payAndExit` used to check `ticket.getExitTime() == null` and then, unguarded, set it — a classic check-then-act race where two concurrent exits for the same ticket could both read "still open" and both charge/release. `ParkingLotRepository#completeExit` now folds the not-found / already-exited check and the PAID mutation (including computing the price, using the strategy) into one `ticketLock` acquisition. `ParkingLotConcurrencyTest` proves both races directly with `CountDownLatch`-synchronized threads: exactly one of 12 threads wins the last CAR spot (the rest cleanly rejected with `SpotNotAvailableException`, run 5x via `@RepeatedTest`), exactly one of 10 threads wins a contested ticket's exit (the rest `TicketAlreadyExitedException`, also `@RepeatedTest(5)`), and CAR/BIKE entries racing concurrently never cross-assign a spot of the wrong type.
 - **Lombok models**: `Floor`, `Gate`, `ParkingSpot`, `Ticket` converted from `@Getter @Setter` to `@Data @Builder @NoArgsConstructor @AllArgsConstructor`, matching `inventory.model.Product`'s shape; each model's existing convenience constructor (e.g. `new Ticket(ticketNumber, vehicleNumber, vehicleType, spotId, entryTime)`) is kept alongside the generated one.
 - **`dto`/`ParkingLotDocumentationService` removed as a legacy deviation**: this module used to additionally serve `GET /api/parking/class-diagram` and `GET /api/parking/design-details`, backed by `ClassDiagramDto`/`DesignDetailsDto` and a hand-maintained copy of the exact same prose that `frontend/src/data/design/parking.js` / `diagrams/parking.js` already own — a second source of truth guaranteed to drift (and it had: the backend copy still described the pre-Strategy-Factory `switch`-based design). The frontend's `getParkingClassDiagram()`/`getParkingDesignDetails()` API wrappers were never actually called anywhere in `ParkingLotPage.jsx` (`classDiagramData`/`designDetailsData`/`loadingDoc` state existed but nothing fetched into it or read it back — the `design`/`diagram` tabs are rendered by `LldPage` itself from the frontend's own data, per this repo's actual convention). Both endpoints, `ParkingLotDocumentationService`, `ClassDiagramDto`, `DesignDetailsDto`, and the dead frontend state/imports are removed; `ParkingSpotRequestDto` (the real, `@Valid`-annotated entry request body) is untouched.
 - Isolated `/api/parking/sim/*` engine (new): `ParkingLotSimService` owns its own 2-floor, 10-spot lot (4 CAR + 4 BIKE + 2 TRUCK), its own `SIM-G1`/`SIM-G2` gates, its own tickets, and a `SimEvent` telemetry log — entirely separate `ConcurrentHashMap`/lock state from the live repository, so a replayed demo can never occupy a real spot or issue a real ticket. Reuses the same `SpotAssignmentStrategyFactory`/`PricingStrategyFactory` beans as the live service, so the pricing and assignment math is never duplicated — only the state is sandboxed. `reset()`/`entry()`/`scan()`/`pay()`/`getState()`/`getEvents()` mirror the live service's shape.
-- Tests (9 files): `ParkingLotServiceTest` (expanded — typed-exception assertions replacing `IllegalArgumentException`/`IllegalStateException`, scan-preview isolation from the live ticket), `ParkingLotPricingStrategyTest` (new — pins the exact math of all three pricing strategies plus the factory's string resolution and default), `ParkingLotSpotAssignmentStrategyTest` (new — pins Nearest/Farthest selection order, type filtering, occupied-spot exclusion, factory resolution), `ParkingLotRepositoryTest` (new — `occupySpot`/`releaseSpot`/`completeExit`/`generateTicketNumber`/`getActiveTickets` are real independent locking and sequencing behavior, not a bare CRUD wrapper), `ParkingLotConcurrencyTest` (new, see above), `ParkingLotSimServiceTest` (new — sandbox reset/entry/scan/pay/double-pay rejection). Added completion coverage: `ParkingLotSnapshotTest` (detached responses and reset/payment serialization), `ParkingTicketElapsedTest` (server clock and recorded intervals), `ParkingLotControllerIntegrationTest` (real-service MockMvc live/sandbox contracts).
+- Tests (10 files): `ParkingLotServiceTest` (expanded — typed-exception assertions replacing `IllegalArgumentException`/`IllegalStateException`, scan-preview isolation from the live ticket), `ParkingLotPricingStrategyTest` (new — pins the exact math of all three pricing strategies plus the factory's string resolution and default), `ParkingLotSpotAssignmentStrategyTest` (new — pins Nearest/Farthest selection order, type filtering, occupied-spot exclusion, factory resolution), `ParkingLotRepositoryTest` (new — `occupySpot`/`releaseSpot`/`completeExit`/`generateTicketNumber`/`getActiveTickets` are real independent locking and sequencing behavior, not a bare CRUD wrapper), `ParkingLotConcurrencyTest` (new, see above), `ParkingLotSimServiceTest` (new — sandbox reset/entry/scan/pay/double-pay rejection). Added completion coverage: `ParkingLotSnapshotTest` (detached responses and reset/payment serialization), `ParkingTicketElapsedTest` (server clock and recorded intervals), `ParkingLotControllerIntegrationTest` (real-service MockMvc live/sandbox contracts).
+
+- Live Java models and returned references remain mutable; HTTP responses serialize values. Sandbox spot/ticket/event copies are detached but are not thereby immutable products. `ParkingRequestValidationTest` adds 63 targeted cases for malformed mandatory IDs, preserved precedence and rejected-request state. Combined focused Parking evidence covers 146 distinct checks.
 
 ### Frontend
 - 8 tabs: Entry, Exit, Spots, Tickets, Interactive Simulation, Class Diagram, Sequence Diagram, Design Details.
@@ -1136,14 +1138,15 @@ mathematically-unreachable-but-still-timeout-guarded thread-join failure path �
   *entire* system-wide atom supply matches one molecule's composition) gate entry to a
   `CyclicBarrier(3)`. Because at most 2 H + 1 O permits can ever be outstanding, every barrier trip
   is necessarily exactly one molecule's worth — never 3 of the same element. The barrier's action
-  (guaranteed by `CyclicBarrier` to run to completion, on the triggering thread, *before* any of
-  the 3 waiting threads are released) is the single place the `"H"`, `"O"`, `"H"` tokens are
+  (run by the triggering thread on a successful trip, *before* the three waiting calls return) is the single place the `"H"`, `"O"`, `"H"` tokens are
   appended in that fixed canonical order — this additionally guarantees no run of 3 identical atoms
   anywhere in the output, including across a trio boundary (see RCA-013 for the race this caught
   in `bond()`/`currentOutputLength()` before it ever shipped). `H2OService` spins up
   `2 * moleculeCount` hydrogen threads and `moleculeCount` oxygen threads in **shuffled** start
   order (not "all H then all O") to genuinely stress the coordination. `H2OBonderTest` races 50
   iterations of 20 molecules each and asserts every sliding 3-token window is exactly 2 H + 1 O.
+  Acquired permits are released in finally, including failure paths. The action/recorder can fail;
+  this does not reset a broken barrier or roll back already committed output/count.
 
 ### Frontend (all four)
 - Each page keeps its pre-existing animated 2D scene (thread cards, semaphore/lock badges, an
@@ -1411,19 +1414,18 @@ Brand-new module (portfolio position #49). Package `com.lld.threadpool`.
   packages. Built from scratch — real `Thread`-backed `Worker` objects pulling from a real
   `ArrayDeque<PoolTask>` guarded by one `ReentrantLock` + `Condition`, not a wrapper around
   `java.util.concurrent.ThreadPoolExecutor`.
-- `CustomThreadPool.submit()` mirrors `ThreadPoolExecutor`'s exact decision order, checked under
-  lock: fewer than `corePoolSize` workers → spawn a core worker; the queue has room → enqueue;
-  fewer than `maxPoolSize` workers → spawn an extra worker; otherwise saturated → ask the
-  configured `RejectionPolicy`. A worker execute its task *outside* the lock, so one slow task
-  never blocks submission or its sibling workers.
+- `CustomThreadPool.submit()` uses core/queue/max admission under its lock: below core
+  size → direct first-task worker; queue room → enqueue and ensure a consumer exists even
+  when core size is zero; below max size → extra first-task worker; otherwise → rejection
+  policy. Tasks execute outside the lock. This is a bounded custom contract, not JDK equivalence.
 - **Real, test-caught concurrency bug during development**: the first version routed a task
   through `queue` even when a worker was being spawned specifically for it. Since that new
   worker's thread needs a moment of OS scheduling before its first `takeTask()` call actually
   dequeues its own task, a `submit()` racing in during that window saw `queue.size()` transiently
   overcounting — corrupting the very core/queue/max decision the method exists to make correctly.
   Fixed by giving `Worker` a `firstTask` field: a worker spawned for a specific task is handed it
-  directly, bypassing the queue entirely — the queue now only ever holds tasks waiting for an
-  *existing* worker, matching `addWorker(firstTask, core)` in the real JDK implementation.
+  directly, bypassing the queue — queued tasks wait to be taken by a worker. Zero-worker
+  admission creates a consumer rather than leaving accepted work stranded.
 - **Strategy** — `RejectionPolicy` (`AbortPolicy`/`CallerRunsPolicy`/`DiscardPolicy`/
   `DiscardOldestPolicy`, each a stateless singleton, same idiom as `trafficsignal.state.SignalState`).
   `ThreadPoolInitializer` seeds two live demo pools mixing policies: `web-server-pool`
@@ -1432,7 +1434,10 @@ Brand-new module (portfolio position #49). Package `com.lld.threadpool`.
 - Exception hierarchy: `ThreadPoolException extends com.lld.config.DomainException` with
   `PoolNotFoundException` (404), `TaskRejectedException` (429 — the pool is doing exactly what
   it's configured to do, not failing), `PoolShutdownException` (400, always fires post-shutdown
-  regardless of policy — a deliberate simplification vs. the JDK), `InvalidPoolConfigException` (400).
+  regardless of policy — a deliberate simplification vs. the JDK), `InvalidPoolConfigException` (400),
+  and `SimulationCleanupException` (409, bounded sandbox cleanup could not complete).
+  Existing submit/resize fields reject null, malformed, fractional and overflowing values
+  before mutation rather than coercing or narrowing them silently.
 - Isolated `/api/threadpool/sim/*` engine: a completely separate `CustomThreadPool`, rebuilt from
   scratch on every `simReset()`. Every sim task is a real `Runnable` parked on its own dedicated
   `CountDownLatch` (tracked FIFO in `ThreadPoolService.simGates`) instead of a real
@@ -1440,7 +1445,7 @@ Brand-new module (portfolio position #49). Package `com.lld.threadpool`.
   makes an 8-step guided demo backed by genuinely concurrent worker threads reproducible
   regardless of how fast a person clicks through it (a real-sleep-based task would finish on its
   own schedule and silently change which step spawns a worker vs. rejects).
-- Tests (6 files): `CustomThreadPoolTest` (core/queue/max assignment, all four rejection
+- Tests (11 files): `CustomThreadPoolTest` (core/queue/max assignment, all four rejection
   policies, shutdown/shutdownNow/resize — every task gated on its own `CountDownLatch` for
   determinism), `RejectionPolicyTest`, `ThreadPoolRepositoryTest`, `ThreadPoolServiceTest`
   (not-found translation plus the sim engine's fixed 8-step narrative asserted end to end),
@@ -1449,15 +1454,27 @@ Brand-new module (portfolio position #49). Package `com.lld.threadpool`.
   the queue-bypass bug above), `ThreadPoolControllerIntegrationTest` (MockMvc — confirms
   `PoolStats`/`SubmitResult` never leak the pool's internal `lock`/`queue`/`workers`).
 
+- `WorkerCleanupTest`, `ZeroCorePoolTest`, `SimulationResetLifecycleTest`,
+  `ThreadPoolRequestValidationTest` and `ThreadPoolUxContractTest` add ended-attempt,
+  zero-core/normal-retirement ownership, reset, binding and actual-progress evidence.
+  Normal idle retirement retains ownership through its final callback and can restore a
+  pending consumer under guarded conditions. Unchecked failures do not automatically
+  replace workers or retry tasks. Termination does not join an already-running caller task;
+  returned raw Runnables carry no Future-cancellation promise.
+- `simReset()` stops and awaits the prior sandbox pool before replacing its handles;
+  failed/interrupted cleanup retains those handles. This is cooperative bounded cleanup,
+  not a guarantee for arbitrary tasks. COMPLETED/completedCount mean ended attempts,
+  including failures, rather than successful results.
+
 ### Frontend
 - 5 tabs: App, Interactive 2D Simulation, Class Diagram, Sequence Diagram, Design Details.
-- App tab: polls `GET /pools` every 2s, one card per live pool (policy badge, worker/queue/counter
-  stats), with Submit Task / Shutdown buttons per card.
-- Simulation tab: 8-step guided demo against `/sim/*` — cold boot, two core workers spin up, a
-  task queues, a fourth spins up an extra worker, a fifth is rejected once saturated, releasing the
-  oldest frees a worker that immediately picks up the queued task, then shutdown — rendered as a
-  row of worker slots (solid border = core, dashed = extra) that light up when busy, a queue-slot
-  row, and a reverse-chronological event log.
+- App reads are guarded and abortable, retain the last snapshot on failure and offer retry
+  with polling backoff. Editable task duration and resize drafts survive rejected actions;
+  pending writes freeze controls. Shutdown/reset require confirmation, and unknown outcomes
+  require inspection and an explicit decision before another write while the workspace lives.
+- The sandbox uses backend-observed progress and explicit gates. Registered worker presence
+  is not a per-worker busy/JVM-state assertion. Logs show the latest 50 with the full count;
+  admission is not task success, and ended-attempt counters are labelled accordingly.
 
 ## Feature Flag Module
 Brand-new module (portfolio position #50). Package `com.lld.featureflag`.
