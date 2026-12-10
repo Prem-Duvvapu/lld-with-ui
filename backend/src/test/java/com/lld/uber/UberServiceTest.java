@@ -207,7 +207,7 @@ class UberServiceTest {
         Ride ride = givenRide("alice");
         service.assignDriver(ride.getId(), "D1");
 
-        assertThrows(InvalidRideTransitionException.class, () -> service.assignDriver(ride.getId(), "D2"));
+        assertThrows(DriverAlreadyAssignedException.class, () -> service.assignDriver(ride.getId(), "D2"));
         assertEquals("D1", ride.getDriverId(), "the original driver must survive the failed attempt");
         assertEquals(DriverStatus.AVAILABLE, repository.getDriver("D2").getStatus(),
                 "the rejected driver must not have been consumed");

@@ -56,8 +56,7 @@ public class UberRepository {
 
     public List<Driver> findNearestAvailableDrivers(Location pickup, VehicleType vehicleType, double radiusKm) {
         return drivers.values().stream()
-                .filter(d -> d.getStatus() == DriverStatus.AVAILABLE && d.getVehicleType() == vehicleType)
-                .filter(d -> d.getCurrentLocation() != null && pickup != null && d.getCurrentLocation().distanceTo(pickup) <= radiusKm)
+                .filter(d -> DriverMatching.isNearbyAvailable(d, pickup, vehicleType, radiusKm))
                 .sorted(Comparator.comparingDouble(d -> d.getCurrentLocation().distanceTo(pickup)))
                 .collect(Collectors.toList());
     }
@@ -95,9 +94,7 @@ public class UberRepository {
         if (driver == null) return Collections.emptyList();
 
         return rides.values().stream()
-                .filter(r -> r.getStatus() == RideStatus.REQUESTED)
-                .filter(r -> r.getVehicleType() == driver.getVehicleType())
-                .filter(r -> !r.isDeclinedBy(driverId))
+                .filter(r -> DriverMatching.canReceive(driver, r))
                 .sorted(Comparator.comparing(Ride::getCreatedAt).reversed())
                 .collect(Collectors.toList());
     }

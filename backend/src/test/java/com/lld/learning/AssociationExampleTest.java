@@ -3,6 +3,7 @@ package com.lld.learning;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lld.uber.model.Driver;
+import com.lld.uber.model.Location;
 import com.lld.uber.model.DriverStatus;
 import com.lld.uber.model.Ride;
 import com.lld.uber.model.VehicleType;
@@ -266,10 +267,11 @@ class AssociationExampleTest {
     @Test
     void linkedUberSourceStoresAnExistingDriverAndReleasePreservesHistoricalReferences() {
         UberRepository repository = new UberRepository();
-        Driver driver = new Driver("D1", "Mira", "000", VehicleType.UBER_GO, "CAR1", null);
+        Location pickup = new Location(12.9716, 77.5946, "MG Road");
+        Driver driver = new Driver("D1", "Mira", "000", VehicleType.UBER_GO, "CAR1", pickup);
         repository.registerDriver(driver);
         DriverAssignmentService assignment = new DriverAssignmentService(repository);
-        Ride first = new Ride("R1", "U1", null, null, 1.0, 37.0, VehicleType.UBER_GO);
+        Ride first = new Ride("R1", "U1", pickup, pickup, 1.0, 37.0, VehicleType.UBER_GO);
         repository.saveRide(first);
         assignment.assign(first, "D1");
         assertSame(driver, first.getDriver());
@@ -279,7 +281,7 @@ class AssociationExampleTest {
         assertEquals(DriverStatus.AVAILABLE, driver.getStatus());
         assertSame(driver, first.getDriver());
         assertSame(driver, repository.getDriver("D1"));
-        Ride second = new Ride("R2", "U2", null, null, 1.0, 37.0, VehicleType.UBER_GO);
+        Ride second = new Ride("R2", "U2", pickup, pickup, 1.0, 37.0, VehicleType.UBER_GO);
         repository.saveRide(second);
         assignment.assign(second, "D1");
         assertSame(driver, second.getDriver());

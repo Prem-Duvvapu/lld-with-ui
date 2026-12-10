@@ -2,6 +2,9 @@ package com.lld.uber.service;
 
 import com.lld.uber.exception.DriverNotFoundException;
 import com.lld.uber.exception.DriverUnavailableException;
+import com.lld.uber.exception.DriverAlreadyAssignedException;
+import com.lld.uber.exception.InvalidRideTransitionException;
+import com.lld.uber.model.DriverMatching;
 import com.lld.uber.model.Driver;
 import com.lld.uber.model.DriverStatus;
 import com.lld.uber.model.Ride;
@@ -10,6 +13,7 @@ import com.lld.uber.repository.UberRepository;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
+import java.util.function.Supplier;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -53,7 +57,7 @@ public class DriverAssignmentService {
     }
 
     private ReentrantLock lockFor(String driverId) {
-        // Fair locks so a driver besieged by requests still serves them in arrival order.
+        // Fair acquisition among waiting threads; this does not determine scheduling order.
         return driverLocks.computeIfAbsent(driverId, k -> new ReentrantLock(true));
     }
 
@@ -68,7 +72,7 @@ public class DriverAssignmentService {
      * @throws DriverUnavailableException the driver was taken first, or is offline
      */
     public Driver assign(Ride ride, String driverId) {
-        Driver driver = repository.getDriver(driverId);
+        Driver driver = driverId == null ? null : repository.getDriver(driverId);
         if (driver == null) {
             throw new DriverNotFoundException("Driver not found: " + driverId);
         }
@@ -85,13 +89,21 @@ public class DriverAssignmentService {
                 if (current == null) {
                     throw new DriverNotFoundException("Driver not found: " + driverId);
                 }
+                if (ride.getDriverId() != null) {
+                    throw new DriverAlreadyAssignedException(
+                            "Ride " + ride.getId() + " already has driver " + ride.getDriverId());
+                }
                 if (current.getStatus() != DriverStatus.AVAILABLE) {
                     throw new DriverUnavailableException(
                             "Driver " + driverId + " is no longer available (" + current.getStatus() + ")");
                 }
-                if (ride.getDriverId() != null) {
-                    throw new DriverUnavailableException(
-                            "Ride " + ride.getId() + " already has driver " + ride.getDriverId());
+
+                if (ride.getStatus() != RideStatus.REQUESTED) {
+                    throw new InvalidRideTransitionException("Ride " + ride.getId() + " is no longer requested");
+                }
+                if (!DriverMatching.canReceive(current, ride)) {
+                    throw new DriverUnavailableException("Driver " + driverId
+                            + " is not eligible: matching vehicle, location within 5 km and no prior decline required");
                 }
 
                 current.setStatus(DriverStatus.ON_TRIP);
@@ -110,6 +122,30 @@ public class DriverAssignmentService {
         } finally {
             rideLock.unlock();
         }
+    }
+
+    /** All service lifecycle changes share assignment's ride lock. Ride always precedes driver. */
+    <T> T withRideLock(Ride ride, Supplier<T> action) {
+        var lock = rideLockFor(ride.getId());
+        lock.lock();
+        try { return action.get(); } finally { lock.unlock(); }
+    }
+
+    public Driver updateStatus(String driverId, DriverStatus status) {
+        if (driverId == null || driverId.isBlank()) throw new DriverNotFoundException("Driver ID is required");
+        var lock = lockFor(driverId);
+        lock.lock();
+        try {
+            var driver = repository.getDriver(driverId);
+            if (driver == null) throw new DriverNotFoundException("Driver not found: " + driverId);
+            if (status == null || (status == DriverStatus.ON_TRIP && driver.getStatus() != status)
+                    || (driver.getStatus() == DriverStatus.ON_TRIP && status != DriverStatus.ON_TRIP)) {
+                throw new DriverUnavailableException("An active trip owns driver availability until release");
+            }
+            driver.setStatus(status);
+            repository.updateDriver(driver);
+            return driver;
+        } finally { lock.unlock(); }
     }
 
     /** Return a driver to the pool once their ride ends, under the same lock. */

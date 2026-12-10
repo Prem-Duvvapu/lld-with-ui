@@ -5,6 +5,8 @@ import com.lld.config.ErrorResponse;
 import com.lld.uber.model.*;
 import com.lld.uber.service.UberService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.MediaType;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -46,6 +48,12 @@ public class UberController {
         String statusStr = body.get("status");
         DriverStatus status = DriverStatus.valueOf(statusStr.toUpperCase());
         return service.updateDriverStatus(id, status);
+    }
+
+    @GetMapping(value = "/drivers/{driverId}/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public ResponseEntity<SseEmitter> driverEvents(@PathVariable String driverId) {
+        return ResponseEntity.ok().header("Cache-Control", "no-cache")
+                .header("X-Accel-Buffering", "no").body(service.subscribeDriver(driverId));
     }
 
     @GetMapping("/drivers/{driverId}/requests")

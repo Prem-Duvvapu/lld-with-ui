@@ -3,6 +3,7 @@ package com.lld.config;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.core.annotation.AnnotationUtils;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -37,7 +38,9 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DomainException.class)
     public ResponseEntity<ErrorResponse> handleDomain(DomainException ex) {
         HttpStatus status = statusOf(ex, HttpStatus.BAD_REQUEST);
-        return ResponseEntity.status(status).body(ErrorResponse.of(ex, status.value()));
+        // Domain errors keep their JSON contract even when an SSE client accepts only event-stream.
+        return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON)
+                .body(ErrorResponse.of(ex, status.value()));
     }
 
     // Exceptions outside a module's marker hierarchy that carry their own

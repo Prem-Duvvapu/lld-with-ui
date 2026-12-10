@@ -2,14 +2,14 @@ package com.lld.uber.model;
 
 import com.lld.uber.payment.Payment;
 import java.time.LocalDateTime;
-import java.util.HashSet;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.Set;
 
 public class Ride {
     private String id;
     private String userId;
     private Rider rider;
-    private String driverId;
+    private volatile String driverId;
     private Driver driver;
     private String driverName;
     private String vehicleNumber;
@@ -18,11 +18,11 @@ public class Ride {
     private Location dropoff;
     private double distanceKm;
     private double fare;
-    private RideStatus status;
+    private volatile RideStatus status;
     private Payment payment;
     private LocalDateTime createdAt;
     private String otp;
-    private Set<String> declinedDriverIds = new HashSet<>();
+    private Set<String> declinedDriverIds = ConcurrentHashMap.newKeySet();
 
     public Ride() {}
 
@@ -79,7 +79,7 @@ public class Ride {
 
     public Set<String> getDeclinedDriverIds() { return declinedDriverIds; }
     public void addDeclinedDriver(String driverId) {
-        if (declinedDriverIds == null) declinedDriverIds = new HashSet<>();
+        if (declinedDriverIds == null) declinedDriverIds = ConcurrentHashMap.newKeySet();
         declinedDriverIds.add(driverId);
     }
     public boolean isDeclinedBy(String driverId) {
