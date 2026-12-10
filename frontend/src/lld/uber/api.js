@@ -24,8 +24,8 @@ export function getAllRides() {
   return apiFetch('/uber/rides');
 }
 
-export function getDriverRequests(driverId) {
-  return apiFetch(`/uber/drivers/${driverId}/requests`);
+export function getDriverRequests(driverId, { signal } = {}) {
+  return apiFetch(`/uber/drivers/${encodeURIComponent(driverId)}/requests`, { signal });
 }
 
 export function acceptRide(rideId, driverId) {

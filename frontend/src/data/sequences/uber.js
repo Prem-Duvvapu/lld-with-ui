@@ -2,10 +2,38 @@
 // Grounded directly in the real classes and the RCA-006 incident: UberController ->
 // UberService -> DriverAssignmentService, and UberConcurrencyTest#twoRidersRacingForOneDriver_onlyOneWins.
 export default {
-  title: 'Uber — Driver Assignment',
+  title: 'Uber — Ride Broadcast and Assignment',
   description:
-    'How two riders racing for the same driver resolve to exactly one winner. This is the flow class diagrams cannot show: the class diagram lists DriverAssignmentService and its lock, but only a sequence diagram shows why the lock has to be taken before the availability check, not after.',
+    'Live ride creation sends driver-specific SSE refresh hints; REST remains authoritative. The assignment flow shows why availability must be checked while holding the driver lock, with ride locks coordinating lifecycle changes.',
   flows: [
+    {
+      id: 'broadcast',
+      label: 'Create and broadcast ride',
+      description: 'Live request creation saves a pending ride, selects eligible drivers and schedules SSE refresh hints after domain work. SSE does not deliver a durable offer or guarantee acceptance. On every reconnect the dashboard fetches the current REST list.',
+      participants: [
+        { id: 'rider', name: 'Passenger', kind: 'actor' },
+        { id: 'service', name: 'UberService', kind: 'component', stereotype: 'facade' },
+        { id: 'repo', name: 'UberRepository', kind: 'store' },
+        { id: 'matching', name: 'DriverMatching', kind: 'component' },
+        { id: 'events', name: 'DriverRideNotifications', kind: 'component' },
+        { id: 'driver', name: 'Driver dashboard', kind: 'actor' },
+      ],
+      steps: [
+        { from: 'driver', to: 'events', text: 'GET /drivers/{id}/events — subscribe via SSE' },
+        { from: 'rider', to: 'service', text: 'POST /rides — requestRide(...)' },
+        { from: 'service', to: 'repo', text: 'saveRide(REQUESTED)' },
+        { from: 'service', to: 'matching', text: 'canReceive(driver, ride) for registered drivers', detail: 'AVAILABLE, same vehicle type, valid pickup/location within 5 km, and not declined.' },
+        { from: 'matching', to: 'service', text: 'eligible driver IDs', type: 'return' },
+        { from: 'service', to: 'events', text: 'requestsChanged(eligibleDriverIds)', detail: 'Schedules bounded asynchronous delivery; it does not write to sockets while holding a domain lock.' },
+        { from: 'service', to: 'rider', text: 'return saved REQUESTED ride', type: 'return' },
+        { from: 'events', to: 'driver', text: 'requests-changed: refresh', detail: 'Illustrative delivery order; the hint can arrive before or after the passenger response.' },
+        { from: 'driver', to: 'service', text: 'GET /drivers/{id}/requests' },
+        { from: 'service', to: 'repo', text: 'getAvailableRideRequestsForDriver(id)' },
+        { from: 'repo', to: 'service', text: 'current eligible pending rides', type: 'return' },
+        { from: 'service', to: 'driver', text: 'REST response: pending rides', type: 'return' },
+        { type: 'note', over: ['events', 'driver'], text: 'Connection lost? Reconnect fetches a fresh REST snapshot. Driver acceptance is separately revalidated under ride-then-driver locks.' },
+      ],
+    },
     {
       id: 'race',
       label: 'Two riders, one driver',
@@ -29,7 +57,7 @@ export default {
           detail: 'Bob\'s ride (rideB) requests the SAME driver, effectively simultaneously — this is the race.' },
         { from: 'controller', to: 'service', text: 'assignDriver(rideB.id, "D1")' },
         { type: 'note', over: ['controller', 'service'],
-          text: 'Both HTTP threads are inside UberService concurrently — nothing has serialized yet.' },
+          text: 'Each call holds its own ride lock. They still contend for the same driver lock; no method takes a driver lock and then a ride lock.' },
         { from: 'service', to: 'assign', text: 'assign(rideA, "D1")', activate: 'assign' },
         { from: 'assign', to: 'lock', text: 'lockFor("D1").lock() — Alice wins the race',
           detail: 'The lock is created via computeIfAbsent, so both threads resolve to the exact same ReentrantLock instance for "D1".' },

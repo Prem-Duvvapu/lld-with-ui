@@ -1,5 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
-import { getEstimate, requestRide, getAllRides, startTrip, arriveAtDestination, completeTrip, cancelTrip, getDrivers, updateDriverStatus, getDriverRequests, acceptRide, declineRide, verifyOtp, getUserRides } from './api';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { getEstimate, requestRide, getAllRides, startTrip, arriveAtDestination, completeTrip, cancelTrip, getDrivers, updateDriverStatus, acceptRide, declineRide, verifyOtp, getUserRides } from './api';
+import { useDriverRequests } from './useDriverRequests';
 import UberSimulation from './UberSimulation';
 import LldPage from '../../components/LldPage';
 import { Card, CardHeader, CardBody } from '../../components/ui/Card';
@@ -453,7 +454,9 @@ function DriverDashboard() {
   const toast = useToast();
   const [drivers, setDrivers] = useState([]);
   const [selectedDriverId, setSelectedDriverId] = useState('');
-  const [availableRequests, setAvailableRequests] = useState([]);
+  const selectedDriver = useRef('');
+  const driverSelectionVersion = useRef(0);
+  const { requests: availableRequests, loading: requestsLoading, hasLoaded, error: requestsError, connection, refresh: fetchDriverRequests, retry } = useDriverRequests(selectedDriverId);
   const [rides, setRides] = useState([]);
   const [driverOtpInput, setDriverOtpInput] = useState({});
   const [loading, setLoading] = useState(true);
@@ -464,7 +467,8 @@ function DriverDashboard() {
       const [dList, rList] = await Promise.all([getDrivers(), getAllRides()]);
       if (Array.isArray(dList)) {
         setDrivers(dList);
-        if (!selectedDriverId && dList.length > 0) {
+        if (!selectedDriver.current && dList.length > 0) {
+          selectedDriver.current = dList[0].id;
           setSelectedDriverId(dList[0].id);
         }
       }
@@ -474,20 +478,16 @@ function DriverDashboard() {
     } finally {
       setLoading(false);
     }
-  }, [selectedDriverId]);
-
-  const fetchDriverRequests = useCallback(async () => {
-    if (!selectedDriverId) return;
-    try {
-      const reqs = await getDriverRequests(selectedDriverId);
-      if (Array.isArray(reqs)) setAvailableRequests(reqs);
-    } catch {
-      // silent polling
-    }
-  }, [selectedDriverId]);
+  }, []);
 
   usePolling(fetchData, 3000, []);
-  usePolling(fetchDriverRequests, 2500, [selectedDriverId]);
+
+  const selectDriver = (driverId) => {
+    selectedDriver.current = driverId;
+    driverSelectionVersion.current += 1;
+    setDriverOtpInput({});
+    setSelectedDriverId(driverId);
+  };
 
   const handleStatusChange = async (driverId, status) => {
     try {
@@ -501,23 +501,31 @@ function DriverDashboard() {
   };
 
   const handleAcceptRide = async (rideId) => {
+    if (!selectedDriverId || selectedDriver.current !== selectedDriverId) return;
+    const selectionVersion = driverSelectionVersion.current;
     try {
       const res = await acceptRide(rideId, selectedDriverId);
+      if (selectionVersion !== driverSelectionVersion.current) return;
       toast.success(`✅ Ride #${res.id} ACCEPTED! Assigned to ${res.driverName}`);
       fetchData();
       fetchDriverRequests();
     } catch (err) {
+      if (selectionVersion !== driverSelectionVersion.current) return;
       toast.error(err.message || 'Failed to accept ride');
     }
   };
 
   const handleDeclineRide = async (rideId) => {
+    if (!selectedDriverId || selectedDriver.current !== selectedDriverId) return;
+    const selectionVersion = driverSelectionVersion.current;
     try {
       await declineRide(rideId, selectedDriverId);
+      if (selectionVersion !== driverSelectionVersion.current) return;
       toast.info(`❌ Ride #${rideId} DECLINED by driver.`);
       fetchData();
       fetchDriverRequests();
     } catch (err) {
+      if (selectionVersion !== driverSelectionVersion.current) return;
       toast.error(err.message || 'Failed to decline ride');
     }
   };
@@ -574,13 +582,13 @@ function DriverDashboard() {
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, background: 'var(--bg-tertiary)', padding: '12px 16px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-primary)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 16, background: 'var(--bg-tertiary)', padding: '12px 16px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-primary)' }}>
         <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--text-primary)' }}>
           👨‍✈️ Driver Control Dashboard
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Select Active Driver:</span>
-          <select value={selectedDriverId} onChange={(e) => setSelectedDriverId(e.target.value)} style={{ padding: '6px 12px', borderRadius: 8, border: '1px solid var(--border-primary)', background: 'var(--bg-card)', color: 'var(--text-primary)', fontWeight: 600 }}>
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, minWidth: 0 }}>
+          <label htmlFor="uber-active-driver" style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Select Active Driver:</label>
+          <select id="uber-active-driver" value={selectedDriverId} onChange={(e) => selectDriver(e.target.value)} style={{ maxWidth: '100%', minHeight: 44, padding: '6px 12px', borderRadius: 8, border: '1px solid var(--border-primary)', background: 'var(--bg-card)', color: 'var(--text-primary)', fontWeight: 600 }}>
             {drivers.map((d) => (
               <option key={d.id} value={d.id}>{d.name} ({d.id} - {d.vehicleType})</option>
             ))}
@@ -616,9 +624,22 @@ function DriverDashboard() {
         🔔 Available Ride Requests Nearby for {currentDriver?.name || 'Driver'} ({availableRequests.length})
       </h3>
 
+      <div style={{ marginBottom: 16, color: 'var(--text-secondary)' }}>
+        <p role="status">
+          {connection === 'connected' ? 'Live request updates connected.'
+            : connection === 'unsupported' ? 'Live updates unavailable in this browser. Checking every 10 seconds while visible.'
+              : connection === 'idle' ? 'Select a driver to load requests.'
+                : connection === 'connecting' ? 'Connecting live updates. Recovery checks every 10 seconds while visible.'
+                  : 'Live updates disconnected. Reconnecting; checking every 10 seconds while visible.'}
+          {' '}{requestsLoading ? 'Refreshing requests…' : hasLoaded ? `${availableRequests.length} requests in the last confirmed list.` : 'Requests have not loaded yet.'}
+        </p>
+        {requestsError && <p role="alert">{requestsError}{hasLoaded ? ' Showing the last confirmed list for this driver.' : ''}</p>}
+        <Button size="sm" variant="secondary" onClick={retry} disabled={!selectedDriverId}>Retry requests</Button>
+      </div>
+
       {availableRequests.length === 0 ? (
         <div style={{ padding: 16, background: 'var(--bg-tertiary)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-primary)', textAlign: 'center', fontSize: 13, color: 'var(--text-secondary)', marginBottom: 24 }}>
-          No pending ride requests nearby for {currentDriver?.name || 'this driver'} ({currentDriver?.vehicleType}). Request a ride in the Passenger tab to see it pop up here!
+          {hasLoaded ? <>No pending ride requests nearby for {currentDriver?.name || 'this driver'} ({currentDriver?.vehicleType}). Request a ride in the Passenger tab to see it pop up here!</> : 'Waiting for an authoritative request list.'}
         </div>
       ) : (
         <div style={{ marginBottom: 24 }}>
@@ -637,7 +658,7 @@ function DriverDashboard() {
               <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--success)', marginBottom: 12 }}>
                 Estimated Fare: ₹{req.fare?.toFixed(2)}
               </div>
-              <div style={{ display: 'flex', gap: 10 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
                 <Button size="sm" variant="success" onClick={() => handleAcceptRide(req.id)}>
                   ✅ Accept Ride Request
                 </Button>

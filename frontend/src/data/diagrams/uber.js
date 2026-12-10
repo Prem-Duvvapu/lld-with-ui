@@ -6,6 +6,19 @@ export default {
   title: 'Uber Cab Booking — Class Diagram',
   classes: [
     {
+      name: 'DriverMatching',
+      methods: ['+ canReceive(driver, ride): boolean'],
+      fields: ['+ RADIUS_KM: double = 5.0']
+    },
+    {
+      name: 'DriverRideNotifications',
+      methods: ['+ subscribe(driverId): SseEmitter', '+ requestsChanged(): void', '+ requestsChanged(driverIds): void', '+ close(): void']
+    },
+    {
+      name: 'DriverAssignmentService',
+      methods: ['+ assign(ride, driverId): Driver', '+ updateStatus(driverId, status): Driver', '+ release(driverId, droppedAt): void', '~ withRideLock(ride, action): T']
+    },
+    {
       name: 'UberService',
       methods: [
         '+ registerRider(rider): Rider',
@@ -166,6 +179,10 @@ export default {
     }
   ],
   relationships: [
+    { from: 'UberService', to: 'DriverRideNotifications', label: 'notifies after changes' },
+    { from: 'UberService', to: 'DriverAssignmentService', label: 'coordinates' },
+    { from: 'UberService', to: 'DriverMatching', label: 'selects recipients' },
+    { from: 'DriverAssignmentService', to: 'DriverMatching', label: 'rechecks eligibility' },
     {
       from: 'Rider',
       to: 'User',
