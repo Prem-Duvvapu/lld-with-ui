@@ -5,10 +5,10 @@ export function getEstimate(pickupLat, pickupLng, pickupLabel, dropoffLat, dropo
   return apiFetch(`/uber/estimate?${params}`);
 }
 
-export function requestRide(userId, pickupLat, pickupLng, pickupLabel, dropoffLat, dropoffLng, dropoffLabel, vehicleType, fare, distanceKm) {
+export function requestRide(userId, pickup, dropoff, vehicleType, fare, distanceKm) {
   return apiFetch('/uber/rides', {
     method: 'POST',
-    body: JSON.stringify({ userId, pickupLat, pickupLng, pickupLabel, dropoffLat, dropoffLng, dropoffLabel, vehicleType, fare, distanceKm }),
+    body: JSON.stringify({ userId, pickup, dropoff, vehicleType, fare, distanceKm }),
   });
 }
 
@@ -24,8 +24,8 @@ export function getAllRides() {
   return apiFetch('/uber/rides');
 }
 
-export function getDriverRequests(driverId) {
-  return apiFetch(`/uber/drivers/${driverId}/requests`);
+export function getDriverRequests(driverId, { signal } = {}) {
+  return apiFetch(`/uber/drivers/${encodeURIComponent(driverId)}/requests`, { signal });
 }
 
 export function acceptRide(rideId, driverId) {

@@ -4,7 +4,7 @@ public class Driver extends User {
     private VehicleType vehicleType;
     private String vehicleNumber;
     private Location currentLocation;
-    private DriverStatus status;
+    private volatile DriverStatus status;
 
     public Driver() {}
 

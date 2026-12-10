@@ -1,6 +1,7 @@
 package com.lld.uber;
 
 import com.lld.uber.exception.DriverUnavailableException;
+import com.lld.uber.exception.DriverAlreadyAssignedException;
 import com.lld.uber.exception.InvalidRideTransitionException;
 import com.lld.uber.model.*;
 import com.lld.uber.payment.PaymentProcessor;
@@ -87,7 +88,7 @@ class UberConcurrencyTest {
                     start.await();                       // release together, or there is no race
                     service.assignDriver(ride.getId(), "D1");
                     wins.incrementAndGet();
-                } catch (DriverUnavailableException expected) {
+                } catch (DriverUnavailableException | DriverAlreadyAssignedException expected) {
                     rejections.incrementAndGet();        // the loser — exactly right
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
@@ -133,7 +134,7 @@ class UberConcurrencyTest {
                     start.await();
                     service.assignDriver(ride.getId(), "D1");
                     wins.incrementAndGet();
-                } catch (DriverUnavailableException | InvalidRideTransitionException expected) {
+                } catch (DriverUnavailableException | DriverAlreadyAssignedException | InvalidRideTransitionException expected) {
                     // lost the race
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
@@ -173,7 +174,7 @@ class UberConcurrencyTest {
                     start.await();
                     service.assignDriver(ride.getId(), driverId);
                     wins.incrementAndGet();
-                } catch (DriverUnavailableException | InvalidRideTransitionException expected) {
+                } catch (DriverUnavailableException | DriverAlreadyAssignedException | InvalidRideTransitionException expected) {
                     // another driver got there first
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
@@ -246,8 +247,11 @@ class UberConcurrencyTest {
         assertEquals(DriverStatus.AVAILABLE, repository.getDriver("D1").getStatus());
         assertEquals(dropoff.getLabel(), repository.getDriver("D1").getCurrentLocation().getLabel());
 
-        Ride second = newRide("bob");
-        Ride third = newRide("carol");
+        // The driver is now at the first drop-off; subsequent pickups must be nearby.
+        Ride second = service.requestRide("bob", "12.9352", "77.6245", "Koramangala",
+                "12.9716", "77.5946", "MG Road", "UBER_GO", null, null);
+        Ride third = service.requestRide("carol", "12.9352", "77.6245", "Koramangala",
+                "12.9716", "77.5946", "MG Road", "UBER_GO", null, null);
 
         ExecutorService pool = Executors.newFixedThreadPool(2);
         CountDownLatch start = new CountDownLatch(1);
@@ -260,7 +264,7 @@ class UberConcurrencyTest {
                     start.await();
                     service.assignDriver(ride.getId(), "D1");
                     wins.incrementAndGet();
-                } catch (DriverUnavailableException expected) {
+                } catch (DriverUnavailableException | DriverAlreadyAssignedException expected) {
                     // correct
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
@@ -314,7 +318,7 @@ class UberConcurrencyTest {
                             start.await();
                             localService.assignDriver(ride.getId(), "D1");
                             wins.incrementAndGet();
-                        } catch (DriverUnavailableException | InvalidRideTransitionException expected) {
+                        } catch (DriverUnavailableException | DriverAlreadyAssignedException | InvalidRideTransitionException expected) {
                             // lost the race
                         } catch (InterruptedException e) {
                             Thread.currentThread().interrupt();
@@ -373,7 +377,7 @@ class UberConcurrencyTest {
                             start.await();
                             localService.assignDriver(ride.getId(), driverId);
                             wins.incrementAndGet();
-                        } catch (DriverUnavailableException expected) {
+                        } catch (DriverUnavailableException | DriverAlreadyAssignedException expected) {
                             // lost the race
                         } catch (InterruptedException e) {
                             Thread.currentThread().interrupt();

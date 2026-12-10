@@ -5,7 +5,7 @@
 export default {
   title: 'Uber Cab Booking — Design Details',
   tldr: [
-    'Ride-hailing service with pre-booking fare estimation, explicit driver Accept/Decline request broadcasting, 4-digit OTP verification, and payment checkout',
+    'Ride-hailing service with fare estimation, nearby driver Accept/Decline, live SSE refresh notifications, OTP verification and payment checkout',
     'Geospatial distance calculation (Haversine formula) for fare calculation based on pickup/dropoff coordinates',
     'Thread-safe driver availability management and multi-step ride lifecycle state transitions (REQUESTED → ACCEPTED → ONGOING → DESTINATION_REACHED / PAYMENT_PENDING → COMPLETED / PAYMENT_FAILED / CANCELLED)',
     'Decoupled rider payment checkout via PaymentProcessor with automatic driver relocation upon completion'
@@ -213,14 +213,24 @@ export default {
   ],
   designPatterns: [
     {
+      name: 'Observer / Publish–Subscribe',
+      used: true,
+      explanation: 'Driver dashboards subscribe through SSE. DriverRideNotifications sends requests-changed hints after domain changes; dashboards fetch the authoritative REST list on connection, reconnect and each hint. Notifications contain no ride payload, are best-effort and are not a durable event log.'
+    },
+    {
+      name: 'Facade',
+      used: true,
+      explanation: 'UberService coordinates persistence, driver assignment and notification. Existing pending rides remain the source of truth; no duplicate offer-state store or messaging broker is introduced.'
+    },
+    {
       name: 'State Pattern / State Machine',
       used: true,
-      explanation: 'Rides progress through strict state transitions (REQUESTED → ACCEPTED → ONGOING → PAYMENT_PENDING → COMPLETED / PAYMENT_FAILED / CANCELLED). Side-effects like driver release and relocation trigger automatically on status changes.'
+      explanation: 'RideStatus declares allowed transitions as an enum state machine, not separate State classes. Service lifecycle changes share the assignment ride lock; driver release is explicit service behavior.'
     },
     {
       name: 'Strategy Pattern',
       used: true,
-      explanation: 'Fare rates and driver matching vary dynamically based on VehicleType strategies (UBER_GO, UBER_XL, UBER_PREMIUM).'
+      explanation: 'FarePricingStrategy has StandardFarePricingStrategy and SurgeFarePricingStrategy implementations selected by FarePricingStrategyFactory. VehicleType carries rate data; the single DriverMatching eligibility rule does not need a strategy hierarchy.'
     },
     {
       name: 'Repository Pattern',
@@ -241,7 +251,7 @@ export default {
   oopConcepts: [
     {
       name: 'Encapsulation & Value Objects',
-      description: 'Location is an immutable value object encapsulating distance formula calculation (`distanceTo`).'
+      description: 'Location encapsulates Haversine distance calculation but remains mutable through setters. DriverMatching requires valid coordinates, availability, vehicle compatibility, no prior decline and pickup distance at most 5 km.'
     },
     {
       name: 'Enum-based State Management',
@@ -267,7 +277,8 @@ export default {
   ],
   tradeoffs: [
     'Used geospatial coordinate distance over flat Euclidean distance for accurate real-world distance metrics.',
-    'Decoupled driver ride request broadcasting so drivers can explicitly Accept or Decline pending requests.',
+    'SSE carries refresh hints, not ownership: REST reconciles reconnects and the backend rechecks eligibility when accepting. Acceptance/cancellation share the ride lock; driver changes take the driver lock after the ride lock when both are needed.',
+    'The demo is single-instance and in-memory. SSE streams expire after 30 seconds and reconnect; disconnected visible dashboards use 10-second recovery reads. No durable delivery, automatic dispatch expansion or separate expiring offer model is claimed.',
     'Separated destination arrival (PAYMENT_PENDING) from trip payment completion (COMPLETED) to mirror real-world rider checkout.',
     'In-memory ConcurrentHashMap for ride storage provides instant lookups and high throughput.'
   ]

@@ -8,6 +8,10 @@ import com.lld.uber.repository.UberRepository;
 import com.lld.uber.strategy.FarePricingStrategy;
 import com.lld.uber.strategy.FarePricingStrategyFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -28,6 +32,7 @@ public class UberService {
     private final PaymentProcessor paymentProcessor;
     private final FarePricingStrategyFactory pricingFactory;
     private final DriverAssignmentService driverAssignment;
+    private final DriverRideNotifications notifications;
 
     // ---- /sim/* sandbox: a second, fully isolated set of instances so the demo can never
     // touch a live ride or driver. See simReset() for the seed data. ----
@@ -35,7 +40,7 @@ public class UberService {
     private static final String SIM_DRIVER_A = "SIM-D1";
     private static final String SIM_DRIVER_B = "SIM-D2";
     private static final String SIM_DRIVER_C = "SIM-D3";
-    private static final double SIM_BROADCAST_RADIUS_KM = 5.0;
+    private static final double SIM_BROADCAST_RADIUS_KM = DriverMatching.RADIUS_KM;
 
     private volatile UberRepository simRepository;
     private volatile DriverAssignmentService simDriverAssignment;
@@ -47,6 +52,14 @@ public class UberService {
                        PaymentProcessor paymentProcessor,
                        FarePricingStrategyFactory pricingFactory,
                        DriverAssignmentService driverAssignment) {
+        this(repository, paymentProcessor, pricingFactory, driverAssignment, null);
+    }
+
+    @Autowired
+    public UberService(UberRepository repository, PaymentProcessor paymentProcessor,
+                       FarePricingStrategyFactory pricingFactory, DriverAssignmentService driverAssignment,
+                       DriverRideNotifications notifications) {
+        this.notifications = notifications;
         this.repository = repository;
         this.paymentProcessor = paymentProcessor;
         this.pricingFactory = pricingFactory;
@@ -85,10 +98,8 @@ public class UberService {
     }
 
     public Driver updateDriverStatus(String driverId, DriverStatus status) {
-        Driver driver = repository.getDriver(driverId);
-        if (driver == null) throw new DriverNotFoundException("Driver not found: " + driverId);
-        driver.setStatus(status);
-        repository.updateDriver(driver);
+        Driver driver = driverAssignment.updateStatus(driverId, status);
+        if (notifications != null) notifications.requestsChanged(Set.of(driverId));
         return driver;
     }
 
@@ -124,9 +135,16 @@ public class UberService {
     public Ride requestRide(String userId, String pickupLat, String pickupLng, String pickupLabel,
                             String dropoffLat, String dropoffLng, String dropoffLabel,
                             String vehicleTypeStr, Double preCalculatedFare, Double preCalculatedDistanceKm) {
-        Location pickup = new Location(Double.parseDouble(pickupLat), Double.parseDouble(pickupLng), pickupLabel);
-        Location dropoff = new Location(Double.parseDouble(dropoffLat), Double.parseDouble(dropoffLng), dropoffLabel);
-        VehicleType vehicleType = VehicleType.valueOf(vehicleTypeStr.toUpperCase());
+        return requestRide(userId,
+                new Location(Double.parseDouble(pickupLat), Double.parseDouble(pickupLng), pickupLabel),
+                new Location(Double.parseDouble(dropoffLat), Double.parseDouble(dropoffLng), dropoffLabel),
+                VehicleType.valueOf(vehicleTypeStr.toUpperCase()), preCalculatedFare, preCalculatedDistanceKm);
+    }
+
+    public Ride requestRide(String userId, Location pickup, Location dropoff, VehicleType vehicleType,
+                            Double preCalculatedFare, Double preCalculatedDistanceKm) {
+        if (pickup == null || dropoff == null || vehicleType == null)
+            throw new IllegalArgumentException("Pickup, dropoff and vehicle type are required");
 
         // Use pre-calculated fare and distance from estimate if provided by UI
         double distanceKm = (preCalculatedDistanceKm != null && preCalculatedDistanceKm > 0)
@@ -146,7 +164,19 @@ public class UberService {
         }
 
         repository.saveRide(ride);
+        if (notifications != null) {
+            Set<String> eligible = repository.getAllDrivers().stream()
+                    .filter(driver -> DriverMatching.canReceive(driver, ride))
+                    .map(Driver::getId).collect(Collectors.toSet());
+            notifications.requestsChanged(eligible);
+        }
         return ride;
+    }
+
+    public SseEmitter subscribeDriver(String driverId) {
+        if (repository.getDriver(driverId) == null)
+            throw new DriverNotFoundException("Driver not found: " + driverId);
+        return notifications.subscribe(driverId);
     }
 
     public List<Ride> getAvailableRideRequestsForDriver(String driverId) {
@@ -159,88 +189,109 @@ public class UberService {
 
     public Ride declineRide(String rideId, String driverId) {
         Ride ride = getRide(rideId);
-        ride.addDeclinedDriver(driverId);
-        repository.updateRide(ride);
+        driverAssignment.withRideLock(ride, () -> {
+            if (ride.getStatus() != RideStatus.REQUESTED)
+                throw new InvalidRideTransitionException("Ride is no longer requested");
+            if (driverId == null || repository.getDriver(driverId) == null)
+                throw new DriverNotFoundException("Driver not found: " + driverId);
+            ride.addDeclinedDriver(driverId);
+            repository.updateRide(ride);
+            return ride;
+        });
+        if (notifications != null) notifications.requestsChanged(Set.of(driverId));
         return ride;
     }
 
     /**
-     * Accepting a ride is the one genuinely contended operation here: several drivers may be
-     * looking at the same request, and one driver may be offered several. Both races are
-     * resolved under a per-driver lock inside DriverAssignmentService.
+     * Acceptance, cancellation and other lifecycle updates share one ride lock.
+     * Assignment additionally takes the driver lock, always after the ride lock.
      */
     public Ride assignDriver(String rideId, String driverId) {
         Ride ride = getRide(rideId);
-        if (ride.getStatus() != RideStatus.REQUESTED) {
-            throw new InvalidRideTransitionException(
-                    "Ride " + rideId + " is " + ride.getStatus() + " and can no longer be accepted");
-        }
         driverAssignment.assign(ride, driverId);
+        if (notifications != null) notifications.requestsChanged();
         return ride;
     }
 
     public Ride verifyOtpAndStart(String rideId, String otp) {
         Ride ride = getRide(rideId);
-        if (!ride.verifyOtp(otp)) {
-            throw new OtpVerificationException("Invalid OTP for ride " + rideId + ". Verification failed.");
-        }
-        return startTrip(rideId);
+        Ride result = driverAssignment.withRideLock(ride, () -> {
+            if (!ride.verifyOtp(otp)) {
+                throw new OtpVerificationException("Invalid OTP for ride " + rideId + ". Verification failed.");
+            }
+            return startTrip(rideId);
+        });
+        return result;
     }
 
     public Ride startTrip(String rideId) {
         Ride ride = getRide(rideId);
-        transition(ride, RideStatus.ONGOING);
-        repository.updateRide(ride);
-        return ride;
+        Ride result = driverAssignment.withRideLock(ride, () -> {
+            transition(ride, RideStatus.ONGOING);
+            repository.updateRide(ride);
+            return ride;
+        });
+        return result;
     }
 
     public Ride arriveAtDestination(String rideId) {
         Ride ride = getRide(rideId);
-        transition(ride, RideStatus.DESTINATION_REACHED);
-        transition(ride, RideStatus.PAYMENT_PENDING);
-        repository.updateRide(ride);
-        return ride;
+        Ride result = driverAssignment.withRideLock(ride, () -> {
+            transition(ride, RideStatus.DESTINATION_REACHED);
+            transition(ride, RideStatus.PAYMENT_PENDING);
+            repository.updateRide(ride);
+            return ride;
+        });
+        return result;
     }
 
     public Ride completeTrip(String rideId, String paymentMethod) {
         Ride ride = getRide(rideId);
-        if (ride.getStatus().isTerminal()) {
-            throw new InvalidRideTransitionException(
-                    "Ride " + rideId + " is already " + ride.getStatus() + " and cannot be completed");
-        }
-        // Payment is only attempted once the trip has actually finished.
-        if (ride.getStatus() == RideStatus.ONGOING) {
-            transition(ride, RideStatus.DESTINATION_REACHED);
-        }
-        if (ride.getStatus() == RideStatus.DESTINATION_REACHED) {
-            transition(ride, RideStatus.PAYMENT_PENDING);
-        }
+        Ride result = driverAssignment.withRideLock(ride, () -> {
+            if (ride.getStatus().isTerminal()) {
+                throw new InvalidRideTransitionException(
+                        "Ride " + rideId + " is already " + ride.getStatus() + " and cannot be completed");
+            }
+            // Payment is only attempted once the trip has actually finished.
+            if (ride.getStatus() == RideStatus.ONGOING) {
+                transition(ride, RideStatus.DESTINATION_REACHED);
+            }
+            if (ride.getStatus() == RideStatus.DESTINATION_REACHED) {
+                transition(ride, RideStatus.PAYMENT_PENDING);
+            }
 
-        String paymentId = "PAY-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
-        String method = (paymentMethod != null && !paymentMethod.isEmpty()) ? paymentMethod : "UPI";
-        Payment payment = new Payment(paymentId, rideId, ride.getFare(), method);
-        payment = paymentProcessor.process(payment);
-        repository.savePayment(payment);
+            String paymentId = "PAY-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
+            String method = (paymentMethod != null && !paymentMethod.isEmpty()) ? paymentMethod : "UPI";
+            Payment payment = new Payment(paymentId, rideId, ride.getFare(), method);
+            payment = paymentProcessor.process(payment);
+            repository.savePayment(payment);
 
-        ride.setPayment(payment);
+            ride.setPayment(payment);
 
-        if (payment.getStatus() == com.lld.uber.payment.PaymentStatus.COMPLETED) {
-            transition(ride, RideStatus.COMPLETED);
-            driverAssignment.release(ride.getDriverId(), ride.getDropoff());
-        } else {
-            transition(ride, RideStatus.PAYMENT_FAILED);
-        }
+            if (payment.getStatus() == com.lld.uber.payment.PaymentStatus.COMPLETED) {
+                transition(ride, RideStatus.COMPLETED);
+                driverAssignment.release(ride.getDriverId(), ride.getDropoff());
+            } else {
+                transition(ride, RideStatus.PAYMENT_FAILED);
+            }
 
-        repository.updateRide(ride);
-        return ride;
+            repository.updateRide(ride);
+            return ride;
+        });
+        if (notifications != null) notifications.requestsChanged();
+        return result;
     }
 
     public Ride cancelTrip(String rideId) {
         Ride ride = getRide(rideId);
-        transition(ride, RideStatus.CANCELLED);
-        driverAssignment.release(ride.getDriverId(), null);
-        repository.updateRide(ride);
-        return ride;
+        Ride result = driverAssignment.withRideLock(ride, () -> {
+            transition(ride, RideStatus.CANCELLED);
+            driverAssignment.release(ride.getDriverId(), null);
+            repository.updateRide(ride);
+            return ride;
+        });
+        if (notifications != null) notifications.requestsChanged();
+        return result;
     }
 
     public Ride getRide(String rideId) {
@@ -366,7 +417,7 @@ public class UberService {
                     start.await();
                     simDriverAssignment.assign(ride, driverId);
                     outcomes.put(driverId, "ACCEPTED");
-                } catch (DriverUnavailableException e) {
+                } catch (DriverUnavailableException | DriverAlreadyAssignedException e) {
                     outcomes.put(driverId, "REJECTED: " + e.getMessage());
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
