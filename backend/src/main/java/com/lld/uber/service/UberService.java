@@ -135,9 +135,16 @@ public class UberService {
     public Ride requestRide(String userId, String pickupLat, String pickupLng, String pickupLabel,
                             String dropoffLat, String dropoffLng, String dropoffLabel,
                             String vehicleTypeStr, Double preCalculatedFare, Double preCalculatedDistanceKm) {
-        Location pickup = new Location(Double.parseDouble(pickupLat), Double.parseDouble(pickupLng), pickupLabel);
-        Location dropoff = new Location(Double.parseDouble(dropoffLat), Double.parseDouble(dropoffLng), dropoffLabel);
-        VehicleType vehicleType = VehicleType.valueOf(vehicleTypeStr.toUpperCase());
+        return requestRide(userId,
+                new Location(Double.parseDouble(pickupLat), Double.parseDouble(pickupLng), pickupLabel),
+                new Location(Double.parseDouble(dropoffLat), Double.parseDouble(dropoffLng), dropoffLabel),
+                VehicleType.valueOf(vehicleTypeStr.toUpperCase()), preCalculatedFare, preCalculatedDistanceKm);
+    }
+
+    public Ride requestRide(String userId, Location pickup, Location dropoff, VehicleType vehicleType,
+                            Double preCalculatedFare, Double preCalculatedDistanceKm) {
+        if (pickup == null || dropoff == null || vehicleType == null)
+            throw new IllegalArgumentException("Pickup, dropoff and vehicle type are required");
 
         // Use pre-calculated fare and distance from estimate if provided by UI
         double distanceKm = (preCalculatedDistanceKm != null && preCalculatedDistanceKm > 0)

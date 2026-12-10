@@ -6,6 +6,15 @@ export default {
   title: 'Uber Cab Booking — Class Diagram',
   classes: [
     {
+      name: 'RideRequest', stereotype: 'record',
+      fields: ['+ userId: String', '+ pickup: LocationInput', '+ dropoff: LocationInput', '+ vehicleType: VehicleType', '+ fare: Double', '+ distanceKm: Double']
+    },
+    {
+      name: 'LocationInput', stereotype: 'record',
+      fields: ['+ latitude: Double', '+ longitude: Double', '+ label: String'],
+      methods: ['+ toLocation(defaultLabel): Location']
+    },
+    {
       name: 'DriverMatching',
       methods: ['+ canReceive(driver, ride): boolean'],
       fields: ['+ RADIUS_KM: double = 5.0']
@@ -24,7 +33,7 @@ export default {
         '+ registerRider(rider): Rider',
         '+ registerDriver(driver): Driver',
         '+ estimate(pickup, dropoff, type): FareEstimate',
-        '+ requestRide(userId, pickup, dropoff, type, fare, distance): Ride',
+        '+ requestRide(userId, pickup: Location, dropoff: Location, type, fare, distance): Ride',
         '+ getAvailableRideRequestsForDriver(driverId): List<Ride>',
         '+ acceptRide(rideId, driverId): Ride',
         '+ declineRide(rideId, driverId): Ride',
@@ -179,6 +188,8 @@ export default {
     }
   ],
   relationships: [
+    { from: 'RideRequest', to: 'LocationInput', label: 'pickup and dropoff input' },
+    { from: 'LocationInput', to: 'Location', label: 'converts after validation' },
     { from: 'UberService', to: 'DriverRideNotifications', label: 'notifies after changes' },
     { from: 'UberService', to: 'DriverAssignmentService', label: 'coordinates' },
     { from: 'UberService', to: 'DriverMatching', label: 'selects recipients' },

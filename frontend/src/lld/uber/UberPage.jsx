@@ -234,7 +234,10 @@ function BookRide({ onRideBooked }) {
     setError(''); setLoading(true);
     const p = locMap[pickup]; const d = locMap[dropoff];
     try {
-      const data = await requestRide(USER_ID, p.lat, p.lng, p.label, d.lat, d.lng, d.label, vehicleType, estimate?.fare, estimate?.distanceKm);
+      const data = await requestRide(USER_ID,
+        { latitude: Number(p.lat), longitude: Number(p.lng), label: p.label },
+        { latitude: Number(d.lat), longitude: Number(d.lng), label: d.label },
+        vehicleType, estimate?.fare, estimate?.distanceKm);
       if (data.error) {
         setError(data.error); toast.error(data.error);
       } else {

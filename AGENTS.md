@@ -42,7 +42,7 @@ values in `ci.yml` exactly).
 Before opening the PR, run the suites locally so CI is a confirmation, not a discovery:
 
 ```bash
-cd backend  && mvn test        # latest validated: 3633 tests
+cd backend  && mvn test        # latest validated: 3649 tests
 cd frontend && npx vitest run  # latest validated: 1639 tests
 cd frontend && npm run build   # entry chunk must stay under 500 kB
 ```
@@ -132,6 +132,8 @@ shape as elevator/ludo.
 - `PaymentProcessor`: Validates and completes rider payments (`UPI`, `CARD`, `CASH`).
 - Tests: `UberServiceTest` (workflow + every rejection), `FarePricingStrategyTest` (fare arithmetic, rounding, surge bounds, factory), `UberRepositoryTest` (storage, filtering, atomic ride-id generation), `RideStatusTest` (transition table), `UberConcurrencyTest` (riders racing for one driver, drivers racing for one ride, disjoint pairs, reclaim after release).
 - `/sim/*` engine (`reset`/`estimate`/`request`/`race`/`verify-otp`/`arrive`/`complete`/`events`/`snapshot`): a fully isolated `UberRepository` + `DriverAssignmentService` pair (`simReset()` calls `new UberRepository()`, never the live Spring bean), seeded with 1 rider and 3 drivers (2 `UBER_GO` nearby, 1 `UBER_XL` far away — never eligible for the same broadcast). `simRace` is the module's actual concurrency demonstration: two real threads call `DriverAssignmentService.assign()` for the same ride at the same instant, and the loser's `DriverUnavailableException` is caught and recorded as a `SimEvent` rather than rethrown. `simVerifyOtp` also demonstrates a wrong-OTP rejection before the correct one starts the trip. Tests: `UberSimEngineTest` (full lifecycle, isolation from the live repository, race repeated across independent instances, RCA-051's out-of-order guard), `UberControllerIntegrationTest` (real MockMvc round-trip through all 8 steps, no leaked lock objects).
+
+- `POST /api/uber/rides` takes a validated `RideRequest` with nested `pickup` and `dropoff` location inputs (`latitude`, `longitude`, optional `label`), converted once to domain `Location` objects. Coordinates are required and bounded; omitted labels use Pickup/Dropoff. The frontend sends this nested shape. GET fare estimation retains its query parameters. A flat service overload remains for existing standalone Java callers, not as a second HTTP request format.
 
 ### Frontend
 - 7 tabs: Passenger Booking, Driver Dashboard, Trip History, Interactive 2D Simulation, Class Diagram, Sequence Diagram, Design Details.
@@ -2096,7 +2098,7 @@ Override with `VITE_BACKEND_URL` (proxy target) or `VITE_SWAGGER_URL` (link href
 
 ## Testing
 ```bash
-cd backend && mvn test        # 3633 tests, 379 suites
+cd backend && mvn test        # 3649 tests, 380 suites
 cd frontend && npx vitest run # 1639 tests, 134 files
 ```
 
