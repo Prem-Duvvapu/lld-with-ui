@@ -42,8 +42,8 @@ values in `ci.yml` exactly).
 Before opening the PR, run the suites locally so CI is a confirmation, not a discovery:
 
 ```bash
-cd backend  && mvn test        # latest validated: 3600 tests
-cd frontend && npx vitest run  # latest validated: 1611 tests
+cd backend  && mvn test        # latest validated: 3633 tests
+cd frontend && npx vitest run  # latest validated: 1639 tests
 cd frontend && npm run build   # entry chunk must stay under 500 kB
 ```
 
@@ -123,12 +123,12 @@ shape as elevator/ludo.
 ## Uber Module
 ### Backend
 - `UberInitializer`: Sample riders & drivers (UBER_GO, UBER_XL, UBER_PREMIUM).
-- `UberService`: Facade over estimate, requestRide, acceptRide, declineRide, verifyOtpAndStart, arriveAtDestination, completeTrip, cancelTrip. Every status change goes through one private `transition(ride, next)` gate instead of each method carrying its own list of acceptable source states.
+- `UberService`: Facade over estimate, requestRide, acceptRide, declineRide, verifyOtpAndStart, arriveAtDestination, completeTrip, cancelTrip. Service lifecycle changes use `transition(ride, next)` under the shared ride lock; assignment separately validates REQUESTED while holding ride-then-driver locks.
 - `RideStatus`: REQUESTED, ACCEPTED, ONGOING, DESTINATION_REACHED, PAYMENT_PENDING, COMPLETED, PAYMENT_FAILED, CANCELLED — with the legal transitions declared in one `Map<RideStatus, Set<RideStatus>>` and exposed via `canTransitionTo`, `allowedNext` and `isTerminal`. COMPLETED and CANCELLED are terminal; PAYMENT_FAILED is retryable.
 - `VehicleType`: Per-km rate and seat count live on the enum (`UBER_GO` ₹12/km, `UBER_XL` ₹18/km, `UBER_PREMIUM` ₹25/km), so adding a class is one edit rather than a new arm in every pricing `switch`.
 - Strategy Pattern: `FarePricingStrategy` with `StandardFarePricingStrategy` (₹25 base + distance × rate) and `SurgeFarePricingStrategy` (1.8x default, clamped to 1.0–5.0), resolved by `FarePricingStrategyFactory.forDemand(surgeActive)`. `FareEstimate` carries the strategy name so the UI can show which pricing applied.
-- `DriverAssignmentService`: Per-driver `ReentrantLock` (fair) serialising assignment, with availability **re-read and re-checked inside the lock**. This closes a check-then-act race where two riders could both pass `isAvailable()` before either wrote, and both rides ended up ACCEPTED with the same driver. Only one lock is ever held at a time, so no ordering rule is needed; `release()` returns the driver to the pool under the same lock.
-- Exception hierarchy: `UberException extends com.lld.config.DomainException` with `RideNotFoundException` (404), `DriverNotFoundException` (404), `RiderNotFoundException` (404), `DriverUnavailableException` (409), `InvalidRideTransitionException` (400), `OtpVerificationException` (400), `RidePaymentFailedException` (422).
+- `DriverAssignmentService`: Per-ride then per-driver `ReentrantLock` (fair) serialising assignment, with availability **re-read and re-checked inside the lock**. This closes a check-then-act race where two riders could both pass `isAvailable()` before either wrote, and both rides ended up ACCEPTED with the same driver. Service lifecycle changes, including cancellation, share the assignment ride lock. Always acquire ride before driver; status changes use the same driver lock and cannot manually free an active trip; `release()` returns the driver to the pool under the same lock.
+- Exception hierarchy: `UberException extends com.lld.config.DomainException` with `RideNotFoundException` (404), `DriverNotFoundException` (404), `RiderNotFoundException` (404), `DriverUnavailableException` (409), `DriverAlreadyAssignedException` (409 — a ride already has a driver), `InvalidRideTransitionException` (400), `OtpVerificationException` (400), `RidePaymentFailedException` (422).
 - `PaymentProcessor`: Validates and completes rider payments (`UPI`, `CARD`, `CASH`).
 - Tests: `UberServiceTest` (workflow + every rejection), `FarePricingStrategyTest` (fare arithmetic, rounding, surge bounds, factory), `UberRepositoryTest` (storage, filtering, atomic ride-id generation), `RideStatusTest` (transition table), `UberConcurrencyTest` (riders racing for one driver, drivers racing for one ride, disjoint pairs, reclaim after release).
 - `/sim/*` engine (`reset`/`estimate`/`request`/`race`/`verify-otp`/`arrive`/`complete`/`events`/`snapshot`): a fully isolated `UberRepository` + `DriverAssignmentService` pair (`simReset()` calls `new UberRepository()`, never the live Spring bean), seeded with 1 rider and 3 drivers (2 `UBER_GO` nearby, 1 `UBER_XL` far away — never eligible for the same broadcast). `simRace` is the module's actual concurrency demonstration: two real threads call `DriverAssignmentService.assign()` for the same ride at the same instant, and the loser's `DriverUnavailableException` is caught and recorded as a `SimEvent` rather than rethrown. `simVerifyOtp` also demonstrates a wrong-OTP rejection before the correct one starts the trip. Tests: `UberSimEngineTest` (full lifecycle, isolation from the live repository, race repeated across independent instances, RCA-051's out-of-order guard), `UberControllerIntegrationTest` (real MockMvc round-trip through all 8 steps, no leaked lock objects).
@@ -136,6 +136,9 @@ shape as elevator/ludo.
 ### Frontend
 - 7 tabs: Passenger Booking, Driver Dashboard, Trip History, Interactive 2D Simulation, Class Diagram, Sequence Diagram, Design Details.
 - Real-time polling & interactive 2D city map scene (asphalt road, skyline, street lamps, car headlight beam) — the Simulation tab (`UberSimulation` in `UberPage.jsx`) drives this scene entirely from `/sim/*` responses; it used to fake state locally and mutate the live rides tab underneath it (see RCA-051's context and the accompanying UI audit).
+
+- Live ride broadcast uses `DriverRideNotifications` (SSE Observer refresh hints), not polling-only discovery or a durable broker/offer store. `DriverMatching` is the one eligibility rule for live discovery, recipients and acceptance: available driver, same vehicle type, valid coordinates within 5 km and no prior decline. Acceptance rechecks inside ride-then-driver locks. Emitters have a 30-second lifetime; callbacks remove disconnected subscriptions, delivery is bounded/asynchronous and runs outside domain locks, and bean shutdown owns executor cleanup. SSE is best-effort; REST remains authoritative and reconnects always reconcile. No authentication or multi-instance delivery guarantee is introduced.
+- Driver Dashboard uses `useDriverRequests`: SSE event/open refetch, coalesced reads, driver-scoped stale-result guards, abort/close cleanup, visible disconnected recovery reads every 10 seconds and manual Retry. The simulation retains separate state and does not publish live driver notifications.
 
 ## Zomato Module
 ### Backend
@@ -2093,8 +2096,8 @@ Override with `VITE_BACKEND_URL` (proxy target) or `VITE_SWAGGER_URL` (link href
 
 ## Testing
 ```bash
-cd backend && mvn test        # 3600 tests, 376 suites
-cd frontend && npx vitest run # 1611 tests, 131 files
+cd backend && mvn test        # 3633 tests, 379 suites
+cd frontend && npx vitest run # 1639 tests, 134 files
 ```
 
 ### Cross-cutting suites — keep these green
