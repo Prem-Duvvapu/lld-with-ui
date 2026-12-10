@@ -43,7 +43,7 @@ Before opening the PR, run the suites locally so CI is a confirmation, not a dis
 
 ```bash
 cd backend  && mvn test        # latest validated: 3649 tests
-cd frontend && npx vitest run  # latest validated: 1639 tests
+cd frontend && npx vitest run  # latest validated: 1640 tests
 cd frontend && npm run build   # entry chunk must stay under 500 kB
 ```
 
@@ -2099,7 +2099,7 @@ Override with `VITE_BACKEND_URL` (proxy target) or `VITE_SWAGGER_URL` (link href
 ## Testing
 ```bash
 cd backend && mvn test        # 3649 tests, 380 suites
-cd frontend && npx vitest run # 1639 tests, 134 files
+cd frontend && npx vitest run # 1640 tests, 134 files
 ```
 
 ### Cross-cutting suites — keep these green
