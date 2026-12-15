@@ -18,6 +18,9 @@ public class PushChannel implements NotificationChannel {
     }
 
     public PushChannel(double failureProbability, Random random) {
+        if (!Double.isFinite(failureProbability) || failureProbability < 0 || failureProbability > 1)
+            throw new IllegalArgumentException("failureProbability must be between 0 and 1");
+        if (random == null) throw new IllegalArgumentException("Random source is required");
         this.failureProbability = failureProbability;
         this.random = random;
     }

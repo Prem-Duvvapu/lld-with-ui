@@ -8,6 +8,9 @@ import com.lld.notification.channel.EmailChannel;
 import com.lld.notification.channel.SmsChannel;
 import com.lld.notification.channel.WhatsAppChannel;
 import com.lld.notification.exception.NotificationNotFoundException;
+import com.lld.notification.exception.IdempotencyConflictException;
+import java.util.Objects;
+import java.util.Arrays;
 import com.lld.notification.exception.RecipientNotFoundException;
 import com.lld.notification.model.ChannelType;
 import com.lld.notification.model.Notification;
@@ -35,8 +38,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.PriorityBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -59,9 +60,9 @@ import java.util.concurrent.locks.ReentrantLock;
  * <h2>Priority dispatch</h2>
  * Live sends are queued on a {@link PriorityBlockingQueue} ordered by {@link Priority} (HIGH
  * sorts first — every Java enum is {@link Comparable} by ordinal, so no custom comparator logic
- * is needed there) then by {@code createdAt}, and drained by a small fixed pool of background
- * worker threads. {@link #drainOnce()} performs exactly one dequeue-and-attempt and is what both
- * the real workers and this class's own tests call — see {@code NotificationPriorityQueueTest}.
+ * is needed there) then by monotonic admission id, and drained by a small fixed pool of background
+ * worker threads. {@link #drainOnce()} is an inspection-only single attempt; live workers
+ * run the same attempt logic with retry waits — see {@code NotificationPriorityQueueTest}.
  */
 @Service
 public class NotificationService {
@@ -69,7 +70,7 @@ public class NotificationService {
     private static final int DEFAULT_WORKER_COUNT = 3;
 
     private static final Comparator<Notification> DISPATCH_ORDER =
-            Comparator.comparing(Notification::getPriority).thenComparing(Notification::getCreatedAt);
+            Comparator.comparing(Notification::getPriority).thenComparing(Notification::getId);
 
     private final NotificationRepository repository;
     private final NotificationChannelFactory channelFactory;
@@ -106,9 +107,10 @@ public class NotificationService {
      * instead of racing real background threads. */
     public NotificationService(NotificationRepository repository, NotificationChannelFactory channelFactory,
                                 RetryPolicy retryPolicy, int workerCount) {
-        this.repository = repository;
-        this.channelFactory = channelFactory;
-        this.retryPolicy = retryPolicy;
+        if (workerCount < 0) throw new IllegalArgumentException("workerCount must be non-negative");
+        this.repository = Objects.requireNonNull(repository);
+        this.channelFactory = Objects.requireNonNull(channelFactory);
+        this.retryPolicy = Objects.requireNonNull(retryPolicy);
         this.workerCount = workerCount;
         simReset();
     }
@@ -121,31 +123,51 @@ public class NotificationService {
         if (running) {
             return;
         }
+        if (Arrays.stream(workers).anyMatch(Thread::isAlive))
+            throw new IllegalStateException("Previous notification workers have not stopped");
         running = true;
         workers = new Thread[workerCount];
         for (int i = 0; i < workerCount; i++) {
             Thread t = new Thread(this::runWorkerLoop, "notification-worker-" + i);
-            t.setDaemon(true);
+            t.setDaemon(false);
             workers[i] = t;
             t.start();
         }
     }
 
     @PreDestroy
-    public void shutdown() {
+    public synchronized void shutdown() {
         running = false;
+        for (Thread worker : workers) worker.interrupt();
+        boolean interrupted = false;
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+        for (Thread worker : workers) {
+            if (worker == Thread.currentThread()) continue;
+            while (worker.isAlive() && System.nanoTime() < deadline) {
+                try { worker.join(Math.max(1, TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime()))); }
+                catch (InterruptedException error) { interrupted = true; }
+            }
+        }
+        if (interrupted) Thread.currentThread().interrupt();
+        if (Arrays.stream(workers).anyMatch(worker -> worker != Thread.currentThread() && worker.isAlive()))
+            throw new IllegalStateException("A notification channel did not stop after interruption");
     }
 
     private void runWorkerLoop() {
         while (running) {
+            Notification n = null;
             try {
-                Notification n = pendingQueue.poll(200, TimeUnit.MILLISECONDS);
-                if (n != null) {
-                    dispatchToTerminal(repository, channelFactory, retryPolicy, n, true);
-                }
-            } catch (InterruptedException e) {
+                n = pendingQueue.poll(200, TimeUnit.MILLISECONDS);
+                if (n != null) dispatchToTerminal(repository, channelFactory, retryPolicy, n, true);
+            } catch (DispatchInterruptedException error) {
+                if (n != null && !n.getStatus().isTerminal()) pendingQueue.add(n);
+                return;
+            } catch (InterruptedException error) {
                 Thread.currentThread().interrupt();
                 return;
+            } catch (RuntimeException error) {
+                // An unexpected provider/policy failure must not silently kill the only worker.
+                if (n != null) failUnexpected(repository, n, error);
             }
         }
     }
@@ -157,7 +179,7 @@ public class NotificationService {
     public Notification send(long recipientId, NotificationType type, ChannelType channel,
                               Map<String, String> templateData, String idempotencyKey, Priority priorityOverride) {
         java.util.concurrent.atomic.AtomicBoolean isNew = new java.util.concurrent.atomic.AtomicBoolean(false);
-        Notification n = createAndClaim(repository, idempotencyLocks, idempotencyIndex,
+        Notification n = createAndClaim(repository, channelFactory, idempotencyLocks, idempotencyIndex,
                 recipientId, type, channel, priorityOverride, templateData, idempotencyKey, isNew);
         // Only the caller that actually created the notification may enqueue it — a duplicate
         // call resolves to the same (still-PENDING) instance and must not enqueue it a second
@@ -166,7 +188,7 @@ public class NotificationService {
         if (isNew.get() && n.getStatus() == NotificationStatus.PENDING) {
             pendingQueue.add(n);
         }
-        return n;
+        return snapshot(n);
     }
 
     public Notification getNotification(long id) {
@@ -174,17 +196,20 @@ public class NotificationService {
         if (n == null) {
             throw new NotificationNotFoundException("Notification not found: " + id);
         }
-        return n;
+        return snapshot(n);
     }
 
     public List<Notification> getAllNotifications(Long recipientId) {
-        return recipientId != null ? repository.findByRecipient(recipientId) : repository.findAll();
+        List<Notification> values = recipientId != null ? repository.findByRecipient(recipientId) : repository.findAll();
+        return values.stream().map(NotificationService::snapshot)
+                .sorted(Comparator.comparing(Notification::getId).reversed()).toList();
     }
 
     public void setPreference(long userId, NotificationType type, ChannelType channel, boolean optedIn) {
         if (!repository.isKnownRecipient(userId)) {
             throw new RecipientNotFoundException("Unknown recipient: " + userId);
         }
+        if (type == null || channel == null) throw new IllegalArgumentException("Type and channel are required");
         repository.setPreference(userId, type, channel, optedIn);
     }
 
@@ -192,7 +217,8 @@ public class NotificationService {
         if (!repository.isKnownRecipient(userId)) {
             throw new RecipientNotFoundException("Unknown recipient: " + userId);
         }
-        return repository.getPreferences(userId);
+        return repository.getPreferences(userId).stream().map(pref -> new UserPreference(
+                pref.getUserId(), pref.getType(), pref.getChannel(), pref.isOptedIn())).toList();
     }
 
     public Map<Long, String> getRecipients() {
@@ -210,7 +236,8 @@ public class NotificationService {
             return null;
         }
         dispatchAttempt(repository, channelFactory, retryPolicy, n);
-        return n;
+        if (n.getStatus() == NotificationStatus.RETRYING) pendingQueue.add(n);
+        return snapshot(n);
     }
 
     public int pendingQueueSize() {
@@ -233,7 +260,7 @@ public class NotificationService {
      *                 on this, since a duplicate call's returned notification is also still
      *                 PENDING/RETRYING at the moment it is returned.
      */
-    private Notification createAndClaim(NotificationRepository repo,
+    private Notification createAndClaim(NotificationRepository repo, NotificationChannelFactory factory,
                                          Map<String, ReentrantLock> locks,
                                          Map<String, Long> index,
                                          long recipientId, NotificationType type, ChannelType channel,
@@ -242,6 +269,13 @@ public class NotificationService {
         if (!repo.isKnownRecipient(recipientId)) {
             throw new RecipientNotFoundException("Unknown recipient: " + recipientId);
         }
+        if (type == null || channel == null) throw new IllegalArgumentException("Type and channel are required");
+        Map<String, String> payload;
+        try { payload = templateData == null ? Map.of() : Map.copyOf(templateData); }
+        catch (NullPointerException error) { throw new IllegalArgumentException("Template keys and values must not be null"); }
+        if (payload.keySet().stream().anyMatch(String::isBlank))
+            throw new IllegalArgumentException("Template keys must not be blank");
+        factory.getChannel(channel); // Validate before recording work that cannot be dispatched.
         String key = (idempotencyKey == null || idempotencyKey.isBlank())
                 ? "AUTO-" + UUID.randomUUID()
                 : idempotencyKey;
@@ -256,7 +290,13 @@ public class NotificationService {
                 if (isNewOut != null) {
                     isNewOut.set(false);
                 }
-                return repo.findById(existingId);
+                Notification existing = repo.findById(existingId);
+                if (existing == null || existing.getRecipientId() != recipientId || existing.getType() != type
+                        || existing.getChannel() != channel
+                        || existing.getPriority() != (priorityOverride == null ? type.defaultPriority() : priorityOverride)
+                        || !existing.getTemplateData().equals(payload))
+                    throw new IdempotencyConflictException("Idempotency key already belongs to a different request");
+                return existing;
             }
             if (isNewOut != null) {
                 isNewOut.set(true);
@@ -268,7 +308,7 @@ public class NotificationService {
                     .type(type)
                     .priority(priority)
                     .channel(channel)
-                    .templateData(templateData == null ? Map.of() : templateData)
+                    .templateData(payload)
                     .status(NotificationStatus.PENDING)
                     .attemptCount(0)
                     .idempotencyKey(key)
@@ -306,47 +346,74 @@ public class NotificationService {
     /** Exactly one delivery attempt: resolves the channel, calls it, and moves the notification
      * to SENT, RETRYING (more attempts remain) or FAILED (budget exhausted) accordingly. */
     private void dispatchAttempt(NotificationRepository repo, NotificationChannelFactory chFactory,
-                                  RetryPolicy policy, Notification n) {
-        if (n.getStatus() != NotificationStatus.PENDING && n.getStatus() != NotificationStatus.RETRYING) {
-            return; // already terminal or suppressed — nothing to dispatch
+                                   RetryPolicy policy, Notification n) {
+        synchronized (n) {
+            if (n.getStatus().isTerminal()) return;
+            n.setAttemptCount(n.getAttemptCount() + 1);
+            n.setLastAttemptAt(LocalDateTime.now(ZONE_IST));
         }
-        NotificationChannel channel = chFactory.getChannel(n.getChannel());
-        n.setAttemptCount(n.getAttemptCount() + 1);
-        n.setLastAttemptAt(LocalDateTime.now(ZONE_IST));
         try {
-            channel.send(n);
-            n.setLastError(null);
-            transition(n, NotificationStatus.SENT);
-        } catch (ChannelDeliveryException e) {
-            n.setLastError(e.getMessage());
-            if (policy.shouldRetry(n.getAttemptCount())) {
-                transition(n, NotificationStatus.RETRYING);
-            } else {
-                transition(n, NotificationStatus.FAILED);
+            chFactory.getChannel(n.getChannel()).send(n);
+            synchronized (n) { n.setLastError(null); transition(n, NotificationStatus.SENT); repo.save(n); }
+        } catch (ChannelDeliveryException error) {
+            synchronized (n) {
+                n.setLastError(error.getMessage());
+                try { transition(n, policy.shouldRetry(n.getAttemptCount()) ? NotificationStatus.RETRYING : NotificationStatus.FAILED); }
+                catch (RuntimeException policyError) { failUnexpected(repo, n, policyError); }
+                repo.save(n);
             }
-        }
-        repo.save(n);
+        } catch (RuntimeException error) { failUnexpected(repo, n, error); }
     }
 
-    /** Attempts delivery, then keeps retrying (optionally sleeping the policy's real backoff
-     * between attempts) until the notification reaches a terminal state. */
-    private void dispatchToTerminal(NotificationRepository repo, NotificationChannelFactory chFactory,
-                                     RetryPolicy policy, Notification n, boolean sleepBetweenAttempts) {
-        dispatchAttempt(repo, chFactory, policy, n);
-        while (n.getStatus() == NotificationStatus.RETRYING) {
-            if (sleepBetweenAttempts) {
-                sleepQuietly(policy.backoffFor(n.getAttemptCount()));
+    private void failUnexpected(NotificationRepository repo, Notification n, RuntimeException error) {
+        synchronized (n) {
+            if (!n.getStatus().isTerminal()) {
+                n.setLastError(error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage());
+                transition(n, NotificationStatus.FAILED);
+                repo.save(n);
             }
+        }
+    }
+
+    private void dispatchToTerminal(NotificationRepository repo, NotificationChannelFactory chFactory,
+                                      RetryPolicy policy, Notification n, boolean sleepBetweenAttempts) {
+        while (!n.getStatus().isTerminal()) {
+            if (Thread.currentThread().isInterrupted()) throw new DispatchInterruptedException();
+            if (sleepBetweenAttempts && n.getStatus() == NotificationStatus.RETRYING)
+                sleepInterruptibly(policy.backoffFor(n.getAttemptCount()));
+            if (Thread.currentThread().isInterrupted()) throw new DispatchInterruptedException();
             dispatchAttempt(repo, chFactory, policy, n);
         }
     }
 
-    private static void sleepQuietly(Duration d) {
-        try {
-            Thread.sleep(Math.max(0, d.toMillis()));
-        } catch (InterruptedException e) {
+    private static void sleepInterruptibly(Duration delay) {
+        if (delay == null || delay.isNegative()) throw new IllegalArgumentException("Retry delay must be non-negative");
+        long millis;
+        try { millis = delay.toMillis(); } catch (ArithmeticException error) { millis = Long.MAX_VALUE; }
+        try { Thread.sleep(millis, delay.getNano() % 1_000_000); }
+        catch (InterruptedException error) {
             Thread.currentThread().interrupt();
+            throw new DispatchInterruptedException();
         }
+    }
+
+    private static final class DispatchInterruptedException extends IllegalStateException {
+        private DispatchInterruptedException() { super("Notification dispatch interrupted; retry work was retained"); }
+    }
+
+    private static Notification snapshot(Notification n) {
+        synchronized (n) {
+            return new Notification(n.getId(), n.getRecipientId(), n.getType(), n.getPriority(), n.getChannel(),
+                    n.getTemplateData() == null ? Map.of() : new LinkedHashMap<>(n.getTemplateData()),
+                    n.getStatus(), n.getAttemptCount(), n.getIdempotencyKey(), n.getLastError(), n.getCreatedAt(), n.getLastAttemptAt());
+        }
+    }
+
+    private static SimEvent snapshot(SimEvent event) {
+        Map<String, Object> details = new LinkedHashMap<>();
+        event.getDetails().forEach((key, value) -> details.put(key, value instanceof List<?> list ? List.copyOf(list) : value));
+        return new SimEvent(event.getId(), event.getStepNumber(), event.getEventType(), event.getTitle(),
+                event.getDescription(), event.getStatus(), event.getTimestamp(), details);
     }
 
     // =========================================================================
@@ -387,7 +454,7 @@ public class NotificationService {
     }
 
     public synchronized Map<String, Object> simSendOtp(int step) {
-        Notification n = createAndClaim(simRepository, simIdempotencyLocks, simIdempotencyIndex,
+        Notification n = createAndClaim(simRepository, simChannelFactory, simIdempotencyLocks, simIdempotencyIndex,
                 SIM_RECIPIENT_ID, NotificationType.OTP, ChannelType.EMAIL, null,
                 Map.of("otp", "482913"), "SIM-OTP-" + step, null);
         if (n.getStatus() == NotificationStatus.PENDING) {
@@ -406,7 +473,7 @@ public class NotificationService {
     }
 
     public synchronized Map<String, Object> simSendPromoToOptedOutUser(int step) {
-        Notification n = createAndClaim(simRepository, simIdempotencyLocks, simIdempotencyIndex,
+        Notification n = createAndClaim(simRepository, simChannelFactory, simIdempotencyLocks, simIdempotencyIndex,
                 SIM_RECIPIENT_ID, NotificationType.PROMOTIONAL, ChannelType.SMS, null,
                 Map.of("offer", "Flat 20% off"), "SIM-PROMO-" + step, null);
         if (n.getStatus() == NotificationStatus.PENDING) {
@@ -424,7 +491,7 @@ public class NotificationService {
     }
 
     public synchronized Map<String, Object> simSendWithForcedFailure(int step) {
-        Notification n = createAndClaim(simRepository, simIdempotencyLocks, simIdempotencyIndex,
+        Notification n = createAndClaim(simRepository, simChannelFactory, simIdempotencyLocks, simIdempotencyIndex,
                 SIM_RECIPIENT_ID, NotificationType.ALERT, ChannelType.PUSH, null,
                 Map.of("alert", "Unusual login detected"), "SIM-FAIL-" + step, null);
         if (n.getStatus() == NotificationStatus.PENDING) {
@@ -465,13 +532,13 @@ public class NotificationService {
 
     public synchronized Map<String, Object> simSendDuplicate(int step) {
         String key = "SIM-DUP-DEMO";
-        Notification first = createAndClaim(simRepository, simIdempotencyLocks, simIdempotencyIndex,
+        Notification first = createAndClaim(simRepository, simChannelFactory, simIdempotencyLocks, simIdempotencyIndex,
                 SIM_RECIPIENT_ID, NotificationType.TRANSACTIONAL, ChannelType.EMAIL, null,
                 Map.of("orderId", "ORD-9001"), key, null);
         if (first.getStatus() == NotificationStatus.PENDING) {
             dispatchToTerminal(simRepository, simChannelFactory, SIM_RETRY_POLICY, first, false);
         }
-        Notification duplicate = createAndClaim(simRepository, simIdempotencyLocks, simIdempotencyIndex,
+        Notification duplicate = createAndClaim(simRepository, simChannelFactory, simIdempotencyLocks, simIdempotencyIndex,
                 SIM_RECIPIENT_ID, NotificationType.TRANSACTIONAL, ChannelType.EMAIL, null,
                 Map.of("orderId", "ORD-9001"), key, null);
 
@@ -494,33 +561,49 @@ public class NotificationService {
     public synchronized Map<String, Object> simConcurrentDuplicateRace(int step) {
         String key = "SIM-RACE-" + step;
         int racers = 2;
-        ExecutorService pool = Executors.newFixedThreadPool(racers);
         CountDownLatch start = new CountDownLatch(1);
         CountDownLatch done = new CountDownLatch(racers);
         List<Long> resultIds = new CopyOnWriteArrayList<>();
-
-        for (int i = 0; i < racers; i++) {
-            pool.submit(() -> {
-                try {
-                    start.await();
-                    Notification n = createAndClaim(simRepository, simIdempotencyLocks, simIdempotencyIndex,
-                            SIM_RECIPIENT_ID, NotificationType.ALERT, ChannelType.WHATSAPP, null,
-                            Map.of("alert", "Race demo"), key, null);
-                    resultIds.add(n.getId());
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                } finally {
-                    done.countDown();
-                }
-            });
-        }
-        start.countDown();
+        java.util.concurrent.atomic.AtomicReference<RuntimeException> failure = new java.util.concurrent.atomic.AtomicReference<>();
+        Thread[] callers = new Thread[racers];
+        boolean interrupted = false;
         try {
-            done.await(5, TimeUnit.SECONDS);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
+            for (int i = 0; i < racers; i++) {
+                callers[i] = new Thread(() -> {
+                    try {
+                        start.await();
+                        Notification n = createAndClaim(simRepository, simChannelFactory, simIdempotencyLocks, simIdempotencyIndex,
+                                SIM_RECIPIENT_ID, NotificationType.ALERT, ChannelType.WHATSAPP, null,
+                                Map.of("alert", "Race demo"), key, null);
+                        resultIds.add(n.getId());
+                    } catch (InterruptedException error) { Thread.currentThread().interrupt(); }
+                    catch (RuntimeException error) { failure.compareAndSet(null, error); }
+                    finally { done.countDown(); }
+                }, "notification-sim-racer-" + i);
+                callers[i].start();
+            }
+            start.countDown();
+            if (!done.await(5, TimeUnit.SECONDS)) throw new IllegalStateException("Simulation race timed out");
+            if (failure.get() != null) throw failure.get();
+        } catch (InterruptedException error) {
+            interrupted = true;
+            throw new IllegalStateException("Simulation race interrupted", error);
+        } finally {
+            start.countDown();
+            for (Thread caller : callers) if (caller != null) caller.interrupt();
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+            for (Thread caller : callers) {
+                if (caller == null) continue;
+                while (caller.isAlive() && System.nanoTime() < deadline) {
+                    try { caller.join(Math.max(1, TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime()))); }
+                    catch (InterruptedException error) { interrupted = true; }
+                }
+            }
+            if (interrupted) Thread.currentThread().interrupt();
+            if (Arrays.stream(callers).anyMatch(caller -> caller != null && caller.isAlive()))
+                throw new IllegalStateException("Simulation callers did not stop");
         }
-        pool.shutdown();
+        if (resultIds.size() != racers) throw new IllegalStateException("Simulation race did not produce both results");
 
         long distinctIds = resultIds.stream().distinct().count();
         Notification winner = simRepository.findById(resultIds.get(0));
@@ -542,16 +625,17 @@ public class NotificationService {
         return stepResult(winner, event);
     }
 
-    public List<SimEvent> simGetEvents() {
-        return List.copyOf(simEvents);
+    public synchronized List<SimEvent> simGetEvents() {
+        return simEvents.stream().map(NotificationService::snapshot).toList();
     }
 
-    public Map<String, Object> getSimSnapshot() {
+    public synchronized Map<String, Object> getSimSnapshot() {
         Map<String, Object> snapshot = new LinkedHashMap<>();
         snapshot.put("recipient", Map.of("id", SIM_RECIPIENT_ID, "name", simRepository.getRecipientName(SIM_RECIPIENT_ID)));
-        snapshot.put("notifications", simRepository.findAll());
-        snapshot.put("preferences", simRepository.getPreferences(SIM_RECIPIENT_ID));
-        snapshot.put("events", List.copyOf(simEvents));
+        snapshot.put("notifications", simRepository.findAll().stream().map(NotificationService::snapshot).toList());
+        snapshot.put("preferences", simRepository.getPreferences(SIM_RECIPIENT_ID).stream().map(pref ->
+                new UserPreference(pref.getUserId(), pref.getType(), pref.getChannel(), pref.isOptedIn())).toList());
+        snapshot.put("events", simEvents.stream().map(NotificationService::snapshot).toList());
         return snapshot;
     }
 
@@ -565,8 +649,8 @@ public class NotificationService {
 
     private Map<String, Object> stepResult(Notification n, SimEvent event) {
         Map<String, Object> result = new LinkedHashMap<>();
-        result.put("notification", n);
-        result.put("event", event);
+        result.put("notification", snapshot(n));
+        result.put("event", snapshot(event));
         return result;
     }
 

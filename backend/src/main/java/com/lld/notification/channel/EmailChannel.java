@@ -19,6 +19,9 @@ public class EmailChannel implements NotificationChannel {
     }
 
     public EmailChannel(double failureProbability, Random random) {
+        if (!Double.isFinite(failureProbability) || failureProbability < 0 || failureProbability > 1)
+            throw new IllegalArgumentException("failureProbability must be between 0 and 1");
+        if (random == null) throw new IllegalArgumentException("Random source is required");
         this.failureProbability = failureProbability;
         this.random = random;
     }
