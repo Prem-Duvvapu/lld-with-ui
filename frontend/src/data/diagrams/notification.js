@@ -4,7 +4,7 @@ export default {
   classes: [
     {
       name: 'NotificationService',
-      stereotype: 'singleton',
+      stereotype: 'service',
       fields: [
         '- repository: NotificationRepository',
         '- channelFactory: NotificationChannelFactory',
@@ -100,7 +100,7 @@ export default {
   relationships: [
     { from: 'EmailChannel / SmsChannel / PushChannel / WhatsAppChannel', to: 'NotificationChannel', label: 'implements', dashed: true },
     { from: 'ExponentialBackoffRetryPolicy', to: 'RetryPolicy', label: 'implements', dashed: true },
-    { from: 'NotificationChannelFactory', to: 'NotificationChannel', label: 'creates' },
+    { from: 'NotificationChannelFactory', to: 'NotificationChannel', label: 'resolves registered strategy' },
     { from: 'NotificationService', to: 'Notification', label: 'dispatches' },
     { from: 'NotificationService', to: 'NotificationChannelFactory', label: 'resolves channel via' },
     { from: 'NotificationService', to: 'RetryPolicy', label: 'consults' },

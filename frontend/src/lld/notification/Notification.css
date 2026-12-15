@@ -1,0 +1,31 @@
+.nt-page { min-width: 0; }
+.nt-container { padding: clamp(12px, 3vw, 24px); border: 1px solid var(--border-primary); border-radius: 12px; background: var(--bg-secondary); color: var(--text-primary); min-width: 0; overflow-wrap: anywhere; }
+.nt-container section { margin-block: 24px; min-width: 0; }
+.nt-container p { line-height: 1.6; }
+.nt-container fieldset { min-width: 0; margin-block: 16px; padding: 12px; border: 1px solid var(--border-primary); border-radius: 8px; }
+.nt-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+.nt-container label { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.nt-container input, .nt-container select, .nt-container textarea { min-height: 44px; width: 100%; min-width: 0; box-sizing: border-box; font: inherit; border: 1px solid var(--border-primary); border-radius: 6px; padding: 8px; color: var(--text-primary); background: var(--bg-primary); }
+.nt-container textarea { min-height: 88px; resize: vertical; }
+.nt-container button { min-height: 44px; max-width: 100%; padding: 10px 14px; font: inherit; font-weight: 600; border: 1px solid var(--border-primary); border-radius: 6px; background: var(--bg-primary); color: var(--text-primary); cursor: pointer; overflow-wrap: anywhere; }
+.nt-container button[type="submit"] { background: var(--accent-solid); color: var(--on-accent-solid); }
+.nt-container button:disabled { cursor: not-allowed; color: var(--text-muted); background: var(--bg-secondary); }
+.nt-container :is(button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.nt-container label.nt-check { flex-direction: row; align-items: center; min-height: 44px; }
+.nt-container .nt-check input { width: 22px; height: 22px; min-height: 22px; flex: 0 0 auto; }
+.nt-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-block: 12px; }
+.nt-feedback { padding: 12px; border: 1px solid currentColor; border-radius: 6px; }
+.nt-success { color: var(--success); background: var(--success-bg); }
+.nt-danger { color: var(--danger); background: var(--danger-bg); }
+.nt-warning { color: var(--warning); background: var(--warning-bg); }
+.nt-info { color: var(--info); background: var(--info-bg); }
+.nt-status { display: inline-block; border-radius: 6px; padding: 4px 6px; font-weight: 600; }
+.nt-table-scroll { max-width: 100%; overflow-x: auto; border: 1px solid var(--border-primary); border-radius: 6px; }
+.nt-container table { border-collapse: collapse; width: 100%; min-width: 650px; text-align: left; }
+.nt-container th, .nt-container td { padding: 10px; border-bottom: 1px solid var(--border-primary); vertical-align: top; }
+.nt-container caption { text-align: left; padding: 12px; }
+.nt-container summary { min-height: 44px; padding: 10px 4px; box-sizing: border-box; cursor: pointer; }
+.nt-container dd { margin: 4px 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.nt-container pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9rem; max-width: 100%; }
+.nt-events, .nt-transcript { padding-inline-start: 24px; }
+.nt-events li { padding-block: 10px; border-bottom: 1px solid var(--border-primary); }
