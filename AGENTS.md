@@ -42,8 +42,8 @@ values in `ci.yml` exactly).
 Before opening the PR, run the suites locally so CI is a confirmation, not a discovery:
 
 ```bash
-cd backend  && mvn test        # latest validated: 3649 tests
-cd frontend && npx vitest run  # latest validated: 1640 tests
+cd backend  && mvn test        # latest validated: 3679 tests
+cd frontend && npx vitest run  # latest validated: 1657 tests
 cd frontend && npm run build   # entry chunk must stay under 500 kB
 ```
 
@@ -1525,43 +1525,25 @@ Brand-new module (portfolio position #50). Package `com.lld.featureflag`.
   final snapshot with the full event log.
 
 ## Notification System Module
-Brand-new module (portfolio position #50). Package `com.lld.notification`.
+Package `com.lld.notification`. Channels simulate delivery; SENT is not an external provider receipt.
 
 ### Backend
-- `com.lld.notification`: `controller / service / model / channel / retry / exception /
-  repository / config` packages.
-- **The idempotency guarantee — this module's centerpiece race**: two concurrent `send()` calls
-  carrying the same `idempotencyKey` must resolve to exactly one dispatched notification. A per-key
-  `ReentrantLock` (lazily created via `computeIfAbsent` into a `ConcurrentHashMap`) guards the whole
-  check-and-record as one atomic step inside `createAndClaim`, and only the caller that actually
-  created the notification (not one that resolved to an existing duplicate) is allowed to enqueue
-  it — see RCA (below) for the real bug this closes.
-- **Priority dispatch**: a `PriorityBlockingQueue` ordered by `Priority` (every enum is
-  `Comparable` by ordinal, so `HIGH.compareTo(LOW) < 0` for free) then `createdAt`, drained by a
-  small fixed pool of background worker threads; `drainOnce()` is the test/inspection hook that
-  performs exactly one dequeue-and-attempt.
-- **Strategy** — `NotificationChannel` (`EmailChannel`/`SmsChannel`/`PushChannel`/
-  `WhatsAppChannel`, each simulating delivery with a configurable failure probability), resolved by
-  `NotificationChannelFactory`; `RetryPolicy` (`ExponentialBackoffRetryPolicy`) for retry timing.
-- Exception hierarchy: `NotificationException extends com.lld.config.DomainException` with
-  `NotificationNotFoundException` (404), `RecipientNotFoundException` (404),
-  `UnsupportedChannelException` (400).
-- Isolated `/api/notification/sim/*` engine: a completely separate repository, channel factory
-  (PUSH forced to always fail so the retry/backoff steps are deterministic) and idempotency
-  locks/index.
-- Tests (8 files): `ExponentialBackoffRetryPolicyTest`, `NotificationChannelTest`,
-  `NotificationRepositoryTest`, `NotificationServiceTest`, `NotificationStatusTest`,
-  `NotificationPriorityQueueTest`, `NotificationIdempotencyConcurrencyTest` (200 rounds, 12 threads
-  racing `send()` with one shared key — the test that caught the enqueue-overcounting bug below),
-  `NotificationControllerIntegrationTest` (MockMvc — confirms no leaked lock objects).
+- `NotificationService` is the facade for validated admission, preferences, priority dispatch and retries. Channel and retry policies use Strategy; `NotificationChannelFactory` resolves registered instances, rather than implementing GoF Factory Method.
+- Matching idempotency keys compare recipient, type, channel, effective priority and template data under the per-key lock. Matching requests share an ID; conflicting reuse throws `IdempotencyConflictException` (409). Only the creating caller enqueues. This is in-memory admission, not durable or external exactly-once delivery; keys, locks and history have no eviction.
+- `PriorityBlockingQueue` orders pending work by priority then monotonic ID. Multiple workers and backoff waits do not promise completion order or preemption. `drainOnce()` performs one manual attempt and requeues RETRYING work; background workers wait according to RetryPolicy until a terminal outcome.
+- Provider RuntimeException records FAILED and leaves the worker available. Shutdown interrupts waits, retains unfinished retry work and joins owned workers with a bounded deadline; an uncooperative channel produces an explicit cleanup failure. Restart rejects surviving prior workers. JVM-fatal Errors are outside this guarantee.
+- Service responses and preferences are detached copies; mutable Java models are not immutable products. Preference changes affect new admissions, not already queued notifications.
+- Validated `SendNotificationRequest` and `PreferenceRequest` records reject malformed bodies before mutation. Exact integer IDs and actual JSON booleans avoid numeric truncation and silent opt-out. Exceptions extend `NotificationException`/`DomainException` and use the shared ErrorResponse contract.
+- `/api/notification/sim/*` has separate repository, channel instances, idempotency state and transcript. PUSH always fails there. Race callers are owned and joined; snapshots retain recipient, notifications, preferences and events.
+- Ten backend suites include the original 200-round/12-caller idempotency race, plus `NotificationAuditTest` (13 boundary/lifecycle cases) and `NotificationRequestValidationTest` (17 malformed-body cases). Preserve retry-cap/nanosecond, tied-clock priority, state-isolation and cleanup evidence (RCA-174/175).
 
 ### Frontend
-- 4 tabs: App, Interactive 2D Simulation, Class Diagram, Design Details.
-- App tab: send a notification to a seeded recipient over any channel/type, and watch its status
-  update as it dispatches.
-- Simulation tab: 8-step guided demo — reset, a HIGH-priority OTP that delivers immediately, a
-  promotional send suppressed by preference, a forced PUSH failure, the retry sequence resolving,
-  a duplicate idempotency key demo, a live concurrent-race demo, and a final snapshot.
+- Five tabs: App, Interactive 2D Simulation, Class Diagram, Sequence Diagram and Design Details.
+- App exposes labelled send and preference forms, priority selection, 25-row history with expandable attempts/errors/key/template details, loading/empty/retry states and retained last-confirmed reads. Pending controls and synchronous guards prevent duplicate browser submissions; reads and waiting abort on departure.
+- Uncertain sends retain the exact payload/key across tab changes. Inspect history before an explicit retry; cancellation does not roll back server work, and a read cannot prove an earlier write will not finish later. Browser retries never silently resend a new payload.
+- Eight manual sandbox stages read a complete snapshot after each action and retain a separate action transcript. Failed snapshot reads retry GET only after sync; uncertain mutations require explicit inspection/choice. Display the latest 50 events and the actual total; the last stage is a real snapshot read.
+- Sequence flows explain duplicate admission and provider retries, including the default 600/1200 ms waits, simulated outcomes and retention limits. New focused frontend suites cover request guards, abort/late results, retry decisions, preferences and API signal forwarding (RCA-176). Hosted behavior remains a separate deployment check.
+
 
 ## Job Scheduler Module
 Brand-new module (portfolio position #50). Package `com.lld.jobscheduler`.

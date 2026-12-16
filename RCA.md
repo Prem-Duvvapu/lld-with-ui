@@ -10509,3 +10509,84 @@ Share a single DriverMatching predicate for availability, vehicle type, valid co
 
 ### 6. Preventative Measures
 Test REST discovery and direct acceptance against the same eligibility matrix, including the inclusive radius boundary. Keep deterministic accept/cancel contention alongside both existing assignment races. Verify SSE reconnect snapshots, targeted refresh, coalescing, broken connections and cleanup independently of domain state; notification delivery is not durable or exactly once. The live demo remains single-instance and in-memory, has no driver authentication, and mutable Java references are not an external security boundary. Simulation state remains separate. Final Maven package passes 3649 checks across 380 suites with zero failures/errors/skips. Eight light/dark browser contexts at 320/390/768/1280 pass the new dashboard workflow with mocked EventSource and intercepted REST; these are not live HTTP E2E. The final frontend suite passes 1640 checks across 134 files; the nested-location API refactor is covered by sixteen additional backend contract cases and an additional frontend API case. The controller receives one validated RideRequest and converts both input locations once before calling the typed service overload. Missing coordinates are rejected while valid zero and boundary coordinates remain valid; normal lint passes with zero errors and fourteen existing warnings, and the build stays within both chunk budgets. Normal CI and hosted transport verification remain release gates.
+
+## RCA-174: Notification dispatch exposed mutable state and did not own retry-worker cleanup
+
+### 1. Overview & Severity
+P2 correctness/resource-lifecycle defects in the in-memory Notification module. This audit targets the existing educational pipeline, not external provider delivery or durable exactly-once messaging.
+
+### 2. Symptoms & Error Logs
+The first NotificationAuditTest run failed all seven controlled cases (zero errors/skips): a different request reused an existing idempotency key, caller changes altered stored payload, inspection lost retry work, a provider RuntimeException killed the only worker, shutdown returned while a worker slept, exponential multiplication wrapped to zero, and negative retry durations were accepted. Preserve /home/prem/validation/notification-audit/core-red.log and core-red.xml. No deployed outage is claimed.
+
+### 3. Root Cause
+The index compared keys without comparing request intent; input maps and returned Notification instances aliased internal mutable objects. drainOnce removed a retry without requeueing it. Workers only handled interruption, while shutdown only changed running and the backoff helper swallowed interruption. Millisecond multiplication could overflow to a nonnegative wrong value.
+
+### 4. Diagnostic Commands
+From backend under flock /home/prem/validation/lld-behavioral-java.lock, run mvn -q -Dtest=NotificationAuditTest test for reproduction. Focused regression includes NotificationServiceTest, NotificationPriorityQueueTest, NotificationIdempotencyConcurrencyTest, NotificationControllerIntegrationTest, NotificationRepositoryTest, NotificationStatusTest, ExponentialBackoffRetryPolicyTest and NotificationChannelTest. Controlled tests own and join their workers, including red cleanup; they do not rely on daemon exit.
+
+### 5. Step-by-Step Resolution
+Compare recipient/type/channel/effective priority/template data under the existing key lock and return typed IdempotencyConflictException (409) for conflicting reuse. Copy input maps and return coherent detached responses; they remain mutable copies, not immutable products. Requeue a RETRYING inspection attempt. Publish terminal diagnostics for unexpected runtime failures without losing the worker. Interrupt/join workers at shutdown, retain interrupted work, and reject restart while prior workers remain alive. Compute capped backoff with Duration arithmetic and validate configuration. Sort equal-priority admissions by monotonic ID rather than wall-clock ties. Initial focused core reports showed 41 checks green. Final `mvn -q clean package` completed with exit 0: 3679 tests across 382 suites, zero failures/errors/skips, including all 13 audit and 17 request-validation checks. See full-backend-final.log and its exit marker in the proof directory.
+
+### 6. Preventative Measures
+Keep admission, delivery attempts and external delivery guarantees distinct. Checkpoint/snapshot consumers must not mutate stored state. Test provider faults, worker cancellation, retry retention, invalid durations and cap arithmetic alongside the existing 200-round duplicate race. Record that simple workers wait during backoff, priority is not preemption, and JVM-fatal errors or uncooperative external senders are outside the simulated channel guarantee. No persistence, idempotency eviction or cross-process guarantee is added.
+
+
+## RCA-175: Notification request coercion allowed malformed sends and silent preference changes
+
+### 1. Overview & Severity
+P2 API-validation defect. Invalid requests could fail with unhandled Java casts/null dereferences, truncate a fractional recipient ID, or silently opt a user out.
+
+### 2. Symptoms & Error Logs
+Seventeen real MockMvc cases against the original controller produced eight assertion failures, eight ServletException errors and one existing valid rejection control. Preserve request-red.log and request-red.xml under /home/prem/validation/notification-audit. Inputs include absent/null IDs, fractions/overflow, invalid type/priority/template shapes, and missing/string/number preference booleans. These are local reproductions, not evidence of a deployed 500.
+
+### 3. Root Cause
+The controller cast untyped map values to Number/String/Map and used Number.longValue without an exact-integer check. Boolean.TRUE.equals treated every missing or ill-typed value as false, changing preferences without a valid boolean request.
+
+### 4. Diagnostic Commands
+Run mvn -q -Dtest=NotificationRequestValidationTest test under the shared Maven lock. Each case exercises the real controller, service and GlobalExceptionHandler, then checks unchanged repository/preference state.
+
+### 5. Step-by-Step Resolution
+Introduce validated SendNotificationRequest and PreferenceRequest records. Module-local Jackson deserializers require exact JSON integers within long range and actual JSON boolean tokens. Required fields and template entries are validated before calling the service; enum names retain case-insensitive conversion. Existing URLs and response shapes remain unchanged, and the common ErrorResponse contract supplies typed 400 responses. All 17 targeted cases pass in the final full `mvn -q clean package` run: 3679 tests /382 suites, zero failures/errors/skips. Preserve full-backend-final.log and the final Surefire reports alongside the red evidence.
+
+### 6. Preventative Measures
+Keep invalid-body and rejected-state checks beside successful API round trips. Never silently convert a fractional ID or missing preference choice into business data. Keep parsing at the HTTP boundary and dispatch/preference decisions in Java services; do not copy business rules into the browser.
+
+## RCA-176: Notification UI replaced complete sandbox state with partial action responses
+
+### 1. Overview & Severity
+P2 learning/workflow defect in the Notification page. Delivery remains simulated; this correction preserves the Java-owned results and makes recovery decisions visible.
+
+### 2. Symptoms & Error Logs
+Source inspection found that the old page assigned each action response directly to snapshot state. Actions return notification/event fields, while the snapshot endpoint returns recipient, notification history, preferences and events; those fields disappeared after a step. The old page also lacked a preference editor, pending submission guard, abort cleanup and a distinct uncertain-write recovery path. During review of the replacement, a controlled UI regression failed because a whitespace-only key was sent as a truthy retry key; the backend instead treats that input as a fresh auto-key admission (blank-key-red.log). No historical browser failure capture or deployed outage is claimed.
+
+### 3. Root Cause
+Action acknowledgements and complete read models were treated as interchangeable. Independent reads, mutation feedback and drafts had no separate lifecycle, so a network failure could invite an unsafe repeated mutation or discard the user's context. JavaScript truthiness also differs from the service's blank-key rule.
+
+### 4. Diagnostic Commands
+Compare NotificationController's simulation action and snapshot contracts with NotificationPage. Run `npx vitest run src/__tests__/notificationAudit.test.jsx src/__tests__/notificationApiAudit.test.js --maxWorkers=1`; the focused page/API checks cover pending guards, partial responses, uncertain sends, confirmed-action/failed-read recovery, departure cleanup and preference errors. Full frontend regression passed 1656 checks across 136 files before the additional registry test; the final focused page/API/loader run passes all 22 checks. Built-page review covers 80 measured views across eight theme/width contexts, with actual MockMvc JSON interception and no page overflow or runtime errors. See full-frontend-final.log, frontend-final-integration.log and browser-results.json in the proof directory.
+
+### 5. Step-by-Step Resolution
+Keep action responses in a transcript and fetch the full snapshot after each successful action. Retain last-good reads and rejected drafts, forward AbortSignal and guard synchronous submissions. Uncertain writes require inspection and an explicit decision; a confirmed action followed by a failed read retries only the read. Normalize blank UI keys to null before recording the attempt, so uncertain sends without a real key never offer a safe exact-key retry. Preserve nonblank keys and message whitespace. Add native labelled preference controls, bounded history/events, semantic status feedback, keyboard-scrollable tables and theme tokens. Show the final stage only after the actual GET succeeds. Add an illustrative sequence tab whose delivery and priority limits match Java.
+
+### 6. Preventative Measures
+Keep command acknowledgements distinct from query snapshots. Never promise that browser cancellation undoes server work or that a successful read proves a previous write cannot complete later. Verify form guards and recovery separately from polling, and inspect real built routes at mobile/desktop widths in both themes. MockMvc JSON interception is local browser evidence, not live HTTP or hosted provider delivery.
+
+## RCA-177: New Notification sequence tab was not registered in the lazy data barrel
+
+### 1. Overview & Severity
+P2 learning integration defect caught during local release review. The added sequence content existed on disk but was unavailable from the actual module tab.
+
+### 2. Symptoms & Error Logs
+The built Notification route displayed "Sequence diagram not available for this module yet." after revealing the sequence tab. Preserve sequence-browser-missing.log and sequence-missing-dom.txt under /home/prem/validation/notification-audit. The new real-viewer regression failed one targeted check because the expected heading never appeared (sequence-registry-red.log); thirteen unrelated checks were filtered out, not failing.
+
+### 3. Root Cause
+The sequence barrel uses explicit lazy-loader entries, not a glob. The new content file and tab were added without the notification loader. Earlier page tests mocked LldPage and therefore never exercised its built-in sequence renderer; design/class coverage also does not establish sequence registration.
+
+### 4. Diagnostic Commands
+Inspect frontend/src/data/sequenceDiagrams.js alongside SequenceDiagram and useModuleData. Run `npx vitest run src/__tests__/notificationAudit.test.jsx -t 'real lazy registry' --maxWorkers=1` and the built-route browser sidecar to reproduce the missing view.
+
+### 5. Step-by-Step Resolution
+Register notification with a dynamic import of sequences/notification.js, preserving lazy loading. Add an integration check that renders the real SequenceDiagram through that registry, switches between both authored flows and checks retry explanation text. The final focused page/API/loader run passes 22 checks across three files (frontend-final-integration.log). The corrected Vite build succeeds, and the built-route grid verifies all five tabs/design sections at 320, 390, 768 and 1280 pixels in both themes. Retain the original missing-view evidence.
+
+### 6. Preventative Measures
+Exercise a real loader/viewer when publishing a built-in tab; a file on disk or a mocked page shell does not prove route integration. Keep command-flow metadata and complete transcripts available, and verify both the default and alternate flow before release.
