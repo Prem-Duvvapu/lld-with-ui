@@ -1750,11 +1750,13 @@ coordinated clients use the three routes above.
 ### 51. Notification System
 
 #### Key Features
-- **Idempotent Sends**: two concurrent `send()` calls carrying the same idempotency key resolve to exactly one dispatched notification — closed by a per-key `ReentrantLock` guarding the check-then-act race, verified by a 200-round repeated concurrency test.
-- **Priority-Ordered Dispatch**: a `PriorityBlockingQueue` ordered by `Priority` (HIGH sorts first — every Java enum is `Comparable` by ordinal) then `createdAt`, drained by a small fixed worker pool.
-- **Preference-Based Suppression**: a recipient's per-(type, channel) opt-out is checked at send time; a suppressed notification transitions straight to `SUPPRESSED` without ever touching a channel.
-- **Retry With Exponential Backoff**: a failed delivery attempt retries with a doubling delay up to a configurable attempt budget, then a terminal `FAILED` status.
-- **Four Channels Behind One Strategy**: Email, SMS, Push and WhatsApp, resolved by a `NotificationChannelFactory` — no if/else at any call site.
+- **Idempotent admission**: matching requests with one key share one notification ID; conflicting payloads return 409. A per-key lock protects admission, and the 200-round concurrent-send test remains in place. Blank keys request a new admission.
+- **Priority dispatch**: pending work is ordered by priority then monotonic ID. Background workers can finish in a different order; retry waits occupy a worker and do not preempt delivery.
+- **Preferences**: recipients can opt out of a type/channel pair. The check applies to new sends; suppressed notifications never call a channel. The App tab includes a preference editor.
+- **Retry and cleanup**: capped exponential backoff preserves retry work, runtime provider failures record diagnostics, and shutdown interrupts and joins owned workers. The default retry waits are 600 ms and 1200 ms.
+- **Four simulated channels**: Email, SMS, Push and WhatsApp share the NotificationChannel strategy contract; the factory resolves registered implementations. SENT is a simulated result, not external delivery confirmation.
+- **Inspectable workflow**: paginated history shows attempts, errors, keys and template data. The guided sandbox retains full snapshots and action responses; uncertain writes require inspection before explicit recovery. Class, sequence and design views explain the same Java behavior.
+- **Scope**: state is in memory and resets on restart. There is no durable broker, cross-process idempotency, key/history eviction or external exactly-once guarantee. Responses are detached mutable copies.
 
 #### API Endpoints
 - `POST /api/notification/notifications`

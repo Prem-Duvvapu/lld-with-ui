@@ -19,7 +19,7 @@ public class ExponentialBackoffRetryPolicy implements RetryPolicy {
     private final Duration maxDelay;
 
     /** Spring-wired default: 3 attempts, 300ms base delay — small enough that a demo retry
-     * sequence resolves in well under a second. */
+     * sequence waits 600ms then 1200ms before attempts 2 and 3, plus delivery time. */
     public ExponentialBackoffRetryPolicy() {
         this(3, Duration.ofMillis(300));
     }
@@ -32,6 +32,8 @@ public class ExponentialBackoffRetryPolicy implements RetryPolicy {
         if (maxAttempts < 1) {
             throw new IllegalArgumentException("maxAttempts must be >= 1");
         }
+        if (baseDelay == null || maxDelay == null || baseDelay.isNegative() || maxDelay.isNegative())
+            throw new IllegalArgumentException("Retry delays must be non-null and non-negative");
         this.maxAttempts = maxAttempts;
         this.baseDelay = baseDelay;
         this.maxDelay = maxDelay;
@@ -47,15 +49,13 @@ public class ExponentialBackoffRetryPolicy implements RetryPolicy {
         if (attemptCount < 0) {
             throw new IllegalArgumentException("attemptCount must be >= 0");
         }
-        // Guard the shift against overflow for pathological input; any realistic attemptCount
-        // (< 20) never gets near this cap before maxDelay itself caps the result below.
-        int shiftExponent = Math.min(attemptCount, 32);
-        long multiplier = 1L << shiftExponent;
-        long millis = baseDelay.toMillis() * multiplier;
-        if (millis < 0 || millis > maxDelay.toMillis()) {
-            millis = maxDelay.toMillis();
+        if (baseDelay.isZero() || maxDelay.isZero()) return Duration.ZERO;
+        Duration delay = baseDelay;
+        for (int i = 0; i < attemptCount && delay.compareTo(maxDelay) < 0; i++) {
+            try { delay = delay.multipliedBy(2); }
+            catch (ArithmeticException error) { return maxDelay; }
         }
-        return Duration.ofMillis(millis);
+        return delay.compareTo(maxDelay) > 0 ? maxDelay : delay;
     }
 
     public int getMaxAttempts() {

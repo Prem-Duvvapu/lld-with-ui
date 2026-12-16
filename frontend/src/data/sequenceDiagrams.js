@@ -48,6 +48,7 @@ const sequenceDiagrams = {
   minesweeper: () => import('./sequences/minesweeper.js'),
   movieticket: () => import('./sequences/movieticket.js'),
   musicStreaming: () => import('./sequences/music-streaming.js'),
+  notification: () => import('./sequences/notification.js'),
   parking: () => import('./sequences/parking.js'),
   pubsub: () => import('./sequences/pubsub.js'),
   restaurant: () => import('./sequences/restaurant.js'),

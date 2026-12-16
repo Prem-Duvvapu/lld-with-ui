@@ -7,6 +7,10 @@ import com.lld.notification.model.Priority;
 import com.lld.notification.model.SimEvent;
 import com.lld.notification.model.UserPreference;
 import com.lld.notification.service.NotificationService;
+import com.lld.notification.dto.SendNotificationRequest;
+import com.lld.notification.dto.PreferenceRequest;
+import jakarta.validation.Valid;
+import java.util.Locale;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -24,19 +28,12 @@ public class NotificationController {
     }
 
     @PostMapping("/notifications")
-    public ResponseEntity<Notification> send(@RequestBody Map<String, Object> body) {
-        long recipientId = ((Number) body.get("recipientId")).longValue();
-        NotificationType type = NotificationType.valueOf(((String) body.get("type")).toUpperCase());
-        ChannelType channel = ChannelType.valueOf(((String) body.get("channel")).toUpperCase());
-        @SuppressWarnings("unchecked")
-        Map<String, String> templateData = (Map<String, String>) body.get("templateData");
-        String idempotencyKey = (String) body.get("idempotencyKey");
-        Priority priority = body.get("priority") != null
-                ? Priority.valueOf(((String) body.get("priority")).toUpperCase())
-                : null;
-
-        Notification notification = service.send(recipientId, type, channel, templateData, idempotencyKey, priority);
-        return ResponseEntity.ok(notification);
+    public ResponseEntity<Notification> send(@Valid @RequestBody SendNotificationRequest request) {
+        NotificationType type = NotificationType.valueOf(request.type().toUpperCase(Locale.ROOT));
+        ChannelType channel = ChannelType.valueOf(request.channel().toUpperCase(Locale.ROOT));
+        Priority priority = request.priority() == null ? null : Priority.valueOf(request.priority().toUpperCase(Locale.ROOT));
+        return ResponseEntity.ok(service.send(request.recipientId(), type, channel,
+                request.templateData(), request.idempotencyKey(), priority));
     }
 
     @GetMapping("/notifications")
@@ -50,11 +47,9 @@ public class NotificationController {
     }
 
     @PutMapping("/preferences/{userId}")
-    public ResponseEntity<Map<String, String>> setPreference(@PathVariable long userId, @RequestBody Map<String, Object> body) {
-        NotificationType type = NotificationType.valueOf(((String) body.get("type")).toUpperCase());
-        ChannelType channel = ChannelType.valueOf(((String) body.get("channel")).toUpperCase());
-        boolean optedIn = Boolean.TRUE.equals(body.get("optedIn"));
-        service.setPreference(userId, type, channel, optedIn);
+    public ResponseEntity<Map<String, String>> setPreference(@PathVariable long userId, @Valid @RequestBody PreferenceRequest request) {
+        service.setPreference(userId, NotificationType.valueOf(request.type().toUpperCase(Locale.ROOT)),
+                ChannelType.valueOf(request.channel().toUpperCase(Locale.ROOT)), request.optedIn());
         return ResponseEntity.ok(Map.of("status", "ok"));
     }
 
