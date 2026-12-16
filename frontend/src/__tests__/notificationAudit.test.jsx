@@ -28,6 +28,17 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 describe('Notification audit workflows', () => {
+  it('loads the authored sequence flows through the real lazy registry and viewer', async () => {
+    const { default: SequenceDiagram } = await import('../components/SequenceDiagram');
+    render(<SequenceDiagram module="notification" />);
+    await screen.findByRole('heading', { name: 'Notification System — Admission, Dispatch and Retry', exact: true });
+    expect(screen.getByRole('button', { name: 'Concurrent duplicate admission' }).getAttribute('aria-pressed')).toBe('true');
+    const retry = screen.getByRole('button', { name: 'Preference, priority and retry' });
+    fireEvent.click(retry);
+    expect(retry.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getAllByText(/600 ms before attempt 2/).length).toBeGreaterThan(0);
+  });
+
   it('loads labelled controls, default/override choices and the empty history', async () => {
     await mount();
     expect(screen.getByLabelText('Notification type').value).toBe('TRANSACTIONAL');
