@@ -10,7 +10,7 @@ export default {
     'Different stripes need not wait on each other’s stripe locks; different keys can still collide in one stripe. The shared recorder uses an AtomicLong and synchronized list, so this does not prove CPU parallelism or zero contention.',
     'merge(key, value, remappingFunction) proves "no lost updates": the entire read-modify-write cycle happens under one lock acquisition, so concurrent increments on the same key are impossible to interleave badly — the sum of final counters always equals the total increments attempted',
     'The fresh CONFIG map uses a successful nonnull computeIfAbsent callback: exactly one racer installs the value and the others observe it. This is a bounded run property, not a lifetime once-per-key guarantee.',
-    'A run service spins up real Thread objects — incrementer threads hammering merge() and, after a CountDownLatch releases them together, racer threads hammering computeIfAbsent() — and every lock-acquired/released/put/get/merge/compute event is recorded with a real timestamp, thread name, segment index and size. The frontend replays that exact recorded trace, not a scripted animation'
+    'A run service spins up real Thread objects — incrementer threads hammering merge() and, after a CountDownLatch releases them together, racer threads hammering computeIfAbsent() — and lock acquisition, release and map operations are recorded with a real timestamp, thread name, map scope, stripe index and observed counts. The frontend replays that exact recorded trace, not a scripted animation'
   ],
   requirements: [
     'Partition keys across fixed lock stripes; keys sharing a stripe serialize even when the keys differ.',
@@ -18,7 +18,7 @@ export default {
     'merge(key, value, fn) must be a single atomic read-modify-write — no lost updates under concurrent calls on the same key',
     'For the fresh CONFIG key and successful nonnull callback, the racing calls must install exactly one computed value.',
     'Ordinary nonrecursive operations acquire one stripe internally. Callbacks run while that lock is held and must not call back into the map; no general callback deadlock-freedom guarantee is made.',
-    'size() must report a correct-enough total without holding every segment lock simultaneously',
+    'size() sums separately locked stripe observations; concurrent writes can make this differ from one atomic whole-map snapshot',
     'Every meaningful event (lock acquired/released, put/get/remove/merge/compute outcome) must be observable with a timestamp, thread identity and segment index for diagnostics/visualization',
     'Input ceilings bound work and response size. Normal success joins the workers; nominal join deadlines and interrupt requests do not guarantee a hard wall-clock limit or joined worker exit after failure.'
   ],
@@ -120,7 +120,7 @@ export default {
     },
     {
       name: 'Fail Fast',
-      description: 'ConcurrentHashMapService validates segments/threads/incrementsPerThread/distinctKeys/computeRacers up front and throws a typed InvalidMapParametersException before a single thread is ever started.'
+      description: 'ConcurrentHashMapService validates stripe, thread, increment, key and racer limits up front and throws a typed InvalidMapParametersException before a single thread is ever started.'
     }
   ],
   oopConcepts: [

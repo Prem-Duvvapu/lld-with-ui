@@ -12,14 +12,14 @@ import java.util.function.Function;
  * this class is to demonstrate the segment-locking primitive itself, the way the
  * real JDK class worked before Java 8: an array of {@code segmentCount} independent
  * segments, each guarded by its own {@link ReentrantLock} and holding a plain
- * {@link HashMap}. Two threads touching different segments never contend at all;
+ * {@link HashMap}. Different segments have different stripe locks, though recording can still contend;
  * two threads touching the same segment are fully serialized by that segment's lock.
  *
- * <p>Every operation locks exactly one segment (never more than one at a time, so
- * there is no lock-ordering deadlock risk), does its work, and unlocks in a
- * {@code finally}. Every {@link TraceRecorder#record} call happens while the
- * segment's lock is held, so the reported segment/map sizes are never racy with a
- * concurrent mutator.
+ * <p>Ordinary nonrecursive operations acquire one stripe internally and unlock in
+ * {@code finally}. Recorder and mapping callbacks run under that lock and must not
+ * re-enter the map; arbitrary callbacks have no deadlock-freedom guarantee.
+ * Recording protects the selected stripe's size, while the trace-only aggregate
+ * reads other stripes without locking them and is not an atomic map snapshot.
  */
 public final class StripedHashMap<K, V> {
 

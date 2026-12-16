@@ -13,7 +13,7 @@ export default {
   ],
   requirements: [
     'add(item) must insert an item into the filter by setting k deterministically-derived bit positions',
-    'After a completed successful insertion, mightContain(item) must return false on that same filter with no deletion or reset. False means definitely absent; true means possibly present, including false positives.',
+    'After a completed successful insertion, mightContain(item) must return true on that same filter with no deletion or reset. A false query result means definitely absent; true means possibly present, including false positives.',
     'mightContain(item) may return true for an item never added, if all of its k positions happen to already be set by other items (a false positive) — this must be observable, not hidden',
     'Both hash computations must be deterministic and independent of JVM identity hashing. Distinct algorithms do not by themselves prove statistical independence.',
     'Multiple threads must be able to add() concurrently without corrupting the shared bit array',
