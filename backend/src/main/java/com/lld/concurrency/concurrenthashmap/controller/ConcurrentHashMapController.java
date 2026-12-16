@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
  * Real backend for the Concurrent HashMap concurrency-primitive page. {@code /run}
  * genuinely spins up threads that contend on a from-scratch striped-lock map
  * ({@link com.lld.concurrency.concurrenthashmap.model.StripedHashMap}) and blocks
- * the HTTP request until the run finishes (seconds, not longer), returning the full
+ * the HTTP request until normal completion, returning the full
  * timestamped trace for the frontend to replay.
  */
 @RestController

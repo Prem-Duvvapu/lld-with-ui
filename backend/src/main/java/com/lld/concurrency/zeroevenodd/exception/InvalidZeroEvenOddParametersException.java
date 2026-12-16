@@ -5,8 +5,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 
 /**
  * A run was requested with an upper bound that can never produce a valid run —
- * non-positive, or large enough to blow the "seconds, not longer" run-time
- * budget. Always the caller's fault, hence 400.
+ * non-positive, or large enough to blow the input work and response-size
+ * limits. Always the caller's fault, hence 400.
  */
 @ResponseStatus(HttpStatus.BAD_REQUEST)
 public class InvalidZeroEvenOddParametersException extends ZeroEvenOddException {

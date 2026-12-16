@@ -10590,3 +10590,43 @@ Register notification with a dynamic import of sequences/notification.js, preser
 
 ### 6. Preventative Measures
 Exercise a real loader/viewer when publishing a built-in tab; a file on disk or a mocked page shell does not prove route integration. Keep command-flow metadata and complete transcripts available, and verify both the default and alternate flow before release.
+
+## RCA-178: Recorded-module explanations disagreed with API fields and Bloom membership
+
+### 1. Overview & Severity
+P2 teaching defects in Bloom Filter, Concurrent HashMap and Zero Even Odd. Actual computations and serialized results were correct; diagrams and descriptions misrepresented their contracts.
+
+### 2. Symptoms & Error Logs
+Fresh Java 17 compilation and real MockMvc requests found nonexistent sequence response fields: Bloom Filter named falsePositiveFound/orderedTrace, Concurrent HashMap named computeInvocationCount/orderedTrace, and Zero Even Odd named orderedTrace. Actual fields are falsePositiveDemonstrated, computeExecutions and trace/events as appropriate. The original Bloom requirement also confused absence and false-negative terminology. Review caught an additional inverted membership sentence in the saved, unmerged draft before adopting it. Proof: /home/prem/validation/remaining-recorded-final-review/contract-audit.json, actual-contracts.log and recordings.json.
+
+### 3. Root Cause
+Hand-maintained teaching metadata drifted from the record components and conflated distinct deterministic hashes with statistical independence. The hash formula was labelled Strategy without a swappable policy abstraction. Unqualified timing, immutable-record and scheduling claims exceeded the implementation's contracts. Shape-only metadata tests did not compare response fields to actual serialization. The map TLDR also joined six operation names into one unbreakable label: the 320px browser recorded a 325px page with that list item reaching x=325.4 (layout-failure.json).
+
+### 4. Diagnostic Commands
+Compile the current three module source directories with javac --release 17 and run CaptureRecorded against real standalone MockMvc controllers (no server). Compare each sequence's return RunResult fields to the actual JSON keys. Independently verify successful inserted-item queries, a one-bit never-added false positive, COUNTERS/CONFIG conservation and exactly one successful configuration installation, and the exact zero-number output order. Reproduction commands and source hashes are retained with the proof artifacts.
+
+### 5. Step-by-Step Resolution
+Use actual serialized field names and label authored schedules as illustrative. State the Bloom guarantee correctly: after successful insertion, the same filter without reset/deletion returns true; a never-added item may also return true. Bound hashing, callback, aggregate snapshot, mutability and cancellation claims to current sources. Preserve COUNTERS/CONFIG identity and the already merged stripe-recorder cleanup fix. Replace the overflowing joined operation label and Fail Fast parameter chain with readable prose (the latter caused 165px of SOLID-view overflow at 320px), and reconcile the corresponding JavaDoc claims about hashing, stripe callbacks, aggregate observations and normal completion. Add RecordedMetadataContractTest to compare all three real serialized responses to their diagrams and independently check outcomes. Focused validation passes 64 Java checks across ten suites and 398 frontend checks. Full Maven package passes 3682 tests across 383 suites with zero failures/errors/skips. Browser review passes 336 measured views across 24 module/theme/width contexts (112 views/eight contexts per module), including full replay, retained 503 failures, diagrams/design sections and library return. Intercepted MockMvc recordings are not live HTTP E2E; full frontend validation passes 1657 tests /136 files; lint has zero errors /14 existing warnings; final build assets match the reviewed artifacts exactly. CI and hosted release evidence remain separate gates.
+
+### 6. Preventative Measures
+Validate explanatory response names through the real controller/serializer rather than inferred DTO names. Keep no-false-negative guarantees distinct from false positives, completed insertions distinct from failed callbacks, and immutable references distinct from mutable collections. A demonstrated successful schedule does not establish every timing, failure-cleanup or CPU-parallelism guarantee.
+
+## RCA-179: Frontend validation was interrupted before its completion result was captured
+
+### 1. Overview & Severity
+P2 validation reliability issue in the execution environment. Partial test-file output could not satisfy the required complete local release check.
+
+### 2. Symptoms & Error Logs
+One run stopped after 103 completed files without a final summary. A later foreground run returned exit 143 after four files; neither was counted as a full pass. Process inspection confirmed no remaining Vitest process before replacement. Preserve frontend-full-interrupted.log and frontend-full-final.log under /home/prem/validation/remaining-recorded-final-review. The sender/reason for termination is not established, and no product test failure or deployed outage is claimed.
+
+### 3. Root Cause
+The observed failure was an incomplete, terminated validation process with no durable completion marker. The original job depended on a transient command session. The underlying origin of the termination remains unproven; attributing it to WSL, memory exhaustion or a source-code defect would exceed the evidence.
+
+### 4. Diagnostic Commands
+Inspect the command result, process table and final log summary together. For the supervised replacement, inspect supervised-state.json and verify the recorded supervisor/child PIDs with ps; a lock file or old progress log alone does not prove a live process. Capture Vitest and build outputs separately.
+
+### 5. Step-by-Step Resolution
+Start one detached validation supervisor after confirming previous workers are gone. Record supervisor/child PIDs, stage, exact exit codes and terminal state atomically. The supervisor tracks and waits for each child, runs the build only after successful tests, and records termination explicitly. The successful run finishes with both test and build children exited. The replacement completed all 1657 tests /136 files and the Vite build with exit 0 for both. Its asset hashes equal those used in the completed browser grid. The supervisor and generated artifacts stay outside Git.
+
+### 6. Preventative Measures
+Require a complete summary and successful terminal status before declaring a suite green. Preserve interrupted evidence, poll a specific live process and avoid duplicate runs while one remains active. Do not restart solely because an observation times out, and keep an environment workaround distinct from a proven root-cause diagnosis.

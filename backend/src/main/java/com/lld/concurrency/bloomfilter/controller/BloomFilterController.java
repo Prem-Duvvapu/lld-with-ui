@@ -14,8 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
  * Real backend for the Bloom Filter concurrency-primitive page. {@code /run}
  * genuinely spins up adder threads against a from-scratch {@code BitSet}/
  * {@code ReentrantLock} Bloom filter, deterministically hunts down a genuine false
- * positive, and blocks the HTTP request until the run finishes (seconds, not
- * longer), returning the full timestamped trace for the frontend to replay.
+ * positive, and blocks the HTTP request until normal completion, returning the full timestamped trace for the frontend to replay.
  */
 @RestController
 @RequestMapping("/api/concurrency/bloom-filter")

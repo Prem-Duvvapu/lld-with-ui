@@ -42,7 +42,7 @@ values in `ci.yml` exactly).
 Before opening the PR, run the suites locally so CI is a confirmation, not a discovery:
 
 ```bash
-cd backend  && mvn test        # latest validated: 3679 tests
+cd backend  && mvn test        # latest validated: 3682 tests
 cd frontend && npx vitest run  # latest validated: 1657 tests
 cd frontend && npm run build   # entry chunk must stay under 500 kB
 ```
@@ -1178,10 +1178,10 @@ the real trace instead of driving it from client-side `setTimeout` state.
   the segment-locking story explicitly): an array of `segmentCount` independent segments, each a
   plain `HashMap` guarded by its own `ReentrantLock`; `segmentFor(key)` is
   `(key.hashCode() & 0x7fffffff) % segmentCount`, and every operation locks exactly one segment
-  (never two at once, so there is no lock-ordering deadlock risk). `put`/`get`/`remove` are the
+  (for ordinary nonrecursive calls). Mapping and recorder callbacks run under the stripe lock and must not re-enter the map; arbitrary callbacks have no deadlock-freedom guarantee. `put`/`get`/`remove` are the
   obvious single-segment operations; `merge(key, delta, remap)` is an atomic read-modify-write under
   the segment lock (mirrors `ConcurrentHashMap.merge`); `computeIfAbsent(key, fn)` checks-then-acts
-  under the same lock so a racing key is computed by exactly one thread. `ConcurrentHashMapService`
+  under the same lock; for a fresh key and successful nonnull mapping, racing callers share one installed value. `ConcurrentHashMapService`
   proves both properties with real threads: Phase A starts `incrementer-N` threads `merge()`-ing a
   small set of shared counter keys and asserts `sumOfFinalCounters == totalIncrements` (no lost
   updates under contention); Phase B releases `racer-N` threads together via a `CountDownLatch` to
@@ -1192,7 +1192,7 @@ the real trace instead of driving it from client-side `setTimeout` state.
   live bucket contents) but now folds it from the real replayed trace, plus a phase badge and a live
   `computeIfAbsent`-execution counter that should hold at exactly 1.
 - **Concurrent Bloom Filter** (`bloomfilter/`): `BloomFilter` — a real `BitSet` bit array behind one
-  `ReentrantLock` (`BitSet` itself is not thread-safe), with two independent deterministic hash
+  `ReentrantLock` (`BitSet` itself is not thread-safe), with two distinct deterministic hash
   functions combined via Kirsch–Mitzenmacher double hashing: `h1` is Java's specified
   `String.hashCode()` polynomial, `h2` is a from-scratch 32-bit FNV-1a over the UTF-8 bytes, and
   `position_i = floorMod(h1 + i*h2, bitSize)` for `i` in `0..hashCount-1`. `add`/`mightContain` never

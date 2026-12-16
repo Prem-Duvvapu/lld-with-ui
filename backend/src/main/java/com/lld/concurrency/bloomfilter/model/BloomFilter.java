@@ -7,7 +7,7 @@ import java.util.concurrent.locks.ReentrantLock;
 /**
  * A genuine Bloom filter built from scratch on {@link BitSet} — deliberately not a
  * wrapper around a third-party probabilistic-data-structure library. The whole
- * point of this module is to demonstrate the primitive itself: two independent,
+ * point of this module is to demonstrate the primitive itself: two distinct,
  * deterministic hash functions combined via double hashing (the Kirsch–Mitzenmacher
  * technique), a shared bit array, and the central probabilistic guarantee this data
  * structure exists to make — {@code mightContain} never false-negatives for an item
@@ -129,7 +129,7 @@ public final class BloomFilter {
         return s.hashCode();
     }
 
-    /** h2: 32-bit FNV-1a over the UTF-8 bytes — fully independent of h1, equally deterministic. */
+    /** h2: deterministic 32-bit FNV-1a over UTF-8; distinct from h1, without a statistical independence claim. */
     private static int h2(String s) {
         int hash = FNV_OFFSET_BASIS;
         for (byte b : s.getBytes(StandardCharsets.UTF_8)) {

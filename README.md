@@ -1536,9 +1536,9 @@ coordinated clients use the three routes above.
 ### 38. Zero Even Odd
 
 #### Key Features
-- **Three-Semaphore Coordinated Handoff**: `zeroSemaphore` starts permitted, `oddSemaphore`/`evenSemaphore` start blocked — the zero thread always fires immediately before every number, then hands off to whichever parity thread is next, producing the exact `0 1 0 2 0 3 ...` interleave.
+- **Three-Semaphore Coordinated Handoff**: `zeroSemaphore` starts with one permit; `oddSemaphore` and `evenSemaphore` start with zero permits — the zero thread always fires immediately before every number, then hands off to whichever parity thread is next, producing the exact `0 1 0 2 0 3 ...` interleave.
 - **Real Thread Trace, Not an Animation**: every attempt/print is recorded with a timestamp and real thread identity for genuine replay.
-- **Bounded, HTTP-Synchronous Run**: the full trace returns in one response.
+- **Synchronous recording**: normal completion joins workers and returns the full trace in one response. Input ceilings and nominal join timeouts do not promise a hard deadline or joined worker exit after failure.
 
 #### API Endpoints
 - `POST /api/concurrency/zero-even-odd/run`
@@ -1584,9 +1584,9 @@ coordinated clients use the three routes above.
 ### 42. Concurrent HashMap
 
 #### Key Features
-- **Striped-Lock Segments, Built From Scratch**: `StripedHashMap` partitions the key space across N independent `ReentrantLock`-guarded segments so unrelated keys never contend — not a wrapped `java.util.concurrent.ConcurrentHashMap`.
-- **Atomic Compound Operations**: `merge()` is a single atomic read-modify-write with no lost updates; `computeIfAbsent()` invokes its function at most once per key even under a race.
-- **No Lock-Ordering Deadlock Possible**: no operation ever holds more than one segment lock at a time.
+- **Striped-Lock Segments, Built From Scratch**: `StripedHashMap` partitions the key space across N independent `ReentrantLock`-guarded segments so keys on different stripes use different stripe locks. Distinct keys can share a stripe, and trace recording can contend.
+- **Atomic Compound Operations**: `merge()` is a single atomic read-modify-write with no lost updates; the fresh CONFIG key and successful nonnull callback produce one installation shared by racing callers. Null, failed or removed mappings do not have a lifetime once-per-key guarantee.
+- **Callback boundary**: ordinary nonrecursive operations acquire one stripe internally. Mapping and recorder callbacks execute under that lock and must not re-enter the map; arbitrary callbacks have no deadlock-freedom guarantee.
 - **Real Thread Trace, Not an Animation**: every lock acquire/release and put/get/remove/merge/compute outcome is recorded with a timestamp, thread identity, and segment index.
 
 #### API Endpoints
@@ -1609,8 +1609,8 @@ coordinated clients use the three routes above.
 ### 44. Concurrent Bloom Filter
 
 #### Key Features
-- **`BitSet` + Kirsch–Mitzenmacher Double Hashing**: two independent hash functions (Java's specified `String.hashCode()` and a hand-written FNV-1a) combine to derive `k` bit positions deterministically, so a discovered false positive reliably reproduces.
-- **Genuine False-Positive Search**: `mightContain()` never returns a false negative; the demo's false-positive query is a real traced search against the live filter, not a canned answer.
+- **`BitSet` + Kirsch–Mitzenmacher Double Hashing**: two distinct deterministic hash computations (Java's specified `String.hashCode()` and a hand-written FNV-1a) combine to derive `k` bit positions deterministically, so a discovered false positive reliably reproduces.
+- **Genuine False-Positive Search**: `mightContain()` returns true after successful insertion on the same filter without deletion/reset; the demo's false-positive query is a real traced search against the live filter, not a canned answer.
 - **Thread-Safe Concurrent `add()`**: a single lock guards every read/write of the shared bit array.
 - **Real Thread Trace, Not an Animation**: every attempt, per-bit set/collision, and query outcome is recorded with a timestamp and real thread identity.
 
