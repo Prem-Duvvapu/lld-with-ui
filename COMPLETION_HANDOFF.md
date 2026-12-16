@@ -642,6 +642,19 @@ snapshots; the combined entry above records the current lesson publication total
 - RCA-085's flaky scheduler-distribution assertion was resolved in #153 using
   deterministic legal-outcome coverage while retaining simultaneous-race safety checks.
 
+## Current dependency follow-up — 2026-12-16
+
+A fresh locked frontend install reports 15 existing dependency findings: three critical,
+nine high and three moderate. The exact npm audit JSON is preserved outside Git at
+`/home/prem/validation/remaining-recorded-final-review/npm-audit.json`. It includes
+runtime packages and developer tooling; exploitability in this static SPA has not yet
+been established. Assess advisory applicability and supported fixes in a separate
+compatibility batch, then rerun the required checks. Do not apply npm audit's suggested
+Vitest downgrade or force broad upgrades without checking compatibility. Prioritize the
+[route-matching advisory](https://github.com/advisories/GHSA-x8j4-g9rr-8j87), whose
+documented affected modes include browser-based Declarative routing. This open item
+prevents a claim that all project completion work is finished.
+
 ## Remaining module review queue
 
 These 33 modules have not yet adopted either shared playback implementation.
@@ -740,14 +753,14 @@ Cross-cutting findings from the 2026-10-05 static scan of the 35 non-adopted pag
 | auction | Not adopted | Static scan 2026-10-05 | live regions (**fixed**, batch 2) | Pending per-module review | Batch 2 a11y fix | `accessibilityContracts.test.js` | Not yet | #155 |
 | blackjack | Not adopted | Static scan 2026-10-05 | flash timer race + unmount leak (**fixed**, batch 1); live regions (**fixed**, batch 2) | Pending per-module review | Batches 1–2 fixes | `transientMessage.test.jsx`, `accessibilityContracts.test.js` | Not yet | #152, #155 |
 | blocking-queue | Shared recorded | Full local review verified; shipping pending | Record/list, cleanup and 320px prose gaps fixed; shared views verified | RecordedTraceControls; explicit backend run and local replay | Implemented in this batch; no algorithm change | BlockingQueueRecordedUxTest + existing suites; 11 UI checks; full 3600 Java /1611 UI pass | Eight-context author grid with final affected-view rechecks; eight combined shared-view contexts | [#205](https://github.com/Prem-Duvvapu/lld-with-ui/pull/205), pending release |
-| bloom-filter | Shared recorded | Shipped #148–#150 | Final cross-project audit pending | `RecordedTraceControls` | Adopted | Existing replay suites | #150 batch: 5 routes × 3 viewports | #148–#150 |
+| bloom-filter | Shared recorded | Scoped local review verified 2026-12-16; release pending | Successful insertion and false-positive semantics; deterministic hash limits; actual serialized fields | Explicit backend experiment then local recorded replay; stable app/simulation IDs | Teaching/UI corrections implemented; runtime algorithms retained | 64 focused Java checks across 10 suites; 398 frontend checks; full 3682 Java /1657 UI; lint/build budgets pass | 112 measured views/eight contexts; actual MockMvc JSON interception, not live HTTP E2E | RCA-178; release and hosted checks pending |
 | cachelibrary | Not adopted | Static scan 2026-10-05 | flash timer race + unmount leak (**fixed**, batch 1); live regions (**fixed**, batch 2) | Pending per-module review | Batches 1–2 fixes | `transientMessage.test.jsx`, `accessibilityContracts.test.js` | Not yet | #152, #155 |
 | car-rental | Shared guided | Shipped #141–#147 | Banner live region (**fixed**, batch 2); final cross-project audit pending | `SimulationControls` | Adopted; batch 2 a11y fix | Existing sim suites, `accessibilityContracts.test.js` | Partial (prior batches) | #141–#147, #155 |
 | chess | Shared guided | Shipped #141–#147 | Banner live region (**fixed**, batch 2); final cross-project audit pending | `SimulationControls` | Adopted; batch 2 a11y fix | Existing sim suites, `accessibilityContracts.test.js` | Partial (prior batches) | #141–#147, #155 |
 | circuit-breaker | Shared guided | Shipped #141–#147 | Banner live region (**fixed**, batch 2); final cross-project audit pending | `SimulationControls` | Adopted; batch 2 a11y fix | Existing sim suites, `accessibilityContracts.test.js` | Partial (prior batches) | #141–#147, #155 |
 | coffeemachine | Not adopted | Static scan 2026-10-05 | brew-animation timer not cleared (**fixed**, batch 1); live regions (**fixed**, batch 2); standalone shell (**fixed**, batch 3) | Pending per-module review | Batches 1–2 fixes; batch 3 shell migration | `transientMessage.test.jsx`, `accessibilityContracts.test.js`, shell contract | Intercepted Chromium, 4 views (batch 3) | #152, #155, #156 |
 | concert-ticket | Not adopted | Static scan 2026-10-05 | live regions (**fixed**, batch 2) | Pending per-module review | Batch 2 a11y fix | `accessibilityContracts.test.js` | Not yet | #155 |
-| concurrent-hashmap | Shared recorded | Shipped #148–#150 | Final cross-project audit pending | `RecordedTraceControls` | Adopted | Existing replay suites | #150 batch: 5 routes × 3 viewports | #148–#150 |
+| concurrent-hashmap | Shared recorded | Scoped local review verified 2026-12-16; release pending | COUNTERS/CONFIG identity, callback and snapshot limits; actual response fields; mobile copy wrapping | Explicit backend experiment then local recorded replay; stable app/simulation IDs | Teaching/UI corrections implemented; runtime algorithms retained | 64 focused Java checks across 10 suites; 398 frontend checks; full 3682 Java /1657 UI; lint/build budgets pass | 112 measured views/eight contexts; actual MockMvc JSON interception, not live HTTP E2E | RCA-178; release and hosted checks pending |
 | coupon | Not adopted | Static scan 2026-10-05 | flash timer race + unmount leak (**fixed**, batch 1); live regions (**fixed**, batch 2) | Pending per-module review | Batches 1–2 fixes | `transientMessage.test.jsx`, `accessibilityContracts.test.js` | Not yet | #152, #155 |
 | course-registration | Not adopted | Static scan 2026-10-05 | live regions (**fixed**, batch 2) | Pending per-module review | Batch 2 a11y fix | `accessibilityContracts.test.js` | Not yet | #155 |
 | cricinfo | Not adopted | Static scan 2026-10-05 | live regions (**fixed**, batch 2) | Pending per-module review | Batch 2 a11y fix | `accessibilityContracts.test.js` | Not yet | #155 |
@@ -793,7 +806,7 @@ Cross-cutting findings from the 2026-10-05 static scan of the 35 non-adopted pag
 | vendingmachine | Not adopted | Static scan 2026-10-05 | slot-spin timer not cleared (**fixed**, batch 1); live regions (**fixed**, batch 2); standalone shell (**fixed**, batch 3) | Pending per-module review | Batches 1–2 fixes; batch 3 shell migration | `transientMessage.test.jsx`, `accessibilityContracts.test.js`, shell contract | Intercepted Chromium, 4 views (batch 3) | #152, #155, #156 |
 | webcrawler | Not adopted | Static scan 2026-10-05 | flash timer race + unmount leak (**fixed**, batch 1); live regions (**fixed**, batch 2) | Pending per-module review | Batches 1–2 fixes | `transientMessage.test.jsx`, `accessibilityContracts.test.js` | Not yet | #152, #155 |
 | workflow | Not adopted | Static scan 2026-10-05 | flash timer race + unmount leak (**fixed**, batch 1); live regions (**fixed**, batch 2) | Pending per-module review | Batches 1–2 fixes | `transientMessage.test.jsx`, `accessibilityContracts.test.js` | Not yet | #152, #155 |
-| zero-even-odd | Shared recorded | Shipped #148–#150 | Final cross-project audit pending | `RecordedTraceControls` | Adopted | Existing replay suites | #150 batch: 5 routes × 3 viewports | #148–#150 |
+| zero-even-odd | Shared recorded | Scoped local review verified 2026-12-16; release pending | Illustrative semaphore schedule, ordinary completion limits and actual events field | Explicit backend experiment then local recorded replay; stable app/simulation IDs | Teaching/UI corrections implemented; runtime algorithms retained | 64 focused Java checks across 10 suites; 398 frontend checks; full 3682 Java /1657 UI; lint/build budgets pass | 112 measured views/eight contexts; actual MockMvc JSON interception, not live HTTP E2E | RCA-178; release and hosted checks pending |
 | zomato | Shared guided | Shipped #141–#147 | Final cross-project audit pending | `SimulationControls` | Adopted | Existing sim suites | Partial (prior batches) | #141–#147 |
 
 ### Batch log
