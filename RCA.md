@@ -10630,3 +10630,63 @@ Start one detached validation supervisor after confirming previous workers are g
 
 ### 6. Preventative Measures
 Require a complete summary and successful terminal status before declaring a suite green. Preserve interrupted evidence, poll a specific live process and avoid duplicate runs while one remains active. Do not restart solely because an observation times out, and keep an environment workaround distinct from a proven root-cause diagnosis.
+
+## RCA-180: Main-branch PR and CI requirements were documented but not enforced remotely
+
+### 1. Overview & Severity
+P2 repository-governance gap. AGENTS.md required PR-based changes and named backend/frontend CI checks, while the actual main branch was unprotected.
+
+### 2. Symptoms & Error Logs
+The GitHub protection endpoint returned HTTP 404 with Branch not protected, despite successful release checks. The authenticated repository permissions included admin access. Preserve protection-before.json and the applied/verified protection responses under /home/prem/validation/frontend-release-hardening. No unauthorized push or bypass is claimed.
+
+### 3. Root Cause
+The desired workflow existed in documentation and CI YAML but had no corresponding server-side branch rule. Passing checks on recent PRs did not establish that direct main updates were prevented.
+
+### 4. Diagnostic Commands
+Use gh api repos/Prem-Duvvapu/lld-with-ui/branches/main/protection and compare the required contexts with the exact CI job names. Inspect actual check runs to bind the contexts to the GitHub Actions app, rather than accepting identically named checks from any publisher.
+
+### 5. Step-by-Step Resolution
+Apply main protection requiring a pull request, an up-to-date branch and Backend — mvn test plus Frontend — vitest + build from GitHub Actions (app 15368). Enforce the rule for administrators and disable force pushes/deletion. Keep required human approvals at zero so the authorized automated green-PR workflow remains available. A fresh GET verifies both exact checks, strict status checking, administrator enforcement and the PR rule. The applied payload and verification response are preserved.
+
+### 6. Preventative Measures
+Treat workflow configuration and remote branch policy as separate release gates. Verify the live rule after changes and retain exact job names/app identity. Continue waiting for all checks before merging; repository administration is not a reason to bypass failing CI.
+
+## RCA-181: Locked frontend dependencies retained known runtime and tooling advisories
+
+### 1. Overview & Severity
+P2 dependency-maintenance gap. The fresh 2026-12-18 audit reported 15 affected dependency entries: four critical, eight high and three moderate. These package-level findings do not by themselves prove exploitation of this application.
+
+### 2. Symptoms & Error Logs
+Preserve audit-before.json, install.log, audit-fix.log and audit-after.json under /home/prem/validation/frontend-release-hardening. The graph included react-router 7.18.2, Vite 6.4.3, Vitest 3.2.7, Happy DOM 20.14.5 and vulnerable transitive tooling. npm suggested a Vitest downgrade; that was not applied. An initial local report mixed npm update notices from stderr into JSON; separate streams fixed the validation helper before any dependency edit.
+
+### 3. Root Cause
+The lockfile preserved older packages, and direct minimum ranges still permitted versions below published fixes. Existing CI checked tests/build/lint and source secrets without auditing dependency advisories. Runtime route matching and developer-only mock/worker paths require different exposure analysis; a static SPA is still within the documented route-matching advisory's affected modes.
+
+### 4. Diagnostic Commands
+Run npm audit --json and inspect package-lock.json plus npm ls. Compare the actual graph to GitHub advisories GHSA-x8j4-g9rr-8j87 (route matching), GHSA-5gmw-xhrv-c9v3 and GHSA-85c8-ppgw-ccpr (Tinypool), and GHSA-82fw-gwwq-j7x9 (Vitest mocker). Check the versioned Vitest 4 migration guide and published engine/peer metadata before changing the runner.
+
+### 5. Step-by-Step Resolution
+Raise the React Router 7 minimum to 7.18.8, Vite 6 to 6.4.6, Vitest to the supported Node-20-compatible 4.1.12 line and Happy DOM to 21.0.4. Resolve the graph normally, then apply compatible npm audit fix updates without force. React and React DOM remain unchanged. Patched transitive packages replace the affected versions; Vitest 4 removes the old Tinypool dependency. The resulting npm audit exits 0 with zero findings at every severity. Final compatibility regression passes 3682 Java checks /383 suites and 1657 frontend checks /136 files. Standard lint passes with zero errors /14 retained warnings; build budgets pass at 316730-byte entry /45643-byte largest other JS. Local browser review covers 336 module views /24 contexts plus 276 curriculum route audits /four contexts and the full 69-lesson/storage journey. Final built assets match those reviewed. Release CI and hosted evidence remain separate gates before shipping.
+
+### 6. Preventative Measures
+Audit dependencies after locked installation in the existing frontend CI job, preserving its required check name. Validate the complete graph and Node/Vite compatibility instead of blindly accepting a suggested downgrade or adding broad overrides. Keep application assertions and runtime/browser validation intact during test-runner migrations, and date audit claims rather than promising permanent absence of vulnerabilities.
+
+## RCA-182: Storage fault-injection mocks leaked across interview tests after the Vitest upgrade
+
+### 1. Overview & Severity
+P2 test-isolation regression during the dependency migration. Production interview-practice behavior was unchanged; two later tests inherited a denied-storage mock from an earlier test.
+
+### 2. Symptoms & Error Logs
+The initial full run passed 1655 checks and failed two of 1657: the expiry check threw the earlier SecurityError at its direct sessionStorage read, and the unmount/remount check could not restore its saved reasoning. Preserve tests-full-red.log and frontend-red-state.json under /home/prem/validation/frontend-release-hardening. The denied-storage test itself passed, leaving the stale mock visible in later cases.
+
+### 3. Root Cause
+Vitest 4 separates restoring property descriptors from resetting mock implementations/history. Happy DOM's Storage proxy retains method wrappers, so descriptor-only global restoration left the wrapper's throwing implementation active. Isolated fresh-process probes reproduced the leak and verified that explicitly resetting mocks before descriptor restoration restores the real storage method. This is evidence of test contamination, not a new application storage defect.
+
+### 4. Diagnostic Commands
+Run npx vitest run src/__tests__/interviewPractice.test.jsx --maxWorkers=1 and inspect the preceding blocked-storage case. The independent @vitest/spy/Happy DOM probe compares global restore, prototype restore, explicit mockRestore and reset-then-restore (storage-spy-probe.log). Consult the versioned Vitest 4 migration guide's mocking changes.
+
+### 5. Step-by-Step Resolution
+In this suite's afterEach, unmount components, reset mock implementations/history, restore descriptors, then restore real timers. Keep all existing assertions, fault injection and application code intact. The final targeted run passes all 22 checks, including denied storage, exact note persistence, expiry, timer cancellation and focus. After this correction, the complete frontend suite passes all 1657 checks /136 files with no skipped tests; lint, audit and build also exit 0. The final build matches the reviewed browser assets.
+
+### 6. Preventative Measures
+Give fault-injection spies an explicit cleanup lifecycle, especially around host-object proxies. Preserve the semantic storage/timer assertions and avoid hiding failures with skipped tests or weakened expectations. Separate test-environment compatibility from application behavior and confirm it with independent probes plus full regression.

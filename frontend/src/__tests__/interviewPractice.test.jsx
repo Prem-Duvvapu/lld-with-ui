@@ -25,7 +25,13 @@ const savedDraft = () => ({
 });
 
 beforeEach(() => { sessionStorage.clear(); localStorage.clear(); });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); });
+afterEach(() => {
+  cleanup();
+  // Reset cached Storage proxy wrappers before Vitest 4 restores descriptors.
+  vi.resetAllMocks();
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
 
 describe('Interview mock reasoning and manual reflection', () => {
   it('renders distinct real guided and independent prompts with case-specific notes and rubrics', () => {

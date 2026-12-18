@@ -52,6 +52,10 @@ jobs:
         working-directory: frontend
         run: npm ci
 
+      - name: Audit dependencies
+        working-directory: frontend
+        run: npm audit --audit-level=high
+
       # 67k lines of JS had no linter at all. The 289 pre-existing violations are
       # recorded in frontend/eslint-suppressions.json rather than the rules being
       # weakened to accommodate them: this step fails on any NEW violation, and the

@@ -35,9 +35,12 @@ same loop:
    `vite build`, and the entry-chunk size budget on every push and PR. A red build never merges.
 5. **Merge only once every check is green**, then delete the branch.
 
-`main` should be protected so this is enforced rather than remembered — the required status
-checks are `Backend — mvn test` and `Frontend — vitest + build` (names must match the `name:`
-values in `ci.yml` exactly).
+`main` protection was verified on 2026-12-18: PRs and up-to-date branches are required,
+including for administrators; force pushes and deletion are disabled. Required checks
+are `Backend — mvn test` and `Frontend — vitest + build`, bound to GitHub Actions
+(names must match the `name:` values in `ci.yml` exactly). Human approvals remain at zero
+so authorized automated merges can proceed after every check passes. The frontend job
+also runs `npm audit --audit-level=high` after its locked install.
 
 Before opening the PR, run the suites locally so CI is a confirmation, not a discovery:
 

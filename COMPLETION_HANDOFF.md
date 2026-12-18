@@ -642,18 +642,36 @@ snapshots; the combined entry above records the current lesson publication total
 - RCA-085's flaky scheduler-distribution assertion was resolved in #153 using
   deterministic legal-outcome coverage while retaining simultaneous-race safety checks.
 
-## Current dependency follow-up — 2026-12-16
+## Dependency and branch-policy checkpoint — 2026-12-18
 
-A fresh locked frontend install reports 15 existing dependency findings: three critical,
-nine high and three moderate. The exact npm audit JSON is preserved outside Git at
-`/home/prem/validation/remaining-recorded-final-review/npm-audit.json`. It includes
-runtime packages and developer tooling; exploitability in this static SPA has not yet
-been established. Assess advisory applicability and supported fixes in a separate
-compatibility batch, then rerun the required checks. Do not apply npm audit's suggested
-Vitest downgrade or force broad upgrades without checking compatibility. Prioritize the
-[route-matching advisory](https://github.com/advisories/GHSA-x8j4-g9rr-8j87), whose
-documented affected modes include browser-based Declarative routing. This open item
-prevents a claim that all project completion work is finished.
+The earlier 2026-12-16 audit findings were addressed in a separate compatibility batch.
+A fresh 2026-12-18 baseline contained 15 findings (four critical, eight high, three
+moderate); the resolved graph reports **zero findings at every severity**. React Router
+is 7.18.8, Vite 6.4.6, Vitest 4.1.12 and Happy DOM 21.0.4. React/React DOM are unchanged.
+Compatible transitive fixes were applied without force; the old Tinypool dependency is
+removed. CI now audits after `npm ci` with `npm audit --audit-level=high` while retaining
+the existing required frontend job name.
+
+Full local checks pass **3682 Java tests /383 suites** and **1657 frontend tests /136
+files**, with zero failures/errors/skips. Standard lint has zero errors /14 retained
+warnings. The production build is within both budgets (**316730-byte entry /45643-byte
+largest other JavaScript chunk**). A test-only mock-cleanup correction preserves every
+Interview practice assertion after the Vitest upgrade; production storage behavior is
+unchanged (RCA-182).
+
+Browser review passes **336 recorded-module views /24 contexts**, plus **276 lesson-route
+audits /four contexts**, complete 69-lesson traversal, retained notes/reload and explicit
+failed-import recovery. Final assets and index match the browser-reviewed hashes;
+other emitted public files match their source files. These are local intercepted checks,
+not hosted HTTP or universal accessibility evidence. Audit, full logs and frozen-browser
+proof are preserved outside Git at `/home/prem/validation/frontend-release-hardening`.
+
+Main branch protection is now enforced remotely: pull requests, up-to-date branches and
+both exact backend/frontend checks from GitHub Actions are required, including for
+administrators. Force pushes/deletion are disabled; required human approvals remain
+zero. The applied rule and fresh verification are preserved (RCA-180). The audit is a
+dated result, not a permanent security guarantee. This candidate still requires a green
+PR and merge; hosted verification and remaining module/curriculum gates stay open.
 
 ## Remaining module review queue
 
