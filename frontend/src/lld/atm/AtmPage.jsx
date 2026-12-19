@@ -44,6 +44,12 @@ function SimulationTab() {
   const { snapshot, step, busy, error, needsRefresh, burstResult,
     cardNumber, setCardNumber, pin, setPin, amount, setAmount, mode, setMode } = workspace;
   const container = useRef(null);
+  const introAction = useRef(null);
+  const hadSnapshot = useRef(false);
+  useLayoutEffect(() => {
+    if (hadSnapshot.current && !snapshot) introAction.current?.focus();
+    hadSnapshot.current = Boolean(snapshot);
+  }, [snapshot]);
   useLayoutEffect(() => {
     if (!busy && (step > 0 || needsRefresh)) container.current?.querySelector('[data-step-control]')?.focus();
   }, [step, busy, needsRefresh]);
@@ -78,7 +84,7 @@ function SimulationTab() {
             accounts and 2 cards — so nothing here can ever touch the real terminal's accounts.
           </p>
           <div className="atm-sim-actions">
-            <button className="btn-trigger" onClick={workspace.reset} disabled={disabled}>▶ Reset Sandbox</button>
+            <button ref={introAction} className="btn-trigger" onClick={workspace.reset} disabled={disabled}>▶ Reset Sandbox</button>
             <button className="btn-trigger" onClick={workspace.refresh} disabled={busy}>Load current sandbox</button>
           </div>
         </div>

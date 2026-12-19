@@ -462,3 +462,11 @@
 }
 .atm-live-terminal .atm-live-recovery button { margin: 4px 8px 4px 0; }
 .atm-live-terminal .status-pill.busy { color: var(--info); background: var(--info-bg); }
+
+
+/* Sandbox alerts share the readable semantic colors used by the live terminal. */
+.atm-simulation .screen-alert.error {
+  color: var(--danger);
+  background: var(--danger-bg);
+  border-color: var(--danger);
+}

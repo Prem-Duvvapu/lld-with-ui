@@ -41,6 +41,32 @@ describe('ATM sandbox confirmed-state workspace', () => {
     expect(api.simReset).not.toHaveBeenCalled();
   });
 
+  it('leaves existing focus alone when the sandbox first opens', () => {
+    const outside = document.createElement('button');
+    outside.textContent = 'Existing navigation';
+    document.body.append(outside);
+    try {
+      outside.focus();
+      render(<AtmPage />);
+      expect(outside).toHaveFocus();
+      expect(api.simReset).not.toHaveBeenCalled();
+      expect(api.simGetState).not.toHaveBeenCalled();
+    } finally { outside.remove(); }
+  });
+
+  it('returns keyboard focus to the intro action after exiting without changing the sandbox', async () => {
+    await start();
+    const exit = screen.getByRole('button', { name: 'Exit Sandbox', exact: true });
+    exit.focus();
+    expect(exit).toHaveFocus();
+    fireEvent.click(exit);
+    expect(screen.getByRole('button', { name: /Reset Sandbox/ })).toHaveFocus();
+    expect(api.simGetState).toHaveBeenCalledTimes(1);
+    expect(api.simReset).not.toHaveBeenCalled();
+    expect(api.simEject).not.toHaveBeenCalled();
+    expect(api.simWithdraw).not.toHaveBeenCalled();
+  });
+
   it('counts approvals rather than HTTP success and reads final state after every response settles', async () => {
     await readyBurst(); const responses = Array.from({ length: 10 }, () => deferred());
     for (const response of responses) api.simWithdraw.mockReturnValueOnce(response.promise);
