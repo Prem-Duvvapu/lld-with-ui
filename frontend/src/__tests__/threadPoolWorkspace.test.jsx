@@ -138,6 +138,6 @@ it('closes failed shutdown confirmation so recovery controls stay reachable', as
   render(<ThreadPoolPage />); await screen.findByText('demo'); click('Shutdown'); click('Confirm');
   await screen.findByText('Shutdown response unavailable');
   expect(screen.queryByRole('dialog')).toBeNull();
-  expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Live pools' }));
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Live pools' })));
   expect(screen.getByRole('button', { name: 'Inspect current pools' })).toBeDefined();
 });

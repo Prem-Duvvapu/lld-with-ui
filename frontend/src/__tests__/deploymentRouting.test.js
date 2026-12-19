@@ -25,10 +25,19 @@ describe('Vercel SPA deployment boundaries', () => {
     }
   });
 
+  it('proxies the OpenAPI root without appending an empty wildcard slash', () => {
+    const root = config.rewrites.findIndex(route => route.source === '/v3/api-docs');
+    const nested = config.rewrites.findIndex(route => route.source === '/v3/api-docs/:path*');
+    expect(root).toBeGreaterThanOrEqual(0);
+    expect(nested).toBeGreaterThan(root);
+    expect(config.rewrites[root].destination).toBe('https://lld-backend-e5e7.onrender.com/v3/api-docs');
+    expect(config.rewrites[nested].destination).toBe('https://lld-backend-e5e7.onrender.com/v3/api-docs/:path*');
+  });
+
   it('preserves API, Swagger and metadata boundaries', () => {
     for (const path of ['/api/kvstore/key', '/swagger-ui.html', '/swagger-ui/index.html', '/v3/api-docs', '/robots.txt', '/sitemap.xml', '/og.png', '/favicon.svg']) {
       expect(servesSpa(path), path).toBe(false);
     }
-    expect(config.rewrites.filter(route => route.destination.startsWith('https://lld-backend-e5e7.onrender.com/'))).toHaveLength(4);
+    expect(config.rewrites.filter(route => route.destination.startsWith('https://lld-backend-e5e7.onrender.com/'))).toHaveLength(5);
   });
 });

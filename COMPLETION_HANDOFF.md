@@ -4,6 +4,40 @@ Verified starting point: 2026-10-05, feature baseline `c588cd4` (PR #150).
 This is the current UI/UX completion brief. `ROADMAP.md` records an older, completed
 module-construction plan; its zero remaining modules does not mean the UI work is complete.
 
+## Current acceptance checkpoint — 2026-12-19
+
+All 69 lessons are implemented and their scoped releases are complete. Interview
+shipped in PR #203; the six-module/shared-view batch shipped in #205; Notification,
+recorded-module corrections and dependency hardening shipped in #207–209. Each
+merged with seven green checks, successful main CI and production deployments.
+
+Current release-delivery validation passes **3682 Java /383 suites** and **1658
+frontend checks /136 files**, plus lint (zero errors /14 retained warnings), a
+zero-finding dependency audit and both build budgets (316730B /45643B). Built
+assets/index equal the prior reviewed local build. The initial focus-assertion
+failure is retained and synchronized without changing runtime behavior (RCA-185).
+
+Hosted review of f0f681f (#209) passes 94 Interview checks/four contexts and 276
+rendered lesson visits/four contexts (light/dark at 390/1280), with 69 separate
+notes retained through reload. These are actual production-network visits using
+Next navigation, not 276 deep-link requests or full module workflow checks.
+All 148 captured JS/CSS responses are correct-MIME 200s. Analytics is JavaScript;
+a missing chunk returns 404 text/plain. No backend writes were performed.
+
+The #205 local reviews now meet their remaining shipping gate: Blocking Queue,
+FizzBuzz, FooBar, H2O, Parking and Thread Pool have complete author reviews,
+combined shared-view evidence, green final regression/CI, merged PR and successful
+deployments. Alongside KV, this is **7/60 locally closed, 53 local sign-offs open**.
+Hosted workflow acceptance remains separate. The additional Notification and
+three recorded-module scoped reviews are retained without promoting them to
+whole-module closure. Older partial reviews are also retained in their rows.
+
+Phase 6 Interview release is closed. Phase 7 final integrated practice,
+accessibility/performance acceptance and the independent module matrix remain
+open. The proxy/API check additionally diagnosed the exact OpenAPI-root rewrite
+defect (RCA-183); it is distinct from passing lesson visits. Current evidence and
+failed diagnostics are preserved under /home/prem/validation/release-reconciliation.
+
 ## Verified progress
 
 - Six-module candidate verification (2026-12-07, code head `bb8ba8e`):
@@ -28,8 +62,10 @@ module-construction plan; its zero remaining modules does not mean the UI work i
   its validation folder; the combined review specifically closes shared-view and
   learning-link dependencies. Early locator/font-policy harness failures are
   retained and not counted as additional passing runs. [PR #205](https://github.com/Prem-Duvvapu/lld-with-ui/pull/205)
-  is open; normal CI, hosted shared delivery and final matrix closure remain.
-  Source changes and global regression do not close the 53 other module audits.
+  merged as 8d8be9a with seven green checks, successful main CI and both production
+  deployments. Its final regression passes 3612 Java /1611 frontend checks. The
+  six local reviews are now closed after shipping reconciliation; hosted workflow
+  acceptance and the 53 other local module sign-offs remain separate.
 
 - Interview release (2026-12-07): [PR #203](https://github.com/Prem-Duvvapu/lld-with-ui/pull/203)
   merged as `dad5d6b` after all seven checks passed at `2afda57`. Main now
@@ -65,8 +101,8 @@ module-construction plan; its zero remaining modules does not mean the UI work i
   and desktop screenshots were inspected. This uses intercepted disk assets,
   not live HTTP E2E. RCA-155/162 record bounded draft restoration and catalog
   history fallback. A clean combined backend package passes **3491 tests /367 suites** and produces
-  the executable JAR. Pinned-head CI/production review remain release gates;
-  the interview is not yet released.
+  the executable JAR. This pre-release checkpoint is superseded by the #203
+  scoped release above; the failed/interrupted evidence remains historical.
   PR #202 merged as `362d2c6` after all seven checks were green, with **3477 Java
   tests /366 suites** and successful packaging. Its only code changes are queue
   tests: mandatory service traces/FIFO plus controlled real full/empty wait paths;
@@ -78,9 +114,9 @@ module-construction plan; its zero remaining modules does not mean the UI work i
   were preserved; index reconstruction and a clean package resolved the local
   failures without source changes. Git fsck passes. RCA-165 records observed
   evidence without claiming a restart/storage cause.
-  The separate module matrix still has **59 open local signoffs**. Thread Pool,
-  H2O, FooBar and Parking fixes and shared accessibility corrections are integrated
-  on a separate branch awaiting combined review and their own regression/release.
+  At this historical checkpoint, the matrix had 59 open local sign-offs. The
+  subsequent #205 combined review and shipping are reconciled in the current
+  checkpoint above; those changes are no longer an unmerged separate branch.
 
 - Merge freeze checkpoint (2026-12-01): all eighteen existing concurrency lessons
   are integrated, bringing the manifest to **68 published /1 planned**. Their
@@ -670,8 +706,10 @@ Main branch protection is now enforced remotely: pull requests, up-to-date branc
 both exact backend/frontend checks from GitHub Actions are required, including for
 administrators. Force pushes/deletion are disabled; required human approvals remain
 zero. The applied rule and fresh verification are preserved (RCA-180). The audit is a
-dated result, not a permanent security guarantee. This candidate still requires a green
-PR and merge; hosted verification and remaining module/curriculum gates stay open.
+dated result, not a permanent security guarantee. PR #209 merged as f0f681f with
+seven green checks, successful main CI and both production deployments. Latest
+hosted lesson/Interview checks are recorded above; full module/curriculum acceptance
+remains distinct from successful shipping.
 
 ## Remaining module review queue
 
@@ -688,9 +726,11 @@ stackoverflow, stock-brokerage, task-management, vendingmachine, webcrawler, wor
 ## Completion matrix
 
 Shared playback adoption (27/60) is tracked separately from local module UX sign-off
-(1/60 closed: KV Store). Hosted integration/release verification remains separate. Six further local reviews are verified
-and await #205 shipping reconciliation; 53 other modules remain to be reviewed.
-They are not counted as closed before their release gate.
+(7/60 closed: KV, Blocking Queue, FizzBuzz, FooBar, H2O, Parking and Thread Pool).
+The six #205 reviews meet their shipping gate after verified merge/CI/deployments.
+Fifty-three local sign-offs remain; this includes older partial and newer scoped
+reviews, not 53 newly proven defects or wholly unaudited modules. Hosted workflow
+acceptance remains separate from local closure and deployment success.
 A module is locally closed only when every column has evidence. "Static scan" means
 the source was inventoried by script (timers, cleanup, live regions, busy guards) — it is
 not a substitute for the per-module manual and browser review that is still required.
@@ -770,7 +810,7 @@ Cross-cutting findings from the 2026-10-05 static scan of the 35 non-adopted pag
 | atm | Not adopted | Live owned commands, expiry, idempotent recovery, exact dispensing and sandbox reviewed; whole-module sign-off open | Owned lifecycle/recovery reviewed; full hosted workflow and whole-module sign-off remain | Confirmed drafts/recovery; exact notes; selected sandbox session; final state refresh and honest approval counts; labelled keyboard forms | #177/#178/#184/#191; RCA-129–132 | Combined2917 Java/1023 frontend pass; adversarial money/fault and owned-session regressions; prior sandbox checks | 96 owned-session views/112 actual Java HTTP calls; 56 prior sandbox views/304 calls; prior64 exact/teaching/layout checks +8 comparisons; hosted workflow remains separate | #184/#191; no whole-module closure |
 | auction | Not adopted | Static scan 2026-10-05 | live regions (**fixed**, batch 2) | Pending per-module review | Batch 2 a11y fix | `accessibilityContracts.test.js` | Not yet | #155 |
 | blackjack | Not adopted | Static scan 2026-10-05 | flash timer race + unmount leak (**fixed**, batch 1); live regions (**fixed**, batch 2) | Pending per-module review | Batches 1–2 fixes | `transientMessage.test.jsx`, `accessibilityContracts.test.js` | Not yet | #152, #155 |
-| blocking-queue | Shared recorded | Full local review verified; shipping pending | Record/list, cleanup and 320px prose gaps fixed; shared views verified | RecordedTraceControls; explicit backend run and local replay | Implemented in this batch; no algorithm change | BlockingQueueRecordedUxTest + existing suites; 11 UI checks; full 3600 Java /1611 UI pass | Eight-context author grid with final affected-view rechecks; eight combined shared-view contexts | [#205](https://github.com/Prem-Duvvapu/lld-with-ui/pull/205), pending release |
+| blocking-queue | Shared recorded | Local UX review closed 2026-12-19; #205 shipping reconciled | Record/list, cleanup and 320px prose gaps fixed; shared views verified | RecordedTraceControls; explicit backend run and local replay | Implemented in this batch; no algorithm change | BlockingQueueRecordedUxTest + existing suites; 11 UI checks; author full 3600 Java /1611 UI; final #205 3612 Java /1611 UI pass | Eight-context author grid with final affected-view rechecks; eight combined shared-view contexts | [#205](https://github.com/Prem-Duvvapu/lld-with-ui/pull/205) merged; main CI/deployments pass; hosted workflow acceptance separate |
 | bloom-filter | Shared recorded | Scoped local review verified 2026-12-16 | Successful insertion and false-positive semantics; deterministic hash limits; actual serialized fields | Explicit backend experiment then local recorded replay; stable app/simulation IDs | Teaching/UI corrections implemented; runtime algorithms retained | 64 focused Java checks across 10 suites; 398 frontend checks; full 3682 Java /1657 UI; lint/build budgets pass | 112 measured views/eight contexts; actual MockMvc JSON interception, not live HTTP E2E | [#208](https://github.com/Prem-Duvvapu/lld-with-ui/pull/208); RCA-178; hosted checks pending |
 | cachelibrary | Not adopted | Static scan 2026-10-05 | flash timer race + unmount leak (**fixed**, batch 1); live regions (**fixed**, batch 2) | Pending per-module review | Batches 1–2 fixes | `transientMessage.test.jsx`, `accessibilityContracts.test.js` | Not yet | #152, #155 |
 | car-rental | Shared guided | Shipped #141–#147 | Banner live region (**fixed**, batch 2); final cross-project audit pending | `SimulationControls` | Adopted; batch 2 a11y fix | Existing sim suites, `accessibilityContracts.test.js` | Partial (prior batches) | #141–#147, #155 |
@@ -785,9 +825,9 @@ Cross-cutting findings from the 2026-10-05 static scan of the 35 non-adopted pag
 | digitalwallet | Not adopted | Static scan 2026-10-05 | live regions + swallowed load errors (**fixed**, batch 2) | Pending per-module review | Batch 2 a11y fix | `accessibilityContracts.test.js` | Not yet | #155 |
 | elevator | Shared guided | Shipped #141–#147 | Banner live region (**fixed**, batch 2); final cross-project audit pending | `SimulationControls` | Adopted; batch 2 a11y fix | Existing sim suites, `accessibilityContracts.test.js` | Partial (prior batches) | #141–#147, #155 |
 | featureflag | Not adopted | Static scan 2026-10-05 | live regions (**fixed**, batch 2) | Pending per-module review | Batch 2 a11y fix | `accessibilityContracts.test.js` | Not yet | #155 |
-| fizz-buzz | Shared recorded | Full local review verified; shipping pending | Wrong response field, extension/fairness/time claims corrected; shared views verified | RecordedTraceControls; explicit backend run and local replay | Implemented in this batch; fixed four-role algorithm retained | 14 focused Java /8 UI; full 3600 Java /1611 UI pass | 104 author views /eight contexts +eight journeys; eight combined shared-view contexts | [#205](https://github.com/Prem-Duvvapu/lld-with-ui/pull/205), pending release |
-| foo-bar | Shared recorded | Full local review verified; shipping pending | Actual events field and illustrative scheduling documented; shared views verified | RecordedTraceControls; explicit backend run and local replay | Implemented in this batch; ordering algorithm retained | FooBarRecordedUxTest; seven UI checks; full 3600 Java /1611 UI pass | All five tabs/design sections and learning flow across eight author contexts; eight combined shared-view contexts | [#205](https://github.com/Prem-Duvvapu/lld-with-ui/pull/205), pending release |
-| h2o | Shared recorded | Full local review verified; shipping pending | Actual moleculeCount/events, barrier/finally/committed-bond limits corrected; shared views verified | RecordedTraceControls; explicit backend run and local replay | Implemented in this batch; acquired-permit finally preserved | H2ORecordedUxTest + cleanup suites; seven UI checks; full 3600 Java /1611 UI pass | All five tabs/design sections and learning flow across eight author contexts; eight combined shared-view contexts | [#205](https://github.com/Prem-Duvvapu/lld-with-ui/pull/205), pending release |
+| fizz-buzz | Shared recorded | Local UX review closed 2026-12-19; #205 shipping reconciled | Wrong response field, extension/fairness/time claims corrected; shared views verified | RecordedTraceControls; explicit backend run and local replay | Implemented in this batch; fixed four-role algorithm retained | 14 focused Java /8 UI; author full 3600 Java /1611 UI; final #205 3612 Java /1611 UI pass | 104 author views /eight contexts +eight journeys; eight combined shared-view contexts | [#205](https://github.com/Prem-Duvvapu/lld-with-ui/pull/205) merged; main CI/deployments pass; hosted workflow acceptance separate |
+| foo-bar | Shared recorded | Local UX review closed 2026-12-19; #205 shipping reconciled | Actual events field and illustrative scheduling documented; shared views verified | RecordedTraceControls; explicit backend run and local replay | Implemented in this batch; ordering algorithm retained | FooBarRecordedUxTest; seven UI checks; author full 3600 Java /1611 UI; final #205 3612 Java /1611 UI pass | All five tabs/design sections and learning flow across eight author contexts; eight combined shared-view contexts | [#205](https://github.com/Prem-Duvvapu/lld-with-ui/pull/205) merged; main CI/deployments pass; hosted workflow acceptance separate |
+| h2o | Shared recorded | Local UX review closed 2026-12-19; #205 shipping reconciled | Actual moleculeCount/events, barrier/finally/committed-bond limits corrected; shared views verified | RecordedTraceControls; explicit backend run and local replay | Implemented in this batch; acquired-permit finally preserved | H2ORecordedUxTest + cleanup suites; seven UI checks; author full 3600 Java /1611 UI; final #205 3612 Java /1611 UI pass | All five tabs/design sections and learning flow across eight author contexts; eight combined shared-view contexts | [#205](https://github.com/Prem-Duvvapu/lld-with-ui/pull/205) merged; main CI/deployments pass; hosted workflow acceptance separate |
 | hotel | Not adopted | Static scan 2026-10-05 | live regions (**fixed**, batch 2) | Pending per-module review | Batch 2 a11y fix | `accessibilityContracts.test.js` | Not yet | #155 |
 | inventory | Not adopted | Static scan 2026-10-05 | live regions (**fixed**, batch 2) | Pending per-module review | Batch 2 a11y fix | `accessibilityContracts.test.js` | Not yet | #155 |
 | jobscheduler | Not adopted | Static scan 2026-10-05 | live regions (**fixed**, batch 2) | Pending per-module review | Batch 2 a11y fix | `accessibilityContracts.test.js` | Not yet | #155 |
@@ -803,8 +843,8 @@ Cross-cutting findings from the 2026-10-05 static scan of the 35 non-adopted pag
 | minesweeper | Not adopted | Static scan 2026-10-05 | live regions (**fixed**, batch 2) | Pending per-module review | Batch 2 a11y fix | `accessibilityContracts.test.js` | Not yet | #155 |
 | movieticket | Shared guided | Shipped #141–#147 | standalone shell (**fixed**, batch 3); final cross-project audit pending | `SimulationControls` | Adopted; batch 3 shell migration | Existing sim suites, `accessibilityContracts.test.js` | Intercepted Chromium, 4 views (batch 3) | #141–#147, #156 |
 | music-streaming | Not adopted | Static scan 2026-10-05 | live regions (**fixed**, batch 2) | Pending per-module review | Batch 2 a11y fix | `accessibilityContracts.test.js` | Not yet | #155 |
-| notification | Manual guided workflow | Scoped local audit verified 2026-12-16 | Simulated delivery limits, complete snapshots, lazy sequence views and detached responses | Guarded sends/preferences, retained drafts, abortable reads and explicit uncertain-write recovery | Implemented; in-memory admission/retry/worker cleanup retained | 90 Notification Java checks; full 3679 Java and 1656 UI; final 22 page/API/loader checks | 80 measured views/eight theme-width contexts; actual MockMvc JSON interception, not live HTTP E2E | RCA-174–177; hosted verification pending |
-| parking | Shared guided | Full local review verified; shipping pending | Mandatory IDs, mutable-alias/lock/factory claims and 320px text fixed; shared views verified | Existing API forms + isolated guided sandbox | Implemented in this batch; no cross-resource transaction claim | 146 distinct Parking Java /36 UI; full 3600 Java /1611 UI pass | Eight-context full module grid; final metadata/recovery rechecks; eight combined shared views and actual Aggregation return journeys | [#205](https://github.com/Prem-Duvvapu/lld-with-ui/pull/205), pending release |
+| notification | Manual guided workflow | Scoped local audit verified 2026-12-16 | Simulated delivery limits, complete snapshots, lazy sequence views and detached responses | Guarded sends/preferences, retained drafts, abortable reads and explicit uncertain-write recovery | Implemented; in-memory admission/retry/worker cleanup retained | 90 Notification Java checks; full 3679 Java and 1656 UI; final 22 page/API/loader checks | 80 measured views/eight theme-width contexts; actual MockMvc JSON interception, not live HTTP E2E | [#207](https://github.com/Prem-Duvvapu/lld-with-ui/pull/207) merged; final CI 3679 Java /1657 UI; RCA-174–177; hosted workflow acceptance pending |
+| parking | Shared guided | Local UX review closed 2026-12-19; #205 shipping reconciled | Mandatory IDs, mutable-alias/lock/factory claims and 320px text fixed; shared views verified | Existing API forms + isolated guided sandbox | Implemented in this batch; no cross-resource transaction claim | 146 distinct Parking Java /36 UI; author full 3600 Java /1611 UI; final #205 3612 Java /1611 UI pass | Eight-context full module grid; final metadata/recovery rechecks; eight combined shared views and actual Aggregation return journeys | [#205](https://github.com/Prem-Duvvapu/lld-with-ui/pull/205) merged; main CI/deployments pass; hosted workflow acceptance separate |
 | payment | Not adopted | Static scan 2026-10-05 | flash timer race + unmount leak (**fixed**, batch 1); live regions (**fixed**, batch 2) | Pending per-module review | Batches 1–2 fixes | `transientMessage.test.jsx`, `accessibilityContracts.test.js` | Not yet | #152, #155 |
 | pubsub | Not adopted | Static scan 2026-10-05 | flash timer race + unmount leak (**fixed**, batch 1); live regions (**fixed**, batch 2) | Pending per-module review | Batches 1–2 fixes | `transientMessage.test.jsx`, `accessibilityContracts.test.js` | Not yet | #152, #155 |
 | rate-limiter | Shared guided | Shipped #141–#147 | Banner live region (**fixed**, batch 2); final cross-project audit pending | `SimulationControls` | Adopted; batch 2 a11y fix | Existing sim suites, `accessibilityContracts.test.js` | Partial (prior batches) | #141–#147, #155 |
@@ -816,7 +856,7 @@ Cross-cutting findings from the 2026-10-05 static scan of the 35 non-adopted pag
 | stackoverflow | Not adopted | Static scan 2026-10-05 | vote-reject flash timer not cleared (**fixed**, batch 1); live regions (**fixed**, batch 2) | Pending per-module review | Batches 1–2 fixes | `transientMessage.test.jsx`, `accessibilityContracts.test.js` | Not yet | #152, #155 |
 | stock-brokerage | Not adopted | Static scan 2026-10-05 | flash timer race + unmount leak (**fixed**, batch 1); live regions (**fixed**, batch 2) | Pending per-module review | Batches 1–2 fixes | `transientMessage.test.jsx`, `accessibilityContracts.test.js` | Not yet | #152, #155 |
 | task-management | Not adopted | Static scan 2026-10-05 | live regions (**fixed**, batch 2) | Pending per-module review | Batch 2 a11y fix | `accessibilityContracts.test.js` | Not yet | #155 |
-| thread-pool | Shared guided | Full local review verified; shipping pending | Zero-core/idle-retirement/reset ownership and binding fixed; guarded confirmed actions, honest counters and shared views verified | Existing live workspace + isolated gated guided sandbox | Implemented in this batch; no unchecked-failure replacement or raw-Future cancellation promise | 72 focused Java; dedicated API/workspace checks; full 3600 Java /1611 UI pass | 88 author views /eight contexts; eight combined shared-view contexts and corrected lesson inspection | [#205](https://github.com/Prem-Duvvapu/lld-with-ui/pull/205), pending release |
+| thread-pool | Shared guided | Local UX review closed 2026-12-19; #205 shipping reconciled | Zero-core/idle-retirement/reset ownership and binding fixed; guarded confirmed actions, honest counters and shared views verified | Existing live workspace + isolated gated guided sandbox | Implemented in this batch; no unchecked-failure replacement or raw-Future cancellation promise | 72 focused Java; dedicated API/workspace checks; author full 3600 Java /1611 UI; final #205 3612 Java /1611 UI pass | 88 author views /eight contexts; eight combined shared-view contexts and corrected lesson inspection | [#205](https://github.com/Prem-Duvvapu/lld-with-ui/pull/205) merged; main CI/deployments pass; hosted workflow acceptance separate |
 | tictactoe | Shared guided | Shipped #141–#147 | Final cross-project audit pending | `SimulationControls` | Adopted | Existing sim suites | Partial (prior batches) | #141–#147 |
 | traffic-signal | Shared guided | Shipped #141–#147 | Banner live region (**fixed**, batch 2); final cross-project audit pending | `SimulationControls` | Adopted; batch 2 a11y fix | Existing sim suites, `accessibilityContracts.test.js` | Partial (prior batches) | #141–#147, #155 |
 | ttl-cache | Shared recorded | Shipped #148–#150 | Final cross-project audit pending | `RecordedTraceControls` | Adopted | Existing replay suites | #150 batch: 5 routes × 3 viewports | #148–#150 |
@@ -924,7 +964,13 @@ illustration's exact field values. No runtime errors or backend mutations occurr
 Evidence is retained under `/home/prem/validation/lld-kv-live/live*`; this verifies
 deployed lesson delivery, not all curriculum or module behavior.
 
-### Curriculum workstream
+### Curriculum workstream — current and historical
+
+Current: 69 published /0 planned lessons, scoped releases through Interview
+complete. The plan and current checkpoint above record the final integration
+acceptance still open. The following is a dated delivery history; its early topic
+counts and author-time pending statements are not the current implementation queue.
+
 
 Phase 0 is complete in `LLD_CURRICULUM_COVERAGE.md`: every canonical topic has a
 learning outcome, recommended prerequisites, source evidence or an explicit mapping
@@ -960,7 +1006,7 @@ navigation test. That brought publication to ten lessons. The fourth batch adds
 How to Learn LLD, Method Overloading vs Overriding, Static vs Instance Members,
 Aggregation, Composition and Dependency. That batch brought the manifest to sixteen
 published lessons and 53 planned topics. The next batch adds the connected
-capstone, bringing the current total to seventeen published and 52 planned. All fifteen individual OOP concepts
+capstone, bringing that historical batch to seventeen published and 52 planned. All fifteen individual OOP concepts
 are delivered. All seventeen lessons now include foundational class models and
 complete text alternatives; Phase 2 content/assessment/local visual review passed
 in #183, followed by 212 production views and verified asset responses. The
@@ -969,8 +1015,8 @@ separate from the existing-module UI/UX matrix and historical 60-module roadmap.
 The pattern inventory was checked on 2026-10-18: the original request named 22
 patterns, and Interpreter is now an explicit proposed addition to complete the
 23-pattern catalog (5 creational, 7 structural, 11 behavioral). Prerequisites are
-guidance, not enrollment locks. Remaining lesson implementation and the final
-60-module sign-off are pending. KV map/log ordering is now fixed with deterministic
+guidance, not enrollment locks. Subsequent batches delivered all 69 lessons;
+the current final-integration and 60-module acceptance gates are recorded above. KV map/log ordering is now fixed with deterministic
 append/lifecycle regressions (RCA-106), separate from the original teaching-copy
 correction. KV sandbox serialization/playback and its local module review shipped
 in #174/#175. Hosted network/backend verification remains a separate release gate.
@@ -996,9 +1042,10 @@ shared UI patterns already shipped.
 Build a durable 60-module completion matrix in this handoff file. For every module,
 record inspection status, concrete gaps, chosen simulation interaction, implementation
 status, test evidence, browser coverage, and merged PR. Separate shared playback
-adoption from local UX sign-off and hosted release verification. KV is locally
-reviewed; the other 26 adopted modules still need final review. For each of the
-33 remaining candidates, adopt the appropriate
+adoption from local UX sign-off and hosted release verification. Seven modules
+are locally closed and 53 await local sign-off; use the current matrix rather than
+inferring completion from shared-control adoption. For each remaining candidate,
+adopt the appropriate
 shared controls or document why its existing interaction is better suited and meets
 the same usability and lifecycle requirements. Do not redesign working pages merely
 to satisfy an adoption count.

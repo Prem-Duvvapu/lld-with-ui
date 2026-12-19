@@ -10690,3 +10690,63 @@ In this suite's afterEach, unmount components, reset mock implementations/histor
 
 ### 6. Preventative Measures
 Give fault-injection spies an explicit cleanup lifecycle, especially around host-object proxies. Preserve the semantic storage/timer assertions and avoid hiding failures with skipped tests or weakened expectations. Separate test-environment compatibility from application behavior and confirm it with independent probes plus full regression.
+
+## RCA-183: The deployed OpenAPI root proxy appended a slash and returned 404
+
+### 1. Overview & Severity
+P2 deployment integration defect. The Swagger page and its configuration loaded, but the proxied API definition root did not resolve.
+
+### 2. Symptoms & Error Logs
+Real GET https://lld-with-ui.vercel.app/v3/api-docs returned JSON 404 with message "No static resource v3/api-docs." and path "/v3/api-docs/". The nested swagger-config and Swagger HTML returned 200. A real browser displayed Failed to load API definition with zero operation tags (swagger-red.json/png). After the sleeping backend became available, its direct /v3/api-docs returned JSON 200 with 876 paths and 352426 bytes. Preserve swagger-diagnostic.json, api-state.json and openapi-direct-state.json under /home/prem/validation/release-reconciliation. Earlier 20-second read timeouts are retained; they are not proof of an application defect.
+
+### 3. Root Cause
+The only OpenAPI proxy rule used /v3/api-docs/:path* with the same wildcard in its destination. For the bare root, the empty suffix produced the upstream /v3/api-docs/ path. The Spring endpoint is registered at /v3/api-docs; that trailing-slash path has no resource. Existing tests checked exclusion from SPA fallback, but not an exact upstream root mapping.
+
+### 4. Diagnostic Commands
+Compare real GET responses for /v3/api-docs, /v3/api-docs/swagger-config and /swagger-ui.html on the Vercel and Render origins. Capture status, content type and actual error path rather than treating every 404 or timeout as the same cause. Inspect frontend/vercel.json and run npx vitest run src/__tests__/deploymentRouting.test.js --maxWorkers=1.
+
+### 5. Step-by-Step Resolution
+Add an explicit /v3/api-docs rewrite to the exact upstream /v3/api-docs before the wildcard rule. Keep the nested swagger-config rule and all API, asset, analytics and SPA boundaries intact. Add a regression checking exact destination and rule precedence; the focused deployment suite passes all five checks. The preview deploy succeeds but unauthenticated access redirects to Vercel login HTML, not API JSON; preview-protection-result.json records this without changing protection. Full regression and post-merge production verification remain separate release gates; local configuration tests do not simulate Vercel routing.
+
+### 6. Preventative Measures
+Test proxy roots separately from nested paths and inspect the upstream path in actual error responses. Retain real-network JSON/MIME verification alongside static routing guards. Do not fix an API-path failure by serving index.html or changing unrelated backend trailing-slash behavior.
+
+## RCA-184: Completion records still described merged and verified releases as pending
+
+### 1. Overview & Severity
+P2 progress-tracking defect. Stale current-status paragraphs and an unchecked Phase 6 caused completed releases to be reported as missing work.
+
+### 2. Symptoms & Error Logs
+The plan still said Interview content/CI/production checks were open and PR #205 needed CI. Coverage rows repeated pending SOLID, behavioral and concurrency release gates. The handoff described six local reviews as awaiting shipping while GitHub showed merged #203/#205/#207/#208/#209, seven green PR checks each, successful main CI and both production deployments. The old coverage consistency test required Phase 6 to stay unchecked. Exact lines and API evidence are preserved in doc-audit.md and its sibling JSON files.
+
+### 3. Root Cause
+Author-time checkpoints and current summaries were mixed without a superseding reconciliation step. Content publication, scoped release, local module closure, hosted workflow acceptance and whole-project completion were conflated; a documentation guard preserved an outdated checkbox rather than the released state.
+
+### 4. Diagnostic Commands
+Inspect gh pr view and main-run/deployment status APIs for each exact merge SHA. Compare those results with the existing author browser proofs and combined FINAL_PROOF.json, then inspect the plan, coverage rows and module matrix. Run curriculumCoverage.test.js with deploymentRouting.test.js after correction.
+
+### 5. Step-by-Step Resolution
+Mark Phase 6's scoped release complete using #203 and repeated 94-check hosted evidence; keep Phase 7 open. Update the released row statuses without changing outcomes, prerequisites or assessments. Reconcile #205's final shipping gate against its complete author/shared-view proofs and merged green release: six modules join KV as seven local closures, with 53 local sign-offs still pending. Preserve partial/scoped reviews and separate hosted workflow acceptance. Update AGENTS, CLAUDE, README and the handoff/current next-agent instructions while retaining dated failures and historical counts. The focused documentation/routing run passes 16 checks across two files. Latest deployed curriculum review separately passes all 69 lessons in four contexts and retains 69 notes through reload.
+
+### 6. Preventative Measures
+Reconcile shipping evidence after each release rather than inferring it from draft prose. Guard the complete released topic groups and keep separate local/hosted acceptance columns. A lesson visit, shared-control adoption or successful deployment alone must never certify every module workflow or the user's overall completion goal.
+
+## RCA-185: Shutdown recovery focus was checked before passive cleanup had settled
+
+### 1. Overview & Severity
+P2 test-synchronization defect discovered by the complete frontend release check. The test observed message/dialog DOM readiness but assumed focus restoration had already completed.
+
+### 2. Symptoms & Error Logs
+The initial complete run passed 1657 checks and failed one of 1658, in threadPoolWorkspace.test.jsx's failed-shutdown recovery case. The alert was present and the dialog was absent, while activeElement was still BODY rather than Live pools. The same branch's push CI had passed. Preserve tests-full-focus-red.log and frontend-focus-red-state.json under /home/prem/validation/release-reconciliation.
+
+### 3. Root Cause
+Confirmation restores focus in its useEffect cleanup. Waiting for asynchronous feedback text or dialog removal is not an explicit wait for that separate cleanup effect. The test asserted exact focus synchronously after the DOM condition, making the result sensitive to scheduling. No runtime focus change or production bug is established by this test failure.
+
+### 4. Diagnostic Commands
+Inspect Confirmation's cleanup in ThreadPoolPage.jsx and the failing assertion alongside its full-run DOM dump. Run npx vitest run src/__tests__/threadPoolWorkspace.test.jsx --maxWorkers=1. Retain the existing real-browser shutdown/recovery evidence from the module review separately.
+
+### 5. Step-by-Step Resolution
+Use waitFor around the exact activeElement equality check. Keep the same heading, failed API response, dialog-absence and reachable recovery-control assertions; do not increase global timeouts, skip the case or modify application behavior. All ten focused workspace checks pass. The final complete frontend rerun passes 1658 checks /136 files with zero skips/failures; lint, audit and build also exit 0. The already-passing unchanged 3682-test backend package is not repeated.
+
+### 6. Preventative Measures
+Wait for the actual asynchronous focus or lifecycle outcome being tested instead of treating a related message as its completion signal. Preserve intermittent failure evidence and require the full suite after the correction. Keep test synchronization distinct from a new production correctness claim.
