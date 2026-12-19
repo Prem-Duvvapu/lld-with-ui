@@ -100,7 +100,7 @@ describe('Curriculum evidence audit', () => {
     }
   });
 
-  it('records released structural evidence and the complete pattern-content integration', () => {
+  it('records scoped curriculum releases while retaining final integration acceptance', () => {
     const structural = ['adapter', 'bridge', 'composite', 'decorator', 'facade', 'flyweight', 'proxy'];
     const coverage = rows();
     for (const id of structural) {
@@ -116,13 +116,21 @@ describe('Curriculum evidence audit', () => {
     const behavioral = ['iterator', 'observer', 'strategy', 'command', 'state', 'template-method', 'visitor', 'mediator', 'memento', 'chain-of-responsibility', 'interpreter'];
     for (const [index, id] of behavioral.entries()) {
       expect(coverage.find(row => row[0].startsWith(`\`${id}\``))[5]).toContain(`Delivered: \`/learn/${id}\``);
+      expect(coverage.find(row => row[0].startsWith(`\`${id}\``))[5]).toContain('completed in PR #199');
       expect(audit).toContain(`<a id="e${57 + index}"></a>`);
     }
+    const concurrency = ['introduction-to-concurrency', 'concurrency-vs-parallelism', 'processes-vs-threads',
+      'thread-lifecycle', 'race-conditions', 'mutex', 'semaphores', 'condition-variables', 'locking-granularity',
+      'reentrant-locks', 'timed-locking', 'compare-and-swap', 'deadlock', 'livelock', 'signaling',
+      'thread-pool-pattern', 'producer-consumer', 'reader-writer'];
+    for (const id of concurrency)
+      expect(coverage.find(row => row[0].split('`')[1] === id)[5]).toContain('completed in PR #201');
+    expect(coverage.find(row => row[0].includes('answering-lld-interviews'))[5]).toContain('completed in PR #203');
     const plan = read('LLD_LEARNING_CURRICULUM_PLAN.md').replace(/\s+/g, ' ');
     expect(plan).toContain('69 published / 0 planned topics');
     expect(plan).toContain('- [x] **Phase 4 — Patterns:**');
     expect(plan).toContain('- [x] **Phase 5 — Concurrency:**');
-    expect(plan).toContain('- [ ] **Phase 6 — Interview preparation:**');
+    expect(plan).toContain('- [x] **Phase 6 — Interview preparation:**');
     expect(plan).toContain('- [ ] **Phase 7 — Integration and release:**');
     expect(plan).toContain('all 23 pattern lessons');
     expect(plan).toContain('cross-pattern comparison/application assessment');

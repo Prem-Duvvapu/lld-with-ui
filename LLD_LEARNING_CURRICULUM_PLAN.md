@@ -1,14 +1,15 @@
 # LLD Learning Curriculum Plan
 
-Saved: 2026-10-17. Updated: 2026-12-07. Status: **69 published / 0 planned topics**.
+Saved: 2026-10-17. Updated: 2026-12-19. Status: **69 published / 0 planned topics**.
 All requested topics and five labeled additions now have canonical Java,
 recorded results, source-curated class models, assessment and independent practice.
 The **interview lesson** adds the ten-step framework, worked Parking reasoning,
 guided and independent mocks, optional timing and manual self-assessment.
 Pattern comparison/application and recurring-domain UML practice are delivered.
 PR #201 and the expanded eight-context browser review close the scoped
-**18 concurrency topics** release gate. Interview actual-route visual/CI/deployed
-checks, whole-curriculum integration and the **59 remaining module audits** stay open.
+**18 concurrency topics** release gate. The **interview lesson** scoped release
+closed in PR #203. Whole-curriculum final acceptance and the independent module
+completion matrix remain open; see the current reconciliation below.
 
 This plan covers the requested learning curriculum inside `lld-with-ui`. It is
 separate from the existing 60-module implementation roadmap and the UI/UX work
@@ -179,8 +180,9 @@ status and the other applications' storage.
 
 ## Delivery phases and exit gates
 
-The reference slice and the Phase 0 evidence mapping are implemented. Interview content delivery
-is still open; published content and release verification remain separate gates.
+All 69 topics and the recurring-domain five-view UML practice are delivered.
+Scoped releases through Interview are complete. Publication, whole-curriculum
+acceptance and the independent module audit are separate gates.
 
 - [x] **Phase 0 — Coverage audit:** map every requested topic to source evidence,
   missing content, prerequisites, exercises, and intended module connections.
@@ -198,8 +200,8 @@ is still open; published content and release verification remain separate gates.
   source-curated class models and complete text alternatives. Combined local
   semantic/visual evidence is recorded below. Whole-curriculum release, later
   content phases and the separate module UX audit remain open. This checkbox
-  covers the individual lessons; the recurring-domain UML exercise is still an
-  explicit Phase 7 integration requirement.
+  covers the individual lessons. The recurring-domain UML exercise is also
+  delivered/released (#199); final integrated acceptance remains in Phase 7.
 - [x] **Phase 4 — Patterns:** all 23 pattern lessons and the cross-pattern
   comparison/application assessment are delivered and locally reviewed. PR #198
   released structural lessons; PR #199 completed behavioral/practice release
@@ -208,15 +210,17 @@ is still open; published content and release verification remain separate gates.
   Java experiments and recorded observations. PR #201 passed all seven checks;
   full local regression and 2488 browser checks across all eighteen lessons,
   both themes and four widths pass. Scoped deployed review and both deployments pass.
-- [ ] **Phase 6 — Interview preparation:** the framework, worked example, guided
-  and independent mocks, optional timing and manual self-assessment are implemented.
-  Focused contracts, all 1554 frontend checks and 186 actual-route browser checks pass;
-  the clean 3491-test backend package also passes. CI and production review remain.
+- [x] **Phase 6 — Interview preparation:** the framework, worked example, guided
+  and independent mocks, optional timing and manual self-assessment shipped in
+  PR #203 with seven green checks and successful frontend/backend deployments.
+  Its real-network production review passed 94 checks/four contexts. The
+  2026-12-18 repeat also passes all 94 checks on the latest deployed application.
 - [ ] **Phase 7 — Integration and release:** verify complete topic coverage,
   practice links, navigation, accessibility, mobile usability, performance,
-  persistence behavior, and regression safety across existing routes. Complete
-  the recurring-domain UML comparison/assessment across all five views; individual
-  diagram lessons and isolated examples do not close this requirement.
+  persistence behavior, and regression safety across existing routes. The
+  recurring-domain five-view UML comparison is delivered; final acceptance must
+  reconcile its integrated practice journeys and the complete requirement list.
+  The independent 60-module UI/UX matrix is not closed by lesson-route checks.
 
 Estimate remaining effort after the reference lesson establishes the real content
 and implementation cost. Do not publish empty topic pages as completed lessons.
@@ -944,8 +948,8 @@ An earlier stopped run hit default-limit navigation timeouts and is retained.
 Lint has zero errors /14 existing warnings; both chunk budgets pass.
 Clean Maven package passes 3491 tests /367 suites with zero failures/errors/skips.
 RCA-165 records local index/generated-artifact recovery after a WSL restart;
-the failed and interrupted logs remain preserved. CI and production checks remain
-before scoped release. The recurring-domain UML requirement is delivered;
+the failed and interrupted logs remain preserved. This pre-release checkpoint
+is superseded by PR #203 below. The recurring-domain UML requirement is delivered;
 Phase 7 still requires the complete integration audit, and the independent module
 matrix retains 59 open local signoffs. Later checkpoints supersede historical counts.
 
@@ -959,10 +963,9 @@ review passes 94 checks /four contexts with 76 fresh correct-MIME asset response
 and 72 independently matched cached revalidations. Analytics and missing-asset
 responses are separately checked. Earlier failures remain preserved.
 
-Phase 6's framework/mocks/timer are released. The shared class-view correction and
-current complete-curriculum integration/browser/regression gates are still being
-verified in the following module batch; Phases 6/7 checkboxes remain open until that
-broader evidence is reconciled. The sixty-module audit remains independent.
+Phase 6's framework/mocks/timer are released. The following shared-view batch
+subsequently shipped in PR #205. Phase 6 is closed; Phase 7 and the independent
+sixty-module audit retain their own acceptance requirements.
 
 Current learning/source reconciliation bounds Prototype evidence to sandbox copies,
 distinguishes live Java aliases, updates normal-idle versus unchecked pool exits
@@ -984,5 +987,43 @@ The separate six-module/shared-view review passes 80 distinct contexts including
 Java/scalar semantics retain their full test and earlier vertical-review evidence;
 these navigation checks are not a new claim of universal visual or WCAG certification.
 Offline fallback fonts and intercepted assets/read fixtures were used. PR #205
-still requires normal CI and hosted shared-release verification. Phases 6/7 remain
-open until those final release results are reconciled; module review is independent.
+subsequently merged as 8d8be9a with seven green checks, successful main CI and both
+production deployments. This resolves its shipping gate; local browser evidence
+remains distinct from hosted workflow acceptance. Module review is independent.
+
+## Current release reconciliation — 2026-12-19
+
+PR #203 released Interview; #205 released the six-module/shared-view corrections;
+#207 released the Notification audit; #208 released the three recorded-module
+metadata corrections; #209 released dependency hardening. All five PRs merged
+with seven successful checks, successful main CI and frontend/backend deployments.
+The latest verified application source is f0f681f (#209); production deployments
+are 8655012007 (frontend) and 8655007533 (backend).
+
+The latest complete local regression passes 3682 Java tests /383 suites and
+1657 frontend tests /136 files, with zero failures/errors/skips. Lint has zero
+errors /14 retained warnings; dependency audit has zero findings. Local browser
+proof retains 276 deep-linked lesson audits/four contexts and a full 69-note
+traversal/reload, plus failed-import recovery and shared-view interactions.
+
+Real production-network review on 2026-12-18 passes 94 Interview checks/four
+contexts and **276 rendered lesson visits /four contexts**, covering all 69 lessons
+in light/dark at 390/1280. Each visit verifies canonical navigation, prerequisite
+links, source/model presence, normal-size transcripts and page readability. The
+light-390 traversal retains all 69 distinct notes after reload. These visits use
+Next navigation, not 276 independent deep-link requests. All 148 recorded script
+and stylesheet responses are correct-MIME 200s; analytics returns JavaScript and
+a missing chunk returns 404 text/plain. No backend mutation is performed.
+
+This closes stale claims that Interview content, its scoped production review or
+PR #205 shipping are still missing. Phase 7 remains open for final integrated
+practice/accessibility/performance acceptance; the 60-module matrix remains
+independent. Seven modules have completed their local sign-off after shipping
+reconciliation; 53 local sign-offs remain, including separately recorded partial
+and scoped reviews. Hosted workflow acceptance is tracked separately from local
+closure. The OpenAPI root must have an exact proxy rewrite rather than an empty
+wildcard suffix (RCA-183); API resource verification is separate from lesson visits.
+
+Evidence: COMPLETION_HANDOFF.md, merged PR/main-CI/deployment responses and
+real-network browser results under /home/prem/validation/release-reconciliation.
+Historical counts and failed/interrupted logs above remain dated evidence.
