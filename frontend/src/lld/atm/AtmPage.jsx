@@ -72,7 +72,7 @@ function SimulationTab() {
 
       {error && <div role="alert" className="screen-alert error atm-sim-error">{error}</div>}
       {needsRefresh && <div role="status" className="panel-card">
-        <p>Showing the last confirmed state. Refresh before making another change. Refreshing reads current state and does not repeat a withdrawal.</p>
+        <p>{snapshot ? 'Showing the last confirmed state.' : 'No confirmed sandbox state is available yet.'} Refresh before changing the sandbox. Refreshing reads current state and does not repeat a withdrawal.</p>
         <button className="btn-trigger" data-step-control onClick={workspace.refresh} disabled={busy}>Retry state refresh</button>
       </div>}
 
