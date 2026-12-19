@@ -11,6 +11,12 @@ shipped in PR #203; the six-module/shared-view batch shipped in #205; Notificati
 recorded-module corrections and dependency hardening shipped in #207–209. Each
 merged with seven green checks, successful main CI and production deployments.
 
+Current release-delivery validation passes **3682 Java /383 suites** and **1658
+frontend checks /136 files**, plus lint (zero errors /14 retained warnings), a
+zero-finding dependency audit and both build budgets (316730B /45643B). Built
+assets/index equal the prior reviewed local build. The initial focus-assertion
+failure is retained and synchronized without changing runtime behavior (RCA-185).
+
 Hosted review of f0f681f (#209) passes 94 Interview checks/four contexts and 276
 rendered lesson visits/four contexts (light/dark at 390/1280), with 69 separate
 notes retained through reload. These are actual production-network visits using

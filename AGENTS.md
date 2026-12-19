@@ -46,7 +46,7 @@ Before opening the PR, run the suites locally so CI is a confirmation, not a dis
 
 ```bash
 cd backend  && mvn test        # latest validated: 3682 tests
-cd frontend && npx vitest run  # latest validated: 1657 tests
+cd frontend && npx vitest run  # latest validated: 1658 tests
 cd frontend && npm run build   # entry chunk must stay under 500 kB
 ```
 
