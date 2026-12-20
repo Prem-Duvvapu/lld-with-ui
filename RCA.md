@@ -10787,3 +10787,32 @@ integration passes 3682 Java /1660 UI and 200 browser checkpoints/eight contexts
 with 248 actual MockMvc responses. Four deployed presentation/read-only contexts
 pass, including injected initial-read failure and real successful reads, with no
 server mutations. Parent proof: /home/prem/validation/atm-final-review.
+
+## RCA-187 — Airline checkout context, request ownership and displayed fare
+
+### 1. Overview & Severity
+P2: the Airline browser retained held seats and passenger drafts across flight/user changes, displayed a fixed ₹4,500 per-seat checkout price, and allowed overlapping mutation requests. This entry covers the bounded Airline UI/API-client correction; it does not close the whole module audit.
+
+### 2. Symptoms & Error Logs
+The dedicated pre-fix UI run failed all seven new checks: a ₹12,000 seat displayed ₹4,500 at checkout; switching passenger retained Confirm & Pay; duplicate hold clicks dispatched twice; empty search retained the previous cabin; entering simulation reset its shared sandbox; departing the tab did not abort the seat read; and a lost booking response permitted another payment submission. The controlled log is /home/prem/validation/airline-ux-audit/ui-red.log.
+
+### 3. Root Cause
+The actual MockMvc browser probe additionally exposed a serialization mismatch: Flight.seats is a map, while Flight.allSeats is the display list. The sandbox called array methods on the map and fell into the route error boundary; lightweight mocks had not supplied a real populated Flight shape. The renderer now reads allSeats, with a dedicated populated-response regression check.
+
+Checkout state had no flight/user invalidation boundary. Independent async handlers neither guarded submission synchronously nor owned their response lifecycle. API wrappers could not receive abort signals. Search updated selection only for nonempty results. Simulation mounted with a reset POST. The price label duplicated an assumed economy fare rather than reading the server-priced seats.
+
+### 4. Diagnostic Commands
+Run from /home/prem/worktrees/lld-airline-ux-audit through WSL:
+- cd frontend && npx vitest run src/__tests__/airlineWorkspace.test.jsx --maxWorkers=1
+- cd frontend && npx eslint src/lld/airline/AirlinePage.jsx src/lld/airline/api.js src/__tests__/airlineWorkspace.test.jsx --pass-on-unpruned-suppressions --format json
+- Inspect AirlineController, AirlineService.computeTotal, SeatLockManager, and the Airline page/API wrappers. Focused Java regression and browser artifacts are retained outside the repository in /home/prem/validation/airline-ux-audit.
+
+### 5. Step-by-Step Resolution
+1. Clear local checkout when its flight or passenger changes; empty search clears the previous selection/cabin.
+2. Pass abort options through every Airline API wrapper, cancel superseded reads and requests on tab departure, and reject late aborted results before applying state.
+3. Guard mutations with a synchronous ownership token and disable their controls while pending. Preserve rejected passenger input; require an explicit read before another mutation after an uncertain failure.
+4. Read the sandbox on entry. Keep reset as an explicit action and serialize manual/guided mutations.
+5. Display the sum of the selected seats' server prices. Add native flight buttons, named/pressed seat controls, labelled inputs, scoped theme colors, and a locally scrollable narrow cabin.
+
+### 6. Preventative Measures
+Dedicated UI checks cover independent user-visible contracts and controlled pending/late responses. Keep pricing and validation authoritative in Java. Browser abort does not roll back server work, payment processing is not an external provider, and a refreshed cabin alone does not establish payment recovery. Shared renderers, full regression, deployment and hosted workflow acceptance remain parent-owned gates. Existing backend malformed-request, mutable-model and cancellation/hold ownership limits are separate from this bounded fix.
