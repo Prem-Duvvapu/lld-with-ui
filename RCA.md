@@ -10817,6 +10817,37 @@ Run from /home/prem/worktrees/lld-airline-ux-audit through WSL:
 ### 6. Preventative Measures
 Dedicated UI checks cover independent user-visible contracts and controlled pending/late responses. Keep pricing and validation authoritative in Java. Browser abort does not roll back server work, payment processing is not an external provider, and a refreshed cabin alone does not establish payment recovery. Shared renderers, full regression, deployment and hosted workflow acceptance remain parent-owned gates. Existing backend malformed-request, mutable-model and cancellation/hold ownership limits are separate from this bounded fix.
 
+## RCA-188 — Auction request validation and workspace request ownership
+
+### 1. Overview & Severity
+P2: malformed auction HTTP inputs escaped as uncaught null/cast/enum failures or were silently truncated; non-finite direct Java monetary values and overflowing auction windows were accepted. The workspace allowed duplicate pending writes and silently hid read failures; simulation transport failures could be narrated as expected domain rejection.
+
+### 2. Symptoms & Error Logs
+Corrected baseline AuctionRequestContractTest: 15 checks, 6 failures, 7 errors. Examples: Number.doubleValue null dereference, integer-to-String ClassCastException, and accepted fractional durations/non-finite bids. Logs are at /home/prem/validation/auction-ux-audit/.
+Initial reproduction setup errors (wrong service overload, missing DOM environment/render-prop-array support) were corrected before interpreting product failures. An intermediate run had five fixture assertions incorrectly expecting an empty repository despite constructor seeding; these now compare against the existing directory size.
+
+### 3. Root Cause
+HTTP maps were cast directly, and Number.longValue/intValue discarded fractions. Comparisons with NaN are false, and unchecked minute arithmetic wraps. UI writes lacked synchronous admission guards and request ownership; initial effects duplicated immediate polling, read catches suppressed errors, and demonstration rejection catches accepted every failure as evidence of business validation. Generic module CSS selectors leaked outside the auction shell and status fills used fixed colors.
+
+### 4. Diagnostic Commands
+Run from the isolated auction worktree through WSL:
+- Backend: flock /home/prem/validation/lld-behavioral-java.lock mvn -q -Dtest=AuctionRequestContractTest test (baseline).
+- Backend: flock /home/prem/validation/lld-behavioral-java.lock mvn -q '-Dtest=Auction*Test' test (focused regression).
+- Frontend: npx vitest run src/__tests__/auctionWorkspace.test.jsx src/__tests__/auctionSimulation.test.jsx --maxWorkers=1.
+- Scoped ESLint with --pass-on-unpruned-suppressions --format json (no suppression file edits).
+Browser evidence uses frozen built assets and actual standalone MockMvc dispatch over owned stdin, with no listening application server.
+
+### 5. Step-by-Step Resolution
+1. Parse finite numeric fields, exact integral identifiers/durations and bounded integer metadata; report existing InvalidAuctionOperationException.
+2. Reject non-finite Java amounts/increments and check time arithmetic before allocating an auction ID or saving state. Preserve existing increment defaults and lifecycle rules.
+3. Add synchronous pending guards, disabled fieldsets, associated labels, request abort forwarding and late-response checks. Refresh bidders after registration.
+4. Use one immediate polling path, expose retryable read errors and retain last good values; ignore superseded read results.
+5. Limit expected simulation rejection to the matching typed error, return failed steps to reset, cancel animation timers on departure and focus the next control.
+6. Scope module styles, use semantic status/accent tokens and fit the auction grid to narrow screens. Narrow teaching claims about concrete dependencies, mutable Java aliases, observer failures and sandbox volatile references.
+
+### 6. Preventative Measures
+Focused tests cover malformed HTTP shapes, finite money, window overflow, preserved state, accepted/closed lifecycle, duplicate write admission, draft retention, read retry, cancellation, registration refresh, expected-vs-network failures and focus. Keep rules in Java; frontend hints remain advisory. This patch promises no idempotency, atomic sandbox reset, deep snapshot immutability or exceptional sim-race worker joining. Full suites, integration, hosted network acceptance and formal module sign-off remain parent-owned.
+
 ## RCA-189 — Airline hold ownership and stale live cancellation release
 
 ### 1. Overview & Severity
