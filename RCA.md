@@ -10781,3 +10781,9 @@ Parent visual integration review also found the initial failed-read view claimin
 
 ### 6. Preventative Measures
 Keep status text/background pairs semantic and scope sandbox styling explicitly. Test focus when actions remove their own controls, alongside a no-initial-autofocus control. Preserve actual-route keyboard/contrast and shared diagram/design checks separately from source/unit evidence. No application servers, deployed workflow, physical cash device or whole-module closure is implied by these local checks.
+
+ATM parent release evidence: #211 merged as53e4414 after seven green checks. Final
+integration passes 3682 Java /1660 UI and 200 browser checkpoints/eight contexts
+with 248 actual MockMvc responses. Four deployed presentation/read-only contexts
+pass, including injected initial-read failure and real successful reads, with no
+server mutations. Parent proof: /home/prem/validation/atm-final-review.

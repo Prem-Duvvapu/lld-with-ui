@@ -150,7 +150,7 @@ recovery for failed page imports and render errors instead of a blank applicatio
 `LLD_CURRICULUM_COVERAGE.md` audits all 69 topics' outcomes, prerequisites, existing
 source, exercises and delivery evidence. All 69 lessons are implemented and their
 scoped releases are complete. Final integration acceptance remains distinct from
-the module UI/UX matrix (seven locally closed, 53 local sign-offs pending). The audit
+the module UI/UX matrix (eight locally closed, 52 local sign-offs pending). The audit
 also corrects ATM's fictional transaction execution method and distinguishes KV's
 per-key atomic updates/in-memory replay from stronger progress/persistence claims.
 
@@ -537,7 +537,7 @@ A domain exception never maps to a 5xx — a rule violation is the caller's prob
 
 ```bash
 cd backend  && mvn test        # 3682 tests across 383 suites
-cd frontend && npx vitest run  # 1658 tests across 136 files
+cd frontend && npx vitest run  # 1660 tests across 136 files
 ```
 
 Six suites are cross-cutting rather than per-module, and they exist because each one

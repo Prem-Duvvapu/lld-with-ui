@@ -24,7 +24,7 @@ mvn package                               # -> target/lld-all-0.0.1-SNAPSHOT.jar
 mvn -o -q compile                         # fast syntax check, no tests
 
 # Frontend (Node 20 / Vite, run from frontend/)
-npx vitest run                            # latest validated: 1658 tests, 136 files
+npx vitest run                            # latest validated: 1660 tests, 136 files
 npx vitest run src/__tests__/routing.test.js          # one file
 npx vitest run -t "<substring of test name>"           # one test by name
 npm run build                             # entry chunk must stay under 500 kB (CI gates this)
@@ -181,8 +181,8 @@ grid: 2488 browser checks across all eighteen concurrency lessons, both themes a
 320/390/768/1280 widths (eight contexts). Phase 6 Interview scoped release
 completed separately in PR #203. The #209 real-network repeat passes 94 Interview
 checks and 276 rendered lesson visits/four contexts with all 69 notes retained.
-Phase 7 final acceptance and the independent module matrix remain open: seven
-modules are locally closed and 53 await local sign-off. Hosted workflow acceptance
+Phase 7 final acceptance and the independent module matrix remain open: eight
+modules are locally closed and 52 await local sign-off. Hosted workflow acceptance
 is a separate gate; lesson visits do not close module workflows.
 
 `useLessonProgress` owns the separate `lld-lessons-v1` key. Resume writes must read

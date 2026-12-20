@@ -1,6 +1,6 @@
 # LLD Learning Curriculum Plan
 
-Saved: 2026-10-17. Updated: 2026-12-19. Status: **69 published / 0 planned topics**.
+Saved: 2026-10-17. Updated: 2026-12-20. Status: **69 published / 0 planned topics**.
 All requested topics and five labeled additions now have canonical Java,
 recorded results, source-curated class models, assessment and independent practice.
 The **interview lesson** adds the ten-step framework, worked Parking reasoning,
@@ -1018,8 +1018,8 @@ a missing chunk returns 404 text/plain. No backend mutation is performed.
 This closes stale claims that Interview content, its scoped production review or
 PR #205 shipping are still missing. Phase 7 remains open for final integrated
 practice/accessibility/performance acceptance; the 60-module matrix remains
-independent. Seven modules have completed their local sign-off after shipping
-reconciliation; 53 local sign-offs remain, including separately recorded partial
+independent. Eight modules have completed their local sign-off after shipping
+reconciliation (including ATM #211); 52 local sign-offs remain, including separately recorded partial
 and scoped reviews. Hosted workflow acceptance is tracked separately from local
 closure. The OpenAPI root must have an exact proxy rewrite rather than an empty
 wildcard suffix (RCA-183); API resource verification is separate from lesson visits.
@@ -1027,3 +1027,10 @@ wildcard suffix (RCA-183); API resource verification is separate from lesson vis
 Evidence: COMPLETION_HANDOFF.md, merged PR/main-CI/deployment responses and
 real-network browser results under /home/prem/validation/release-reconciliation.
 Historical counts and failed/interrupted logs above remain dated evidence.
+
+ATM release follow-up (2026-12-20): PR #211 merged with seven green checks and
+successful deployments. Its full local regression passes 3682 Java /1660 UI,
+and its final local all-tab review passes 200 checkpoints/eight contexts. Four
+deployed presentation/read-only contexts verify the changed states without server
+mutations. The module matrix is now eight local closures/52 pending sign-offs;
+Phase 7 and hosted whole-module workflow acceptance remain independent.
