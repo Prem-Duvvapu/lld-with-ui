@@ -10816,3 +10816,32 @@ Run from /home/prem/worktrees/lld-airline-ux-audit through WSL:
 
 ### 6. Preventative Measures
 Dedicated UI checks cover independent user-visible contracts and controlled pending/late responses. Keep pricing and validation authoritative in Java. Browser abort does not roll back server work, payment processing is not an external provider, and a refreshed cabin alone does not establish payment recovery. Shared renderers, full regression, deployment and hosted workflow acceptance remain parent-owned gates. Existing backend malformed-request, mutable-model and cancellation/hold ownership limits are separate from this bounded fix.
+
+## RCA-189 — Airline hold ownership and stale live cancellation release
+
+### 1. Overview & Severity
+**Severity: High (in-memory inventory integrity).** Rejected confirmation could clear another caller's held seat. Concurrent live cancellations could both accept the same booking; a late cancellation could release a seat subsequently sold to another customer. This entry covers shared confirmation and live cancellation only, not authentication, external refunds or whole-module acceptance.
+
+### 2. Symptoms & Error Logs
+Controlled baseline command ran seven dedicated checks: **5 failures, 0 errors, 0 skipped**. Wrong-owner live confirmation, wrong-owner expired-hold confirmation and a mixed-owner batch changed HELD to AVAILABLE. A refund-policy gate admitted a second cancellation before the first committed; that stale cancellation then succeeded after a replacement booking instead of throwing InvalidCancellationException. The eight-caller contention test observed five successful cancellations instead of one in the recorded run (the count is schedule-dependent).
+Evidence is retained in /home/prem/validation/airline-ownership/red.log, red.xml and red-report.txt. Baseline production sources are saved alongside them.
+
+### 3. Root Cause
+SeatLockManager.confirmSeats combined invalid status, owner mismatch and expiry into one rejection condition, then cleared every HELD seat in that branch regardless of its owner or TTL. AirlineService.cancelBooking checked the mutable booking status before acquiring any seat lock; only releaseSeats locked, too late to make status validation, refund mutation and release one operation. ConcurrentHashMap storage does not make that compound lifecycle atomic.
+
+### 4. Diagnostic Commands
+All shell execution used WSL in /home/prem/worktrees/lld-airline-ownership:
+- Baseline: cd backend && flock /home/prem/validation/lld-behavioral-java.lock mvn -q -Dtest=AirlineOwnershipTest test
+- Correction: cd backend && flock /home/prem/validation/lld-behavioral-java.lock mvn -q '-Dtest=com.lld.airline.**.*Test' test
+- Static review: git diff --check; inspect service confirmation/cancellation and existing lock acquisition/release ordering.
+Logs and copied Surefire XML, exact commands, summaries and limitations are in /home/prem/validation/airline-ownership.
+
+### 5. Step-by-Step Resolution
+1. Reproduced before changing production using real services and existing lock primitives. Latches at injected refund-policy boundaries controlled the stale cancellation; named non-daemon owned workers are released, interrupted and joined in finally.
+2. Limited eager confirmation cleanup to HELD seats actually owned by the caller whose TTL has expired. Wrong-owner rejection preserves status, owner, expiry and version. Actual-owner expiry and the scheduled stale-hold sweeper retain cleanup behavior.
+3. Acquired existing ascending-order per-seat locks before live cancellation status validation and retained them through refund calculation, booking mutation and seat release, with unlock in finally. The nested release uses the same reentrant locks; no extra lock map or flight-wide infrastructure was added.
+4. Passed **68 checks across six Airline suites**, including eight dedicated ownership checks: rejected wrong-owner holds, expired-owner cleanup, mixed batches, controlled stale cancellation versus replacement booking, eight-caller exactly-one cancellation, missing/departed validation and failed-refund state/lock preservation. Existing 60 checks include reversed-order lock acquisition, disjoint holds, fare policies and repository/service workflows.
+5. Preserved current domain exception classes/messages and controller signatures. No frontend, API wrapper, pricing, payment, repository or controller source changes were needed.
+
+### 6. Preventative Measures
+Keep lifecycle validation inside the same existing seat-lock scope as inventory release. Check hold ownership separately from cleanup eligibility. Retain controlled interleaving and exceptional-unlock coverage rather than relying on natural schedules. These guarantees cover cooperating service operations; mutable public model aliases remain. Raw Map controller validation and the separate synchronized simCancel path's missing terminal-status guard are source-review findings recorded in LIMITS.md, outside this correction. No full regression, browser, build, application server, network Git, deployed acceptance or project-completion claim is made; parent integration and release gates remain open.
