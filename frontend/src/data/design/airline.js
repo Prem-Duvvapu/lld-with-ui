@@ -9,13 +9,13 @@ export default {
     'Ascending-order multi-seat ReentrantLock acquisition (SeatLockManager) preventing circular-wait deadlocks across concurrent multi-passenger bookings',
     'Hold → Confirm → Release state machine (AVAILABLE → HELD → BOOKED) with a 5-minute hold TTL and a background sweep that reclaims stale holds',
     'Two independent Strategy families resolved by EnumMap factories: PricingStrategyFactory (STANDARD flat fare vs. DEMAND_SURGE dynamic pricing) and RefundPolicyFactory (FLEXIBLE tiered refund vs. BASIC non-refundable saver fare)',
-    'Idempotent payment processing guaranteeing zero duplicate charges on retried checkout calls, and a repository layer isolating live state from the /sim/* sandbox'
+    'In-memory payment-result reuse for a previously recorded key; this is not atomic concurrent idempotency or external payment recovery, and a repository layer isolating live state from the /sim/* sandbox'
   ],
   requirements: [
     'Airline reservation system with multiple aircraft, flights, seats and multi-passenger bookings',
     'Each Aircraft owns a fixed seat-template layout (class, window/aisle); each Flight clones that layout into its own independent Seat instances so two flights on the same aircraft never share seat state',
     'Seats are categorized ECONOMY, PREMIUM_ECONOMY, BUSINESS or FIRST, priced by a PricingStrategy resolved at flight-creation time — not a hardcoded per-model multiplier',
-    'Seat lifecycle: AVAILABLE → HELD (5-minute TTL) → BOOKED, or HELD → AVAILABLE on release/expiry — a BOOKED seat can only return to AVAILABLE via a successful cancellation',
+    'Seat lifecycle: AVAILABLE → HELD (5-minute TTL) → BOOKED, or HELD → AVAILABLE on release/expiry — cancellation and payment-failure handling can return a BOOKED seat to AVAILABLE',
     'Users search flights by source/destination/date, hold seats, then confirm a multi-passenger booking under a chosen fare family (FLEXIBLE or BASIC)',
     'Cancelling a booking resolves its refund through the RefundPolicy tied to its fare type, never a single hardcoded policy',
     'Overbooking is rejected at two points: holdSeats refuses an already-HELD/BOOKED seat, and confirmSeats refuses to touch a seat that is already BOOKED by someone else instead of silently releasing it',
@@ -46,7 +46,7 @@ export default {
     },
     {
       name: 'Seat',
-      description: 'Seat state model. status/heldByUserId/holdExpiresAt/version are all volatile — read outside any lock for display, only ever mutated inside SeatLockManager’s per-seat critical section.',
+      description: 'Seat state model. status/heldByUserId/holdExpiresAt/version are all volatile — read outside any lock for display, normal hold/confirm/release paths use SeatLockManager’s per-seat critical section; public Java setters remain available and separate volatile fields are not an atomic snapshot.',
       fields: [
         { name: 'status', type: 'SeatStatus' },
         { name: 'holdExpiresAt', type: 'long' }
@@ -136,8 +136,8 @@ export default {
   oopConcepts: [
     {
       name: 'Encapsulation — Seat State Protection',
-      description: 'Seat.status/heldByUserId/holdExpiresAt are only ever mutated inside SeatLockManager’s per-seat lock. No other code path — including the controller — can flip a seat’s status directly.',
-      alternative: 'Could expose a public setStatus() callable from anywhere. Routing every mutation through the lock manager is what makes the concurrency guarantees provable rather than assumed.'
+      description: 'SeatLockManager coordinates normal seat transitions under per-seat locks. The Lombok models expose public setters and service methods return mutable Java references; this is a usage boundary, not enforced model immutability.',
+      alternative: 'Public setters already exist. Direct Java callers must follow the lock protocol; HTTP serialization returns values but does not make the underlying model immutable.'
     },
     {
       name: 'Composition over Inheritance',
