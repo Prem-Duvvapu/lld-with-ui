@@ -2,10 +2,10 @@ import { apiFetch } from '../../utils/api';
 
 // ------------------------------------------------------------------- live
 
-export function createAuction(itemName, description, startingBid, durationMinutes, options = {}) {
+export function createAuction(itemName, description, startingBid, durationMinutes, options = {}, signal) {
   const { startDelayMinutes, incrementPolicy, incrementValue } = options;
   return apiFetch('/auction/auctions', {
-    method: 'POST',
+    signal, method: 'POST',
     body: JSON.stringify({
       itemName, description, startingBid, durationMinutes,
       ...(startDelayMinutes != null ? { startDelayMinutes } : {}),
@@ -15,75 +15,75 @@ export function createAuction(itemName, description, startingBid, durationMinute
   });
 }
 
-export function getAllAuctions() {
-  return apiFetch('/auction/auctions');
+export function getAllAuctions(signal) {
+  return apiFetch('/auction/auctions', { signal });
 }
 
-export function getAuction(id) {
-  return apiFetch(`/auction/auctions/${id}`);
+export function getAuction(id, signal) {
+  return apiFetch(`/auction/auctions/${id}`, { signal });
 }
 
-export function registerBidder(name, email) {
+export function registerBidder(name, email, signal) {
   return apiFetch('/auction/bidders', {
-    method: 'POST',
+    signal, method: 'POST',
     body: JSON.stringify({ name, email }),
   });
 }
 
-export function getAllBidders() {
-  return apiFetch('/auction/bidders');
+export function getAllBidders(signal) {
+  return apiFetch('/auction/bidders', { signal });
 }
 
-export function placeBid(auctionId, bidderId, amount) {
+export function placeBid(auctionId, bidderId, amount, signal) {
   return apiFetch('/auction/bids', {
-    method: 'POST',
+    signal, method: 'POST',
     body: JSON.stringify({ auctionId, bidderId, amount }),
   });
 }
 
-export function getBidsForAuction(auctionId) {
-  return apiFetch(`/auction/auctions/${auctionId}/bids`);
+export function getBidsForAuction(auctionId, signal) {
+  return apiFetch(`/auction/auctions/${auctionId}/bids`, { signal });
 }
 
-export function closeAuction(auctionId) {
-  return apiFetch(`/auction/auctions/${auctionId}/close`, { method: 'POST' });
+export function closeAuction(auctionId, signal) {
+  return apiFetch(`/auction/auctions/${auctionId}/close`, { signal, method: 'POST' });
 }
 
-export function getNotifications() {
-  return apiFetch('/auction/notifications');
+export function getNotifications(signal) {
+  return apiFetch('/auction/notifications', { signal });
 }
 
 // -------------------------------------------------------------------- sim
 
-export function simReset() {
-  return apiFetch('/auction/sim/reset', { method: 'POST' });
+export function simReset(signal) {
+  return apiFetch('/auction/sim/reset', { signal, method: 'POST' });
 }
 
-export function simSnapshot() {
-  return apiFetch('/auction/sim/snapshot');
+export function simSnapshot(signal) {
+  return apiFetch('/auction/sim/snapshot', { signal });
 }
 
-export function simPlaceBid(auctionId, bidderId, amount, step) {
+export function simPlaceBid(auctionId, bidderId, amount, step, signal) {
   return apiFetch('/auction/sim/bid', {
-    method: 'POST',
+    signal, method: 'POST',
     body: JSON.stringify({ auctionId, bidderId, amount, step }),
   });
 }
 
-export function simClose(auctionId, step) {
+export function simClose(auctionId, step, signal) {
   return apiFetch('/auction/sim/close', {
-    method: 'POST',
+    signal, method: 'POST',
     body: JSON.stringify({ auctionId, step }),
   });
 }
 
-export function simRace(auctionId, bidderCount, step) {
+export function simRace(auctionId, bidderCount, step, signal) {
   return apiFetch('/auction/sim/race', {
-    method: 'POST',
+    signal, method: 'POST',
     body: JSON.stringify({ auctionId, bidderCount, step }),
   });
 }
 
-export function simGetEvents() {
-  return apiFetch('/auction/sim/events');
+export function simGetEvents(signal) {
+  return apiFetch('/auction/sim/events', { signal });
 }

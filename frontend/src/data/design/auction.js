@@ -26,7 +26,7 @@ export default {
         { name: 'notifier', type: 'AuctionNotifier', description: 'Subject that fans OutbidEvents out to every registered observer' },
         { name: 'strategyFactory', type: 'BidIncrementStrategyFactory', description: 'Resolves a BidIncrementPolicy to its strategy' },
         { name: 'auctionLocks', type: 'ConcurrentHashMap<Long, ReentrantLock>', description: 'One fair lock per auction id, shared by the live and sim paths; never nested' },
-        { name: 'simRepository / simNotifier', type: 'AuctionRepository / AuctionNotifier (volatile)', description: 'Isolated sandbox swapped wholesale on every simReset()' },
+        { name: 'simRepository / simNotifier', type: 'AuctionRepository / AuctionNotifier (volatile)', description: 'Isolated sandbox replaced on simReset(); separate volatile references do not make reset atomic against concurrent sandbox operations' },
       ],
       methods: [
         { name: 'createAuction(itemName, description, startingBid, durationMinutes, startDelayMinutes, policy, incrementValue)', returns: 'Auction', description: 'Validates and creates an auction; PENDING if startDelayMinutes > 0, else ACTIVE immediately' },
@@ -37,7 +37,7 @@ export default {
     },
     {
       name: 'Auction',
-      description: 'An item up for bid. currentBid and highestBidderId are the only fields a bid mutates, and every mutation happens under the per-auction lock — the fix for the check-then-act race.',
+      description: 'An item up for bid. currentBid and highestBidderId are the only fields a bid mutates, and service bid mutations happen under the per-auction lock; returned Java models remain mutable aliases, while HTTP serializes values — the fix for the check-then-act race.',
       fields: [
         { name: 'id', type: 'long', description: 'Unique auction id' },
         { name: 'itemName / description', type: 'String', description: 'What is being sold' },
@@ -79,8 +79,8 @@ export default {
     },
     {
       name: 'AuctionNotifier',
-      description: 'Subject of the Observer pattern. Fans every OutbidEvent out to a CopyOnWriteArrayList<AuctionObserver> so publish never locks and subscribe/unsubscribe mid-publish is safe.',
-      fields: [], methods: [{ name: 'publish(event)', returns: 'void', description: 'Notifies every observer; a misbehaving observer cannot break the rest' }],
+      description: 'Subject of the Observer pattern. Fans every OutbidEvent out to a CopyOnWriteArrayList<AuctionObserver> so traversal needs no explicit collection lock and membership changes affect later traversals.',
+      fields: [], methods: [{ name: 'publish(event)', returns: 'void', description: 'Notifies every observer; RuntimeException from one observer is logged and later observers still run; Error is not caught' }],
     },
     { name: 'InAppAuctionObserver', description: 'Keeps the last 100 OutbidEvents in memory for GET /api/auction/notifications. A fresh instance backs the sim sandbox so demo notifications never bleed into the live feed.', fields: [], methods: [] },
     { name: 'LoggingAuctionObserver', description: 'Writes every OutbidEvent to the server log — proves two observers with different sinks receive the same event without knowing each other exists.', fields: [], methods: [] },
@@ -104,7 +104,7 @@ export default {
     {
       name: 'Facade',
       used: true,
-      explanation: 'AuctionController does nothing but translate HTTP — every method is a one-line delegation to AuctionService, which owns all validation, locking and orchestration.',
+      explanation: 'AuctionController validates HTTP field shapes and delegates domain rules, locking and orchestration to AuctionService.',
     },
     {
       name: 'Repository',
@@ -122,13 +122,13 @@ export default {
     { name: 'Open/Closed (OCP)', description: 'A new increment policy is one new BidIncrementStrategy implementation plus one factory entry — AuctionService is never touched. A new observer (e.g. an email notifier) is one new AuctionObserver bean — AuctionNotifier and AuctionService are never touched.' },
     { name: 'Liskov Substitution (LSP)', description: 'Any BidIncrementStrategy is interchangeable behind the interface; any AuctionObserver is interchangeable behind AuctionObserver — AuctionService and AuctionNotifier hold only the interface type.' },
     { name: 'Interface Segregation (ISP)', description: 'BidIncrementStrategy exposes exactly the two methods a caller needs (name, minNextBid); AuctionObserver exposes exactly one (onOutbid). Neither forces an implementer to support operations it does not use.' },
-    { name: 'Dependency Inversion (DIP)', description: 'AuctionService depends on the BidIncrementStrategy and AuctionObserver abstractions, injected by Spring — never on a concrete FixedIncrementStrategy or InAppAuctionObserver by name.' },
+    { name: 'Dependency Inversion (DIP)', description: 'The increment calculation uses BidIncrementStrategy and notification delivery uses AuctionObserver. AuctionService still depends on concrete repositories, its factory and InAppAuctionObserver for feed queries; sandbox assembly constructs concrete observers.' },
   ],
   oopConcepts: [
     {
       name: 'Encapsulated concurrency — per-auction lock',
       description: 'Every mutation to an Auction\'s currentBid/highestBidderId happens inside doPlaceBid() under that auction\'s own ReentrantLock, with the increment check re-evaluated after acquiring the lock (not before) — the classic check-then-act race fix.',
-      alternative: 'A single global lock would serialize unrelated auctions for no reason; per-auction locks (ConcurrentHashMap.computeIfAbsent, never nested) let disjoint auctions bid fully in parallel.',
+      alternative: 'A single global lock would serialize unrelated auctions for no reason; per-auction locks (ConcurrentHashMap.computeIfAbsent, never nested) allow disjoint auctions to progress independently without proving CPU parallelism.',
     },
     {
       name: 'Time-derived state, not cached state',

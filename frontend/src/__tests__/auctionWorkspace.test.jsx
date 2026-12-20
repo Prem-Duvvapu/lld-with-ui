@@ -1,0 +1,18 @@
+// @vitest-environment happy-dom
+import "@testing-library/jest-dom/vitest";
+import {render,screen,fireEvent,waitFor,cleanup} from "@testing-library/react";
+import {vi,describe,it,expect,afterEach,beforeEach} from "vitest";
+import AuctionPage from "../lld/auction/AuctionPage";
+import * as api from "../lld/auction/api";
+vi.mock("../lld/auction/api");
+vi.mock("../components/LldPage",()=>({default:({children})=><>{(Array.isArray(children)?children:[children]).map((c,i)=>typeof c==="function"?<div key={i}>{c("app")}</div>:c)}</>}));
+const auction={id:1,itemName:"Guitar",description:"Vintage",status:"ACTIVE",currentBid:100,startingBid:100,incrementPolicy:"FIXED",incrementValue:10};
+beforeEach(()=>{vi.resetAllMocks();api.getAllAuctions.mockResolvedValue([auction]);api.getAllBidders.mockResolvedValue([{id:1,name:"Alice"}]);api.getAuction.mockResolvedValue(auction);api.getBidsForAuction.mockResolvedValue([]);api.getNotifications.mockResolvedValue([])});
+afterEach(cleanup);
+describe("Auction workspace",()=>{
+ it("associates creation fields and prevents duplicate pending creation",async()=>{let done;api.createAuction.mockReturnValue(new Promise(r=>done=r));render(<AuctionPage/>);fireEvent.change(screen.getByLabelText("Item Name"),{target:{value:"Lamp"}});fireEvent.change(screen.getByLabelText("Description"),{target:{value:"Desk"}});fireEvent.change(screen.getByLabelText("Starting Bid (₹)"),{target:{value:"100"}});const button=screen.getByRole("button",{name:"Create Auction"});fireEvent.submit(button.closest("form"));fireEvent.submit(button.closest("form"));expect(api.createAuction).toHaveBeenCalledTimes(1);expect(button).toBeDisabled();done({...auction,itemName:"Lamp"});await screen.findByText(/Lamp.*created/);});
+ it("shows read failure and explicit retry without pretending the directory is empty",async()=>{api.getAllAuctions.mockRejectedValueOnce(new Error("Directory unavailable"));render(<AuctionPage/>);await screen.findByRole("alert");expect(screen.queryByText(/No auctions yet/)).toBeNull();fireEvent.click(screen.getByRole("button",{name:"Retry auctions"}));await screen.findByText("Guitar");});
+ it("immediately refreshes bidders after registration",async()=>{api.registerBidder.mockResolvedValue({name:"Bob"});render(<AuctionPage/>);await screen.findByText("Guitar");const calls=api.getAllBidders.mock.calls.length;fireEvent.change(screen.getByLabelText("Name",{exact:true}),{target:{value:"Bob"}});fireEvent.change(screen.getByLabelText("Email"),{target:{value:"b@x.com"}});fireEvent.submit(screen.getByRole("button",{name:"Register Bidder"}).closest("form"));await waitFor(()=>expect(api.getAllBidders.mock.calls.length).toBeGreaterThan(calls));});
+ it("guards bids and retains rejected drafts",async()=>{let fail;api.placeBid.mockReturnValue(new Promise((_,r)=>fail=r));render(<AuctionPage/>);fireEvent.click(await screen.findByRole("button",{name:/Guitar/}));await screen.findByText(/Next bid must/);fireEvent.change(screen.getByLabelText("Bidder"),{target:{value:"1"}});fireEvent.change(screen.getByLabelText("Amount (₹)"),{target:{value:"110"}});const button=screen.getByRole("button",{name:"Place Bid"});fireEvent.submit(button.closest("form"));fireEvent.submit(button.closest("form"));expect(api.placeBid).toHaveBeenCalledTimes(1);fail(new Error("Too low"));await screen.findByText("Too low");expect(screen.getByLabelText("Amount (₹)")).toHaveValue(110);});
+ it("forwards cancellation on tab departure",async()=>{render(<AuctionPage/>);await screen.findByText("Guitar");const signal=api.getAllAuctions.mock.calls[0][0];expect(signal).toBeInstanceOf(AbortSignal);cleanup();expect(signal.aborted).toBe(true);});
+});
