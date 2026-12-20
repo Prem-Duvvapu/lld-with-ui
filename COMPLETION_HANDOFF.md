@@ -24,6 +24,13 @@ Next navigation, not 276 deep-link requests or full module workflow checks.
 All 148 captured JS/CSS responses are correct-MIME 200s. Analytics is JavaScript;
 a missing chunk returns 404 text/plain. No backend writes were performed.
 
+PR #210 subsequently merged as f2d72af with seven green checks, successful main
+CI and both production deployments. Its exact OpenAPI-root rewrite is verified
+on the public site: Swagger loads 60 tags /876 paths without runtime errors and
+five direct/proxied API checks pass. Analytics remains JavaScript and a missing
+chunk remains a real 404. Earlier availability timeouts are retained without
+claiming a cause; final proof is in the same release-reconciliation directory.
+
 The #205 local reviews now meet their remaining shipping gate: Blocking Queue,
 FizzBuzz, FooBar, H2O, Parking and Thread Pool have complete author reviews,
 combined shared-view evidence, green final regression/CI, merged PR and successful

@@ -10706,7 +10706,7 @@ The only OpenAPI proxy rule used /v3/api-docs/:path* with the same wildcard in i
 Compare real GET responses for /v3/api-docs, /v3/api-docs/swagger-config and /swagger-ui.html on the Vercel and Render origins. Capture status, content type and actual error path rather than treating every 404 or timeout as the same cause. Inspect frontend/vercel.json and run npx vitest run src/__tests__/deploymentRouting.test.js --maxWorkers=1.
 
 ### 5. Step-by-Step Resolution
-Add an explicit /v3/api-docs rewrite to the exact upstream /v3/api-docs before the wildcard rule. Keep the nested swagger-config rule and all API, asset, analytics and SPA boundaries intact. Add a regression checking exact destination and rule precedence; the focused deployment suite passes all five checks. The preview deploy succeeds but unauthenticated access redirects to Vercel login HTML, not API JSON; preview-protection-result.json records this without changing protection. Full regression and post-merge production verification remain separate release gates; local configuration tests do not simulate Vercel routing.
+Add an explicit /v3/api-docs rewrite to the exact upstream /v3/api-docs before the wildcard rule. Keep the nested swagger-config rule and all API, asset, analytics and SPA boundaries intact. Add a regression checking exact destination and rule precedence; the focused deployment suite passes all five checks. The preview deploy succeeds but unauthenticated access redirects to Vercel login HTML, not API JSON; preview-protection-result.json records this without changing protection. After PR #210 merged as f2d72af with seven green checks, main CI and both production deployments succeeded. Real production Swagger loads 60 tags and 876 API paths with JSON 200 and no runtime errors; all five direct/proxied API checks pass. Analytics remains JavaScript and a missing chunk remains 404 text/plain. Earlier timed-out probes are preserved; they do not establish an application root cause. Exact proof is in production-final-proof.json and resources-after-merge.json. Local configuration tests alone do not simulate Vercel routing.
 
 ### 6. Preventative Measures
 Test proxy roots separately from nested paths and inspect the upstream path in actual error responses. Retain real-network JSON/MIME verification alongside static routing guards. Do not fix an API-path failure by serving index.html or changing unrelated backend trailing-slash behavior.
@@ -10750,3 +10750,34 @@ Use waitFor around the exact activeElement equality check. Keep the same heading
 
 ### 6. Preventative Measures
 Wait for the actual asynchronous focus or lifecycle outcome being tested instead of treating a related message as its completion signal. Preserve intermittent failure evidence and require the full suite after the correction. Keep test synchronization distinct from a new production correctness claim.
+
+## RCA-186 — ATM sandbox error readability and Exit keyboard focus
+
+### 1. Overview & Severity
+P2 accessibility: ATM's isolated sandbox rendered low-contrast error text and lost keyboard focus after the user exited its populated view. The live terminal already had scoped theme colors and separate focus handling.
+
+### 2. Symptoms & Error Logs
+The sandbox inherited fixed error text #ef4444 over rgba(239,68,68,0.2). Compositing against the actual background tokens gives source contrast 2.7608:1 light and 4.1015:1 dark, below 4.5:1. These are source calculations, not browser measurements. A focused regression reproduced Exit removing its focused button without focusing the new intro action: focus-red.log has one failed Exit assertion and one passing initial-focus control.
+
+### 3. Root Cause
+Only .atm-live-terminal overrode legacy .screen-alert.error colors. SimulationTab focused stage/recovery controls only for step > 0 or refresh recovery; Exit sets step 0 and unmounts the clicked control, leaving no focus target.
+
+### 4. Diagnostic Commands
+In the ATM audit worktree, through WSL:
+- frontend: ./node_modules/.bin/vitest run src/__tests__/atmSandboxWorkspace.test.jsx --maxWorkers=1 -t focus
+- frontend: scoped five-file ATM vitest run --maxWorkers=1 (66 passed)
+- frontend: scoped ESLint of AtmPage.jsx and atmSandboxWorkspace.test.jsx, JSON report (unused global suppression retention allowed; no suppression configuration changed)
+- backend: flock /home/prem/validation/lld-behavioral-java.lock mvn -q '-Dtest=com.lld.atm.**.*Test' test
+Evidence: /home/prem/validation/atm-completion-audit/{SOURCE_AUDIT.md,focus-red.log,ui-focused.log,lint.json,java-focused.log,java-summary.json}.
+
+### 5. Step-by-Step Resolution
+1. Reproduced lost Exit focus with a previously focused real control and retained the red output.
+2. Added sandbox-scoped danger/danger-bg/border tokens for error alerts.
+3. Added an intro-action ref and a previous-snapshot guard: focus Reset Sandbox only when a populated snapshot becomes absent, leaving initial route/tab focus alone.
+4. Verified 66 scoped ATM UI checks including both new focus checks; existing ownership, uncertain recovery, abort, request guards and API contracts remain covered. Java production source is unchanged.
+5. Frozen-build browser verification passed 192 distinct checkpoints in eight theme/width contexts, using 240 actual Java/MockMvc responses over owned stdin. All five built-in tabs, both sequence transcripts, class selection/fullscreen/Escape, design disclosures/reveal focus, native validation, retained failed-read drafts, lost-money-response read-only recovery, sandbox approvals and tab/route departure passed without page overflow or runtime errors. Error-text contrast measured 4.9107:1 light and 5.0149:1 dark. Controlled restoration of the original CSS on the same built page reproduced sub-4.5 contrast, then removing that diagnostic style restored the passing theme colors. Exit keyboard focus passed all eight contexts. Built source/assets hashes stayed unchanged; one build produced a 316730-byte entry chunk. Browser reports/scripts/screenshots and frozen-source-dist.json are in the same proof directory. This is disk interception plus in-process MockMvc, not hosted/live-HTTP acceptance.
+
+Parent visual integration review also found the initial failed-read view claiming to show a previous snapshot when none existed. The recovery message now distinguishes an unavailable first state from a retained confirmed state; refresh remains read-only. Final integrated build/browser evidence is recorded separately from the original frozen author build.
+
+### 6. Preventative Measures
+Keep status text/background pairs semantic and scope sandbox styling explicitly. Test focus when actions remove their own controls, alongside a no-initial-autofocus control. Preserve actual-route keyboard/contrast and shared diagram/design checks separately from source/unit evidence. No application servers, deployed workflow, physical cash device or whole-module closure is implied by these local checks.
