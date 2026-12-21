@@ -61,7 +61,7 @@ const CSS = `
 .auc-app .stepper-circle.active { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 0 0 5px rgba(88, 101, 242, 0.16); transform: scale(1.08); }
 .auc-app .stepper-circle.done { background: var(--success-solid); border-color: var(--success); color: var(--on-status-solid); }
 .auc-app .stepper-line { width: 18px; height: 2px; background: var(--border-primary); transition: background 0.35s ease; }
-.auc-app .stepper-line.done { background: var(--success); }
+.auc-app .stepper-line.done { background: var(--success-solid); color: var(--on-status-solid); }
 .auc-app .step-caption { text-align: center; margin: 10px 0 18px; min-height: 40px; }
 .auc-app .step-caption .step-title { font-size: 15px; font-weight: 700; color: var(--text-primary); }
 .auc-app .step-caption .step-sub { font-size: 12px; color: var(--text-muted); margin-top: 3px; max-width: 520px; margin-left: auto; margin-right: auto; }

@@ -569,10 +569,10 @@ export default function AirlinePage() {
 
                   {/* Seat Legend */}
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginBottom: 20, fontSize: 11, color: 'var(--text-secondary)' }}>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 12, height: 12, background: 'var(--success-solid)', borderRadius: 3 }}></span> Available</span>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 12, height: 12, background: 'var(--success-solid)', color: 'var(--on-status-solid)', borderRadius: 3 }}></span> Available</span>
                     <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 12, height: 12, background: 'var(--accent-solid)', borderRadius: 3 }}></span> Selected</span>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 12, height: 12, background: 'var(--warning-solid)', borderRadius: 3 }}></span> Held</span>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 12, height: 12, background: 'var(--danger-solid)', borderRadius: 3 }}></span> Booked</span>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 12, height: 12, background: 'var(--warning-solid)', color: 'var(--on-status-solid)', borderRadius: 3 }}></span> Held</span>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 12, height: 12, background: 'var(--danger-solid)', color: 'var(--on-status-solid)', borderRadius: 3 }}></span> Booked</span>
                   </div>
 
                   {/* Cabin Layout */}
