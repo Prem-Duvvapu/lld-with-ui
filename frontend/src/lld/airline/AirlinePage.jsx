@@ -65,6 +65,7 @@ export default function AirlinePage() {
   const [holdTimer, setHoldTimer] = useState(0);
 
   const [currentUserId, setCurrentUserId] = useState('user-alice');
+  const previousUserId = useRef(currentUserId);
   const [userBookings, setUserBookings] = useState([]);
   const [passengers, setPassengers] = useState([]);
 
@@ -97,7 +98,7 @@ export default function AirlinePage() {
   const [readPhase, setReadPhase] = useState({ flights: 'loading', seats: 'idle', bookings: 'loading' });
   const busy = useRef(false);
   const requests = useRef(new Map());
-  const activeWorkspace = useRef('flights');
+  const activeWorkspace = useRef('inactive');
   const latest = useRef({});
   const request = async (channel, action) => {
     requests.current.get(channel)?.abort();
@@ -146,7 +147,9 @@ export default function AirlinePage() {
     if (selectedFlight && activeWorkspace.current === 'flights') latest.current.loadFlightSeats(selectedFlight.flightId);
   }, [selectedFlight]);
   useEffect(() => {
-    if (activeWorkspace.current !== 'simulation') latest.current.loadUserBookings(currentUserId);
+    const changed = previousUserId.current !== currentUserId;
+    previousUserId.current = currentUserId;
+    if (changed && activeWorkspace.current === 'bookings') latest.current.loadUserBookings(currentUserId);
   }, [currentUserId]);
   useEffect(() => {
     const timer = setInterval(() => {
@@ -481,7 +484,12 @@ export default function AirlinePage() {
                 <select disabled={pending}
                   id="airline-passenger"
                   value={currentUserId}
-                  onChange={(e) => { clearCheckout(); setReadError(''); setUserBookings([]); setCurrentUserId(e.target.value); }}
+                  onChange={(e) => {
+                    requests.current.get('bookings')?.abort();
+                    clearCheckout(); setReadError(''); setUserBookings([]);
+                    setReadPhase(previous => ({ ...previous, bookings: 'loading' }));
+                    setCurrentUserId(e.target.value);
+                  }}
                   style={{ minWidth: 0, maxWidth: '100%', background: 'transparent', color: 'var(--text-primary)', border: 'none', fontWeight: 600, fontSize: 13, cursor: 'pointer' }}
                 >
                   <option value="user-alice" style={{ background: 'var(--bg-secondary)' }}>Alice Vance (user-alice)</option>

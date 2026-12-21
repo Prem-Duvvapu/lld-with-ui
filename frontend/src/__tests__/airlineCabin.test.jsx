@@ -5,14 +5,17 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import AirlinePage from '../lld/airline/AirlinePage';
 import * as api from '../lld/airline/api';
 
+const shell = vi.hoisted(() => ({ initialTab: 'flights' }));
 vi.mock('../lld/airline/api');
 vi.mock('../components/LldPage', async () => {
   const { useState } = await import('react');
   return { default: function TestShell({ children }) {
-    const [tab, setTab] = useState('flights');
+    const [tab, setTab] = useState(shell.initialTab);
     return <><button onClick={() => setTab('flights')}>Flights tab</button>
       <button onClick={() => setTab('bookings')}>Bookings tab</button>
-      <button onClick={() => setTab('simulation')}>Simulation tab</button>{children(tab)}</>;
+      <button onClick={() => setTab('simulation')}>Simulation tab</button>
+      <button onClick={() => setTab('details')}>Details tab</button>
+      {tab === 'details' ? <h2>Design content</h2> : children(tab)}</>;
   } };
 });
 const flight = { flightId: 'F1', flightNumber: 'F1', source: 'DEL', destination: 'BOM',
@@ -30,6 +33,7 @@ function deferred() {
 }
 beforeEach(() => {
   vi.resetAllMocks();
+  shell.initialTab = 'flights';
   api.getFlights.mockResolvedValue([flight]);
   api.getFlightSeats.mockResolvedValue(seats);
   api.getUserBookings.mockResolvedValue([]);
@@ -187,4 +191,22 @@ it('keeps stale cancellation controls blocked until the updated booking list is 
   expect(api.cancelBooking).toHaveBeenCalledTimes(1);
   await act(async () => refresh.resolve([{ ...booking, status: 'CANCELLED', refundAmount: 0 }]));
   expect(screen.queryByRole('button', { name: 'Cancel Booking', exact: true })).not.toBeInTheDocument();
+});
+
+it('does not load workspace data behind a direct design view and loads each view on entry', async () => {
+  shell.initialTab = 'details';
+  render(<AirlinePage />);
+  await act(async () => {});
+  expect(screen.getByRole('heading', { name: 'Design content' })).toBeVisible();
+  expect(api.getFlights).not.toHaveBeenCalled();
+  expect(api.getFlightSeats).not.toHaveBeenCalled();
+  expect(api.getUserBookings).not.toHaveBeenCalled();
+  expect(api.simGetSnapshots).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText('Flights tab'));
+  await screen.findByRole('button', { name: /Seat 1A,/ });
+  expect(api.getFlights).toHaveBeenCalledTimes(1);
+  expect(api.getUserBookings).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText('Bookings tab'));
+  await screen.findByText(/No active or past flight bookings found/);
+  expect(api.getUserBookings).toHaveBeenCalledTimes(1);
 });
