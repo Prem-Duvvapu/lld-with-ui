@@ -118,10 +118,8 @@ public class AirlineService {
     // =========================================================================
 
     public void holdSeats(String flightId, List<String> seatNumbers, String userId) {
+        validateSelection(flightId, seatNumbers, userId);
         Flight flight = getFlight(flightId);
-        if (seatNumbers == null || seatNumbers.isEmpty()) {
-            throw new IllegalArgumentException("Must select at least one seat to hold.");
-        }
         // 5-minute hold TTL (300,000 ms)
         seatLockManager.holdSeats(flightId, seatNumbers, userId, 300000L, flight);
     }
@@ -133,11 +131,16 @@ public class AirlineService {
 
     public Booking bookFlight(String flightId, List<String> seatNumbers, List<Passenger> passengers,
                               String userId, String paymentMethod, String idempotencyKey, FareType fareType) {
-        Flight flight = getFlight(flightId);
-
-        if (seatNumbers == null || passengers == null || seatNumbers.size() != passengers.size() || seatNumbers.isEmpty()) {
-            throw new BookingFailedException("Passenger list and seat number list must be non-empty and matching in size.");
+        validateSelection(flightId, seatNumbers, userId);
+        if (passengers == null || seatNumbers.size() != passengers.size()) {
+            throw new IllegalArgumentException("Passenger list must match the seat number list in size.");
         }
+        for (Object value : passengers) {
+            if (!(value instanceof Passenger)) {
+                throw new IllegalArgumentException("Each passenger must be a non-null Passenger.");
+            }
+        }
+        Flight flight = getFlight(flightId);
 
         // 1. Confirm and Lock Seats under SeatLockManager. This is also where overbooking is
         // rejected: confirmSeats re-validates every seat is still HELD by this user under an
@@ -171,6 +174,25 @@ public class AirlineService {
                 .build();
 
         return repository.saveBooking(booking);
+    }
+
+    private void validateSelection(String flightId, List<?> seatNumbers, String userId) {
+        requireIdentifier(flightId, "flightId");
+        requireIdentifier(userId, "userId");
+        if (seatNumbers == null || seatNumbers.isEmpty()) {
+            throw new IllegalArgumentException("seatNumbers must be a non-empty list");
+        }
+        Set<String> unique = new HashSet<>();
+        for (Object value : seatNumbers) {
+            if (!(value instanceof String seat) || seat.isBlank()) {
+                throw new IllegalArgumentException("Each seat number must be a nonblank string");
+            }
+            if (!unique.add(seat)) throw new IllegalArgumentException("seatNumbers must not contain duplicates");
+        }
+    }
+
+    private void requireIdentifier(String value, String field) {
+        if (value == null || value.isBlank()) throw new IllegalArgumentException(field + " must not be blank");
     }
 
     private double computeTotal(Flight flight, List<String> seatNumbers) {
@@ -295,6 +317,7 @@ public class AirlineService {
     }
 
     public synchronized Map<String, Object> simHold(String flightId, List<String> seatNumbers, String userId) {
+        validateSelection(flightId, seatNumbers, userId);
         Flight flight = simFlightsById.get(flightId);
         if (flight == null) {
             logSimEvent("HOLD_FAILED", userId, "Flight not found: " + flightId, null);
@@ -315,6 +338,8 @@ public class AirlineService {
 
     public synchronized Map<String, Object> simBook(String flightId, List<String> seatNumbers, String passengerName,
                                                      String userId, FareType fareType) {
+        validateSelection(flightId, seatNumbers, userId);
+        if (passengerName == null) throw new IllegalArgumentException("passengerName must be a string");
         Flight flight = simFlightsById.get(flightId);
         if (flight == null) return getSimSnapshots();
 
@@ -356,9 +381,16 @@ public class AirlineService {
     }
 
     public synchronized Map<String, Object> simCancel(String bookingId, int hoursBeforeDeparture) {
+        requireIdentifier(bookingId, "bookingId");
+        if (hoursBeforeDeparture < 0) throw new IllegalArgumentException("hoursBeforeDeparture must not be negative");
         Booking booking = simBookingsById.get(bookingId);
         if (booking == null) {
             logSimEvent("CANCEL_FAILED", "User", "Booking not found: " + bookingId, null);
+            return getSimSnapshots();
+        }
+
+        if (booking.getStatus() == BookingStatus.CANCELLED || booking.getStatus() == BookingStatus.REFUNDED) {
+            logSimEvent("CANCEL_FAILED", booking.getUserId(), "Booking has already been cancelled: " + bookingId, null);
             return getSimSnapshots();
         }
 

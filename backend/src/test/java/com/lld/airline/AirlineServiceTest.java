@@ -5,7 +5,6 @@ import com.lld.airline.enums.FareType;
 import com.lld.airline.enums.PricingModel;
 import com.lld.airline.enums.SeatClass;
 import com.lld.airline.enums.SeatStatus;
-import com.lld.airline.exception.BookingFailedException;
 import com.lld.airline.exception.HoldExpiredException;
 import com.lld.airline.exception.InvalidCancellationException;
 import com.lld.airline.exception.SeatNotAvailableException;
@@ -233,7 +232,7 @@ public class AirlineServiceTest {
         String flightId = flight.getFlightId();
         service.holdSeats(flightId, List.of("6A"), "user-mismatch");
 
-        assertThrows(BookingFailedException.class, () ->
+        assertThrows(IllegalArgumentException.class, () ->
                 service.bookFlight(flightId, List.of("6A"),
                         List.of(passenger("P1", "A", "a@x.com", "ID1"), passenger("P2", "B", "b@x.com", "ID2")),
                         "user-mismatch", "CARD", "IDEMP-MISMATCH"));
