@@ -16,7 +16,7 @@ Run everything through WSL (`wsl <command>`) — the repo lives on a Windows dri
 
 ```bash
 # Backend (Java 17 / Maven, run from backend/)
-mvn test                                  # latest validated: 3682 tests, 383 suites
+mvn test                                  # latest validated: 3712 tests, 385 suites
 mvn test -Dtest=SplitwiseServiceTest      # one class
 mvn test -Dtest='SplitwiseServiceTest#someTestMethod'            # one method
 mvn test -Dtest='com.lld.config.*Test'    # one package's suites
@@ -24,7 +24,7 @@ mvn package                               # -> target/lld-all-0.0.1-SNAPSHOT.jar
 mvn -o -q compile                         # fast syntax check, no tests
 
 # Frontend (Node 20 / Vite, run from frontend/)
-npx vitest run                            # latest validated: 1660 tests, 136 files
+npx vitest run                            # latest validated: 1684 tests, 140 files
 npx vitest run src/__tests__/routing.test.js          # one file
 npx vitest run -t "<substring of test name>"           # one test by name
 npm run build                             # entry chunk must stay under 500 kB (CI gates this)
@@ -124,7 +124,7 @@ supplemental fundamentals), followed by their connected OOP capstone, the
 five dedicated UML lessons and DRY, YAGNI and KISS Principles plus connected SOLID Pictures and Code lessons and all five creational, seven structural and eleven behavioral patterns, plus all eighteen concurrency topics and Answering LLD Interviews. All 69 topics are implemented, with none planned. All
 sixty-nine lessons have source-curated class models with selectable typed connectors
 and complete text alternatives; Phase 2 content/assessment/local visual review is
-complete. All five dedicated UML lessons are implemented; later integration/release gates
+complete. All five dedicated UML lessons are implemented; independent module release/audit gates
 remain open. `OopOverviewExampleTest` compiles the
 capstone sources and verifies its five snapshots/output and compiler boundaries. Planned
 topics must not be presented as delivered content. Lesson data stays separate from
