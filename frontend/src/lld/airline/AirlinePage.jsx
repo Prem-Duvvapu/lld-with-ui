@@ -18,6 +18,7 @@ import {
 } from './api';
 import LldPage from '../../components/LldPage';
 import './AirlinePage.css';
+import CabinSeatMap from './CabinSeatMap';
 
 const TABS = [
   { id: 'flights', label: '🛫 Flight Search & Seat Map' },
@@ -93,6 +94,7 @@ export default function AirlinePage() {
   const [pending, setPending] = useState(false);
   const [needsRefresh, setNeedsRefresh] = useState(false);
   const [readError, setReadError] = useState('');
+  const [readPhase, setReadPhase] = useState({ flights: 'loading', seats: 'idle', bookings: 'loading' });
   const busy = useRef(false);
   const requests = useRef(new Map());
   const activeWorkspace = useRef('flights');
@@ -101,10 +103,19 @@ export default function AirlinePage() {
     requests.current.get(channel)?.abort();
     const controller = new AbortController();
     requests.current.set(channel, controller);
+    const tracksRead = ['flights', 'seats', 'bookings'].includes(channel);
+    if (tracksRead) setReadPhase(previous => ({ ...previous, [channel]: 'loading' }));
     try {
       const result = await action({ signal: controller.signal });
       if (controller.signal.aborted) throw new DOMException('Request cancelled', 'AbortError');
+      if (tracksRead && requests.current.get(channel) === controller)
+        setReadPhase(previous => ({ ...previous, [channel]: 'ready' }));
       return result;
+    } catch (error) {
+      const failure = controller.signal.aborted ? new DOMException('Request cancelled', 'AbortError') : error;
+      if (tracksRead && requests.current.get(channel) === controller)
+        setReadPhase(previous => ({ ...previous, [channel]: failure.name === 'AbortError' ? 'idle' : 'error' }));
+      throw failure;
     } finally {
       if (requests.current.get(channel) === controller) requests.current.delete(channel);
     }
@@ -117,11 +128,13 @@ export default function AirlinePage() {
     activeWorkspace.current = 'inactive';
     for (const controller of requests.current.values()) controller.abort();
     requests.current.clear();
+    setReadPhase({ flights: 'idle', seats: 'idle', bookings: 'idle' });
     if (busy.current) setNeedsRefresh(true);
     busy.current = false; setPending(false); setSimLoading(false); setSimGuidedBusy(false);
   };
   const enterWorkspace = (tab) => {
     activeWorkspace.current = tab;
+    setReadError('');
     if (tab === 'simulation') refreshSimulation().catch(readFailure);
     else if (tab === 'flights') {
       if (!latest.current.flightId) loadInitialData();
@@ -143,7 +156,7 @@ export default function AirlinePage() {
     return () => clearInterval(timer);
   }, []);
   const beginMutation = () => {
-    if (busy.current || needsRefresh) return false;
+    if (busy.current || needsRefresh || requests.current.has('flights')) return false;
     requests.current.get('seats')?.abort();
     const token = {}; busy.current = token; setPending(true); return token;
   };
@@ -191,10 +204,10 @@ export default function AirlinePage() {
   const loadInitialData = async () => {
     try {
       const flightList = await request('flights', options => getFlights(options));
-      if (Array.isArray(flightList) && flightList.length > 0) {
-        setFlights(flightList);
-        setSelectedFlight(flightList[0]);
-      }
+      const confirmedFlights = Array.isArray(flightList) ? flightList : [];
+      setFlights(confirmedFlights);
+      setSelectedFlight(confirmedFlights[0] || null);
+      if (!confirmedFlights.length) setSeats([]);
     } catch (err) {
       readFailure(err);
 
@@ -221,8 +234,9 @@ export default function AirlinePage() {
 
   const handleSearch = async (e) => {
     e.preventDefault();
-    if (busy.current) return;
+    if (busy.current || needsRefresh || requests.current.has('flights')) return;
     clearCheckout();
+    setReadError('');
     try {
       const res = await request('flights', options => searchFlights(searchSource, searchDestination, null, options));
       setFlights(res || []);
@@ -234,7 +248,7 @@ export default function AirlinePage() {
   };
 
   const handleSeatClick = (seat) => {
-    if (busy.current || heldSeats.length || needsRefresh) return;
+    if (busy.current || heldSeats.length || needsRefresh || requests.current.has('flights')) return;
     if (seat.status === 'BOOKED' || (seat.status === 'HELD' && !heldSeats.includes(seat.seatNumber))) {
       return; // Unavailable
     }
@@ -297,6 +311,7 @@ export default function AirlinePage() {
   };
 
   const handleCancelBooking = async (bookingId) => {
+    if (requests.current.has('bookings')) return;
     const mutation = beginMutation(); if (!mutation) return;
     try {
       const cancelled = await request('mutation', options => cancelBooking(bookingId, options));
@@ -455,7 +470,7 @@ export default function AirlinePage() {
         <div className="airline-workspace">
           <WorkspaceScope tab={activeTab} onEnter={enterWorkspace} onLeave={leaveWorkspace} />
           {(readError || needsRefresh) && <div role="alert"><p>{readError || 'Refresh current state before continuing. Server work may have completed.'}</p></div>}
-          <button type="button" disabled={pending} onClick={refreshCurrentState}>Refresh current state</button>
+          <button type="button" disabled={pending || readPhase.flights === 'loading'} onClick={refreshCurrentState}>Refresh current state</button>
           {pending && <p role="status">Request pending…</p>}
           {/* Passenger switcher — drives the Flights and Bookings tabs, so it is shown on those */}
           {activeTab !== 'simulation' && (
@@ -466,7 +481,7 @@ export default function AirlinePage() {
                 <select disabled={pending}
                   id="airline-passenger"
                   value={currentUserId}
-                  onChange={(e) => { clearCheckout(); setUserBookings([]); setCurrentUserId(e.target.value); }}
+                  onChange={(e) => { clearCheckout(); setReadError(''); setUserBookings([]); setCurrentUserId(e.target.value); }}
                   style={{ minWidth: 0, maxWidth: '100%', background: 'transparent', color: 'var(--text-primary)', border: 'none', fontWeight: 600, fontSize: 13, cursor: 'pointer' }}
                 >
                   <option value="user-alice" style={{ background: 'var(--bg-secondary)' }}>Alice Vance (user-alice)</option>
@@ -505,7 +520,7 @@ export default function AirlinePage() {
                   onChange={e => setSearchDestination(e.target.value)}
                   style={{ flex: 1, padding: '10px 14px', borderRadius: 8, background: 'var(--bg-primary)', border: '1px solid var(--border-primary)', color: 'var(--text-primary)', fontSize: 13 }}
                 />
-                <button type="submit" disabled={pending || needsRefresh} style={{ padding: '10px 20px', background: 'var(--accent-solid)', color: 'var(--on-status-solid)', border: 'none', borderRadius: 8, fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>
+                <button type="submit" disabled={pending || needsRefresh || readPhase.flights === 'loading'} style={{ padding: '10px 20px', background: 'var(--accent-solid)', color: 'var(--on-status-solid)', border: 'none', borderRadius: 8, fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>
                   Search Flights
                 </button>
               </form>
@@ -514,14 +529,16 @@ export default function AirlinePage() {
                 {/* Flight List */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                   <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Available Flights</div>
+                  {readPhase.flights === 'loading' && <p role="status">{flights.length ? 'Updating flights…' : 'Loading flights…'}</p>}
+                  {readPhase.flights === 'ready' && flights.length === 0 && <p>No flights found. Try different airports.</p>}
                   {flights.map(f => {
                     const isSelected = selectedFlight?.flightId === f.flightId;
                     return (
                       <button
-                        type="button" disabled={pending}
+                        type="button" disabled={pending || readPhase.flights === 'loading'}
                         aria-pressed={isSelected}
                         key={f.flightId}
-                        onClick={() => { clearCheckout(); setSeats([]); setSelectedFlight(f); }}
+                        onClick={() => { clearCheckout(); setReadError(''); setSeats([]); setSelectedFlight(f); }}
                         style={{
                           background: isSelected ? 'rgba(2,132,199,0.15)' : 'var(--bg-secondary)',
                           border: `1px solid ${isSelected ? 'var(--accent-solid)' : 'var(--border-primary)'}`,
@@ -550,11 +567,11 @@ export default function AirlinePage() {
                 </div>
 
                 {/* Aircraft Cabin Seat Map */}
-                <div style={{ background: 'var(--bg-secondary)', borderRadius: 12, border: '1px solid var(--border-primary)', padding: 24 }}>
+                <div className="airline-cabin-panel" aria-busy={readPhase.flights === 'loading' || readPhase.seats === 'loading'} style={{ background: 'var(--bg-secondary)', borderRadius: 12, border: '1px solid var(--border-primary)', padding: 24 }}>
                   <div className="airline-sim-heading" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
                     <div>
                       <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>
-                        Aircraft Seat Map ({selectedFlight?.flightNumber})
+                        {selectedFlight ? `Aircraft Seat Map (${selectedFlight.flightNumber})` : 'Aircraft Seat Map'}
                       </h3>
                       <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Select seats for multi-passenger checkout</div>
                     </div>
@@ -575,61 +592,24 @@ export default function AirlinePage() {
                     <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 12, height: 12, background: 'var(--danger-solid)', color: 'var(--on-status-solid)', borderRadius: 3 }}></span> Booked</span>
                   </div>
 
-                  {/* Cabin Layout */}
-                  <div className="airline-cabin-scroll" style={{ background: 'var(--bg-primary)', padding: 24, borderRadius: 14, border: '1px solid var(--border-primary)', display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 10 }}>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 6 }}>✈️ Front of Aircraft (Cockpit)</div>
-
-                    {/* Seats Grid */}
-                    <div className="airline-seat-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 44px)', gap: 8, justifyContent: 'center' }}>
-                      {seats.map(seat => {
-                        const isSelected = selectedSeats.includes(seat.seatNumber);
-                        const isHeld = seat.status === 'HELD';
-                        const isBooked = seat.status === 'BOOKED';
-
-                        let bg = 'var(--success-solid)';
-                        if (isBooked) bg = 'var(--danger-solid)';
-                        else if (isHeld) bg = 'var(--warning-solid)';
-                        else if (isSelected) bg = 'var(--accent-solid)';
-
-                        return (
-                          <button
-                            key={seat.seatNumber}
-                            onClick={() => handleSeatClick(seat)}
-                            aria-label={'Seat ' + seat.seatNumber + ', ' + seat.status + ', ₹' + seat.basePrice}
-                            aria-pressed={isSelected}
-                            disabled={pending || needsRefresh || heldSeats.length > 0 || isBooked || (isHeld && !heldSeats.includes(seat.seatNumber))}
-                            style={{
-                              width: 44,
-                              height: 44,
-                              borderRadius: 6,
-                              border: isSelected ? '2px solid #fff' : 'none',
-                              background: bg,
-                              color: 'var(--on-status-solid)',
-                              fontWeight: 800,
-                              fontSize: 11,
-                              cursor: isBooked ? 'not-allowed' : 'pointer',
-                              display: 'flex',
-                              flexDirection: 'column',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              opacity: isBooked ? 0.35 : 1,
-                              transition: 'all 0.15s',
-                            }}
-                          >
-                            <span>{seat.seatNumber}</span>
-                            <span style={{ fontSize: 8 }}>₹{(seat.basePrice / 1000).toFixed(0)}k</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
+                  {!selectedFlight ? <p>Choose a flight to view its cabin.</p>
+                    : readPhase.seats === 'loading' && seats.length === 0 ? <p role="status">Loading seats…</p>
+                    : seats.length === 0 ? <p>{readPhase.seats === 'error'
+                      ? 'Seats are unavailable. Refresh current state to retry.'
+                      : 'No seats were returned for this flight.'}</p>
+                    : <>
+                      {readPhase.seats === 'error' && <p>Showing the last confirmed cabin. Refresh to check current availability.</p>}
+                      <CabinSeatMap seats={seats} label="Flight cabin seats" selectedSeats={selectedSeats}
+                        onSelect={handleSeatClick}
+                        disabled={pending || needsRefresh || heldSeats.length > 0 || readPhase.flights === 'loading'} />
+                    </>}
 
                   {/* Booking Action Panel */}
                   <div style={{ marginTop: 20, borderTop: '1px solid var(--border-primary)', paddingTop: 16 }}>
                     {heldSeats.length === 0 ? (
                       <button
                         onClick={handleHoldSeats}
-                        disabled={pending || needsRefresh || selectedSeats.length === 0}
+                        disabled={pending || needsRefresh || selectedSeats.length === 0 || readPhase.flights === 'loading'}
                         style={{
                           width: '100%',
                           padding: '12px',
@@ -703,10 +683,11 @@ export default function AirlinePage() {
                 🎫 My Flight Bookings ({userBookings.length})
               </h2>
 
+              {readPhase.bookings === 'loading' && <p role="status">{userBookings.length ? 'Updating bookings…' : 'Loading bookings…'}</p>}
               {userBookings.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>
-                  No active or past flight bookings found for {currentUserId}.
-                </div>
+                readPhase.bookings === 'ready'
+                  ? <p>No active or past flight bookings found for {currentUserId}.</p>
+                  : readPhase.bookings === 'error' ? <p>Bookings are unavailable. Refresh current state to retry.</p> : null
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                   {userBookings.map(b => {
@@ -735,7 +716,7 @@ export default function AirlinePage() {
 
                         {!isCancelled && (
                           <button
-                            disabled={pending || needsRefresh} onClick={() => handleCancelBooking(b.bookingId)}
+                            disabled={pending || needsRefresh || readPhase.bookings !== 'ready'} onClick={() => handleCancelBooking(b.bookingId)}
                             style={{ padding: '8px 16px', borderRadius: 6, background: 'var(--danger-solid)', color: 'var(--on-status-solid)', border: 'none', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}
                           >
                             Cancel Booking
@@ -950,41 +931,14 @@ export default function AirlinePage() {
                 {/* 2D Aircraft Cabin Visualizer & Log */}
                 <div className="responsive-two-col-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
                   {/* Aircraft Cabin */}
-                  <div className="airline-cabin-scroll" style={{ background: 'var(--bg-primary)', padding: 16, borderRadius: 10, border: '1px solid var(--border-primary)' }}>
+                  <div className="airline-cabin-panel" style={{ background: 'var(--bg-primary)', padding: 16, borderRadius: 10, border: '1px solid var(--border-primary)' }}>
                     <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 12 }}>
                       ✈️ Boeing 737 Simulation Cabin (AI202)
                     </div>
 
-                    {simSnapshots?.flights?.[0] && (
-                      <div className="airline-seat-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 36px)', gap: 6, justifyContent: 'center' }}>
-                        {simSnapshots.flights[0].allSeats?.map(seat => {
-                          let bg = 'var(--success-solid)';
-                          if (seat.status === 'BOOKED') bg = 'var(--danger-solid)';
-                          else if (seat.status === 'HELD') bg = 'var(--warning-solid)';
-
-                          return (
-                            <div
-                              key={seat.seatNumber}
-                              style={{
-                                width: 36,
-                                height: 36,
-                                borderRadius: 4,
-                                background: bg,
-                                color: 'var(--on-status-solid)',
-                                fontWeight: 800,
-                                fontSize: 10,
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                opacity: seat.status === 'BOOKED' ? 0.35 : 1,
-                              }}
-                            >
-                              {seat.seatNumber}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
+                    {simSnapshots?.flights?.[0] && <CabinSeatMap
+                      seats={simSnapshots.flights[0].allSeats || []} label="Simulation cabin seats" />}
+                    {!simSnapshots && !readError && <p role="status">Loading sandbox state…</p>}
                   </div>
 
                   {/* Simulation Event Stream */}
