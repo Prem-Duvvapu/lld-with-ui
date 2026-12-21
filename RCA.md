@@ -10848,6 +10848,14 @@ Browser evidence uses frozen built assets and actual standalone MockMvc dispatch
 ### 6. Preventative Measures
 Focused tests cover malformed HTTP shapes, finite money, window overflow, preserved state, accepted/closed lifecycle, duplicate write admission, draft retention, read retry, cancellation, registration refresh, expected-vs-network failures and focus. Keep rules in Java; frontend hints remain advisory. This patch promises no idempotency, atomic sandbox reset, deep snapshot immutability or exceptional sim-race worker joining. Full suites, integration, hosted network acceptance and formal module sign-off remain parent-owned.
 
+
+RCA-188 frozen-browser follow-up: the first 320px route audit additionally reproduced React error #31 in Design → Extensibility: three authored tradeoff objects (decision/rationale) were passed to the shared string-list renderer. A dedicated actual ExtensibilityTab test reproduced the crash before converting those three entries to strings while preserving both fields. A separate flow-description citation containing AuctionConcurrencyTest#equalAmountRace_onlyOneWins produced 90px page overflow at 320px (paragraph clientWidth 238, scrollWidth 369, overflow-wrap normal). Rephrased the displayed citation and preserved the exact method reference in a source comment. Parent authorized one necessary final rebuild. Original partial-browser screenshots/logs/manifests are preserved under /home/prem/validation/auction-ux-audit/baseline; the original full grid did not complete because of the crash. Early harness pageerror-only checks failed to detect the caught route boundary; final checks explicitly reject that boundary. No shared renderer edits were required.
+
+Final parent completion of Auction browser checks: after the authored citation and
+tradeoff-shape corrections, the final build passes 160 checkpoints/eight contexts
+with 232 actual MockMvc responses, no page overflow/runtime errors or caught route
+boundaries. The final source/dist stayed frozen. Original failed/partial runs are
+preserved; they are not counted as additional passes. Evidence: final-complete/state.json.
 ## RCA-189 — Airline hold ownership and stale live cancellation release
 
 ### 1. Overview & Severity
