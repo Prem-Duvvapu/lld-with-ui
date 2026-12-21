@@ -1,3 +1,4 @@
+// Source citation: AuctionConcurrencyTest#equalAmountRace_onlyOneWins (12 threads).
 // Sequence diagram content for auction.
 // Grounded directly in the real classes and AuctionConcurrencyTest#equalAmountRace_onlyOneWins:
 // AuctionController -> AuctionService -> per-auction ReentrantLock -> BidIncrementStrategyFactory
@@ -15,8 +16,8 @@ export default {
       id: 'equal-amount-race',
       label: 'Two bidders race the same winning amount',
       description:
-        'Alice and Bob both call POST /api/auction/bids with auctionId=7, amount=110.00 at effectively ' +
-        'the same instant (AuctionConcurrencyTest#equalAmountRace_onlyOneWins fires 12 threads this way). ' +
+        'Illustrative acquisition order, not a guaranteed schedule. Alice and Bob both call POST /api/auction/bids with auctionId=7, amount=110.00 at effectively ' +
+        'the same instant (the equal-amount concurrency test fires 12 threads this way). ' +
         'Alice\'s thread happens to acquire the per-auction lock first; Bob\'s thread blocks on the SAME ' +
         'lock object rather than proceeding — that blocking, not a timestamp comparison, is what makes ' +
         'the outcome deterministic.',
@@ -33,7 +34,7 @@ export default {
       steps: [
         { from: 'alice', to: 'controller', text: 'POST /bids {auctionId:7, bidderId:Alice, amount:110.00}' },
         { from: 'controller', to: 'service', text: 'placeBid(7, aliceId, 110.00)', activate: 'service',
-          detail: 'AuctionController#placeBid only unpacks the request Map and forwards it — no validation, no locking, no persistence in the controller.' },
+          detail: 'AuctionController#placeBid checks HTTP field shapes and forwards values; domain validation and locking remain in the service.' },
         { from: 'service', to: 'lock', text: 'lockFor(7).lock()  — Alice acquires',
           detail: 'auctionLocks.computeIfAbsent(7, id -> new ReentrantLock(true)) — a fair lock keyed by auction id, never nested with any other auction\'s lock.' },
         { type: 'note', over: ['bob', 'controller'], text: 'Bob\'s identical request arrives on another thread at nearly the same instant.' },

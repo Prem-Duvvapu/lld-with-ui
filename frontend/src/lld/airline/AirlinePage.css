@@ -1,0 +1,17 @@
+.airline-workspace { min-width: 0; overflow-wrap: anywhere; }
+.airline-workspace input, .airline-workspace select { min-width: 0; max-width: 100%; min-height: 44px; }
+.airline-workspace button { min-height: 44px; font: inherit; color: var(--text-primary); }
+.airline-workspace > button { background: var(--bg-secondary); border: 1px solid var(--border-primary); border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; }
+.airline-workspace form > input { flex: 1 1 130px !important; }
+.airline-workspace button:disabled { cursor: not-allowed; }
+.airline-workspace button:focus-visible, .airline-workspace input:focus-visible, .airline-workspace select:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.airline-workspace .airline-cabin-scroll { overflow-x: auto; max-width: 100%; }
+.airline-workspace .airline-seat-grid { min-width: max-content; }
+.airline-workspace .responsive-two-col-grid > * { min-width: 0; }
+@media (max-width: 600px) {
+  .airline-workspace .airline-passenger-row { flex-wrap: wrap; }
+  .airline-workspace .airline-passenger-row input { flex: 1 1 140px !important; }
+  .airline-workspace .airline-booking-card { flex-wrap: wrap; gap: 12px; }
+  .airline-workspace .airline-sim-controls { grid-template-columns: minmax(0, 1fr) !important; }
+  .airline-workspace .airline-sim-heading { flex-wrap: wrap; gap: 12px; }
+}

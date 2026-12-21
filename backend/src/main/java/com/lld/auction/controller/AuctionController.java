@@ -1,6 +1,9 @@
 package com.lld.auction.controller;
 
 import com.lld.auction.model.Auction;
+import com.lld.auction.exception.InvalidAuctionOperationException;
+import java.math.BigDecimal;
+import java.util.Locale;
 import com.lld.auction.model.Bid;
 import com.lld.auction.model.Bidder;
 import com.lld.auction.model.SimEvent;
@@ -33,16 +36,16 @@ public class AuctionController {
 
     @PostMapping("/auctions")
     public ResponseEntity<Auction> createAuction(@RequestBody Map<String, Object> request) {
-        String itemName = (String) request.get("itemName");
-        String description = (String) request.get("description");
-        double startingBid = ((Number) request.get("startingBid")).doubleValue();
-        long durationMinutes = ((Number) request.get("durationMinutes")).longValue();
+        String itemName = text(request, "itemName");
+        String description = text(request, "description");
+        double startingBid = number(request, "startingBid").doubleValue();
+        long durationMinutes = integer(request, "durationMinutes");
         long startDelayMinutes = request.get("startDelayMinutes") == null
-                ? 0 : ((Number) request.get("startDelayMinutes")).longValue();
+                ? 0 : integer(request, "startDelayMinutes");
         BidIncrementPolicy incrementPolicy = request.get("incrementPolicy") == null
-                ? null : BidIncrementPolicy.valueOf(String.valueOf(request.get("incrementPolicy")).toUpperCase());
+                ? null : policy(request.get("incrementPolicy"));
         double incrementValue = request.get("incrementValue") == null
-                ? 0 : ((Number) request.get("incrementValue")).doubleValue();
+                ? 0 : number(request, "incrementValue").doubleValue();
         Auction auction = service.createAuction(itemName, description, startingBid,
                 durationMinutes, startDelayMinutes, incrementPolicy, incrementValue);
         return ResponseEntity.ok(auction);
@@ -71,9 +74,9 @@ public class AuctionController {
 
     @PostMapping("/bids")
     public ResponseEntity<Bid> placeBid(@RequestBody Map<String, Object> request) {
-        long auctionId = ((Number) request.get("auctionId")).longValue();
-        long bidderId = ((Number) request.get("bidderId")).longValue();
-        double amount = ((Number) request.get("amount")).doubleValue();
+        long auctionId = integer(request, "auctionId");
+        long bidderId = integer(request, "bidderId");
+        double amount = number(request, "amount").doubleValue();
         return ResponseEntity.ok(service.placeBid(auctionId, bidderId, amount));
     }
 
@@ -108,30 +111,75 @@ public class AuctionController {
 
     @PostMapping("/sim/bid")
     public ResponseEntity<?> simPlaceBid(@RequestBody Map<String, Object> body) {
-        long auctionId = ((Number) body.get("auctionId")).longValue();
-        long bidderId = ((Number) body.get("bidderId")).longValue();
-        double amount = ((Number) body.get("amount")).doubleValue();
-        int step = ((Number) body.getOrDefault("step", 0)).intValue();
+        long auctionId = integer(body, "auctionId");
+        long bidderId = integer(body, "bidderId");
+        double amount = number(body, "amount").doubleValue();
+        int step = smallInteger(body, "step", 0);
         return ResponseEntity.ok(service.simPlaceBid(auctionId, bidderId, amount, step));
     }
 
     @PostMapping("/sim/close")
     public ResponseEntity<?> simClose(@RequestBody Map<String, Object> body) {
-        long auctionId = ((Number) body.get("auctionId")).longValue();
-        int step = ((Number) body.getOrDefault("step", 0)).intValue();
+        long auctionId = integer(body, "auctionId");
+        int step = smallInteger(body, "step", 0);
         return ResponseEntity.ok(service.simClose(auctionId, step));
     }
 
     @PostMapping("/sim/race")
     public ResponseEntity<?> simRace(@RequestBody Map<String, Object> body) {
-        long auctionId = ((Number) body.get("auctionId")).longValue();
-        int bidderCount = ((Number) body.getOrDefault("bidderCount", 8)).intValue();
-        int step = ((Number) body.getOrDefault("step", 0)).intValue();
+        long auctionId = integer(body, "auctionId");
+        int bidderCount = smallInteger(body, "bidderCount", 8);
+        int step = smallInteger(body, "step", 0);
         return ResponseEntity.ok(service.simRace(auctionId, bidderCount, step));
     }
 
     @GetMapping("/sim/events")
     public ResponseEntity<List<SimEvent>> simGetEvents() {
         return ResponseEntity.ok(service.simGetEvents());
+    }
+
+    // Parse HTTP shapes without truncating fractional identifiers or leaking cast/null exceptions.
+    private static Number number(Map<String, Object> body, String field) {
+        Object value = body.get(field);
+        if (!(value instanceof Number number) || !Double.isFinite(number.doubleValue())) {
+            throw new InvalidAuctionOperationException(field + " must be a finite number");
+        }
+        return number;
+    }
+
+    private static long integer(Map<String, Object> body, String field) {
+        Number value = number(body, field);
+        try {
+            return new BigDecimal(value.toString()).longValueExact();
+        } catch (ArithmeticException | NumberFormatException ex) {
+            throw new InvalidAuctionOperationException(field + " must be a whole number within the long range");
+        }
+    }
+
+    private static int smallInteger(Map<String, Object> body, String field, int fallback) {
+        if (!body.containsKey(field)) return fallback;
+        long value = integer(body, field);
+        if (value < Integer.MIN_VALUE || value > Integer.MAX_VALUE) {
+            throw new InvalidAuctionOperationException(field + " is outside the integer range");
+        }
+        return (int) value;
+    }
+
+    private static String text(Map<String, Object> body, String field) {
+        Object value = body.get(field);
+        if (value == null) return null;
+        if (value instanceof String string) return string;
+        throw new InvalidAuctionOperationException(field + " must be text");
+    }
+
+    private static BidIncrementPolicy policy(Object value) {
+        if (value instanceof String name) {
+            try {
+                return BidIncrementPolicy.valueOf(name.toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException ignored) {
+                // Report the same typed request failure for an unknown policy and a wrong shape.
+            }
+        }
+        throw new InvalidAuctionOperationException("Unknown increment policy");
     }
 }

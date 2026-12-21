@@ -5,7 +5,7 @@
 export default {
   title: 'Airline — Racing to Book the Last Contested Seat (Hold, Confirm, and the RCA-024 Guard)',
   description:
-    'A class diagram shows that SeatLockManager exposes holdSeats/confirmSeats/releaseSeats — it does not show what happens when two passengers reach for the exact same seat at the exact same instant, nor what happens when a client skips the hold step entirely and calls confirm directly against a seat someone else already booked. This sequence follows both: two threads racing holdSeats+bookFlight on seat 21B (see AirlineConcurrencyTest#exactlyOneThreadWinsAContestedSeatBooking), then a third late caller hitting confirmSeats on the now-BOOKED seat — the exact path that used to silently reset it to AVAILABLE before RCA-024.',
+    'Illustrative schedule, not a recorded concurrent execution. A class diagram shows that SeatLockManager exposes holdSeats/confirmSeats/releaseSeats — it does not show what happens when two passengers reach for the exact same seat at the exact same instant, nor what happens when a client skips the hold step entirely and calls confirm directly against a seat someone else already booked. This sequence follows both: two threads racing holdSeats+bookFlight on seat 21B (see AirlineConcurrencyTest#exactlyOneThreadWinsAContestedSeatBooking), then a third late caller hitting confirmSeats on the now-BOOKED seat — the exact path that used to silently reset it to AVAILABLE before RCA-024.',
   flows: [
     {
       id: 'contested-seat-hold-and-confirm',

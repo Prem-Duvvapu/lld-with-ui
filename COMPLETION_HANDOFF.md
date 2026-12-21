@@ -4,18 +4,21 @@ Verified starting point: 2026-10-05, feature baseline `c588cd4` (PR #150).
 This is the current UI/UX completion brief. `ROADMAP.md` records an older, completed
 module-construction plan; its zero remaining modules does not mean the UI work is complete.
 
-## Current acceptance checkpoint — 2026-12-19
+## Current acceptance checkpoint — 2026-12-21
 
 All 69 lessons are implemented and their scoped releases are complete. Interview
 shipped in PR #203; the six-module/shared-view batch shipped in #205; Notification,
 recorded-module corrections and dependency hardening shipped in #207–209. Each
 merged with seven green checks, successful main CI and production deployments.
 
-Current release-delivery validation passes **3682 Java /383 suites** and **1658
-frontend checks /136 files**, plus lint (zero errors /14 retained warnings), a
-zero-finding dependency audit and both build budgets (316730B /45643B). Built
-assets/index equal the prior reviewed local build. The initial focus-assertion
-failure is retained and synchronized without changing runtime behavior (RCA-185).
+Current Airline/Auction integration passes **3712 Java /385 suites** and **1684
+frontend checks /140 files**, plus lint (zero errors /13 retained warnings), a
+fresh zero-finding dependency audit and both build budgets
+(316765B /45643B). The first full frontend run's two
+status-style guard failures were corrected without weakening the guards; the
+complete final suite is green. Original red logs are retained with RCA-190.
+The current branch still requires all green PR checks and shipping; final proof
+is in /home/prem/validation/airline-auction-integration.
 
 Hosted review of f0f681f (#209) passes 94 Interview checks/four contexts and 276
 rendered lesson visits/four contexts (light/dark at 390/1280), with 69 separate
@@ -34,16 +37,27 @@ claiming a cause; final proof is in the same release-reconciliation directory.
 The #205 local reviews now meet their remaining shipping gate: Blocking Queue,
 FizzBuzz, FooBar, H2O, Parking and Thread Pool have complete author reviews,
 combined shared-view evidence, green final regression/CI, merged PR and successful
-deployments. Alongside KV, this is **7/60 locally closed, 53 local sign-offs open**.
+deployments. Alongside KV and the subsequent ATM release (#211), this is **8/60 locally closed, 52 local sign-offs open**.
 Hosted workflow acceptance remains separate. The additional Notification and
 three recorded-module scoped reviews are retained without promoting them to
 whole-module closure. Older partial reviews are also retained in their rows.
 
-Phase 6 Interview release is closed. Phase 7 final integrated practice,
-accessibility/performance acceptance and the independent module matrix remain
-open. The proxy/API check additionally diagnosed the exact OpenAPI-root rewrite
+Phase 6 Interview release and scoped curriculum Phase 7 acceptance are closed.
+Fresh production-network practice checks pass 148 pattern and 232 UML checks,
+each across four theme/width contexts, including actual lesson visits/Back,
+transient reload behavior and computed reduced-motion assertions. The final
+plan ledger records accessibility/performance scope; the independent module
+matrix remains open. The proxy/API check additionally diagnosed the exact OpenAPI-root rewrite
 defect (RCA-183); it is distinct from passing lesson visits. Current evidence and
 failed diagnostics are preserved under /home/prem/validation/release-reconciliation.
+
+ATM #211 adds a completed local review: 200 final integrated checkpoints across
+all five tabs/eight theme-width contexts and 248 actual Java/MockMvc responses.
+Full local regression passes 3682 Java /1660 frontend tests. Four real-network
+contexts separately verify deployed error colors, first-load recovery and Exit
+focus, using one injected read503 followed by an actual successful read; no server
+mutations were sent. This presentation acceptance does not claim deployed money
+transactions or physical cash acknowledgement. Proof: /home/prem/validation/atm-final-review.
 
 ## Verified progress
 
@@ -730,12 +744,33 @@ library, linkedin, locker, meeting-scheduler, minesweeper,
 music-streaming, notification, payment, pubsub, restaurant, shoppingcart, social-network,
 stackoverflow, stock-brokerage, task-management, vendingmachine, webcrawler, workflow.
 
+### Airline/Auction scoped follow-ups — 2026-12-21
+
+The current fixes retain broader module sign-off gates. Airline still needs its
+malformed controller inputs and sandbox cancellation contract corrected after
+controlled reproduction. The source-only review and minimal test plan are in
+/home/prem/validation/airline-next-audit/REQUEST_AND_CANCEL_REVIEW.md; it also
+identifies duplicate-seat and null-user validation paths without claiming runtime results. Its cabin
+also renders a flat seat array in map iteration order: the final 320px screenshot
+shows 14C/14D/10A before row 1, consistent with `Flight.getAllSeats()` copying
+`ConcurrentHashMap.values()` and both browser grids using the array unchanged.
+A follow-up should present stable numeric rows/seat positions while keeping the
+server's seat identities, prices and availability authoritative.
+
+Auction's reset/mutation isolation is not established by the completed request
+validation and workspace fixes. The read-only source review under
+/home/prem/validation/auction-next-audit describes possible cross-generation
+events, status synchronization and race workers. Those schedules are source
+reasoning, not runtime reproductions. Reproduce with controlled gates before a
+minimal generation-ownership correction; retain live/sandbox separation and owned
+worker cleanup limits. Neither module is promoted to whole-module closure here.
+
 ## Completion matrix
 
 Shared playback adoption (27/60) is tracked separately from local module UX sign-off
-(7/60 closed: KV, Blocking Queue, FizzBuzz, FooBar, H2O, Parking and Thread Pool).
+(8/60 closed: KV, ATM, Blocking Queue, FizzBuzz, FooBar, H2O, Parking and Thread Pool).
 The six #205 reviews meet their shipping gate after verified merge/CI/deployments.
-Fifty-three local sign-offs remain; this includes older partial and newer scoped
+Fifty-two local sign-offs remain; this includes older partial and newer scoped
 reviews, not 53 newly proven defects or wholly unaudited modules. Hosted workflow
 acceptance remains separate from local closure and deployment success.
 A module is locally closed only when every column has evidence. "Static scan" means
@@ -813,9 +848,9 @@ Cross-cutting findings from the 2026-10-05 static scan of the 35 non-adopted pag
 
 | Module | Playback | Inspection | Concrete gaps | Chosen interaction | Implementation | Test evidence | Browser coverage | PR |
 |---|---|---|---|---|---|---|---|---|
-| airline | Not adopted | Static scan 2026-10-05 | flash timer race + unmount leak (**fixed**, batch 1); live regions (**fixed**, batch 2); standalone shell (**fixed**, batch 3) | Pending per-module review | Batches 1–2 fixes; batch 3 shell migration | `transientMessage.test.jsx`, `accessibilityContracts.test.js`, shell contract | Intercepted Chromium, 4 views (batch 3) | #152, #155, #156 |
-| atm | Not adopted | Live owned commands, expiry, idempotent recovery, exact dispensing and sandbox reviewed; whole-module sign-off open | Owned lifecycle/recovery reviewed; full hosted workflow and whole-module sign-off remain | Confirmed drafts/recovery; exact notes; selected sandbox session; final state refresh and honest approval counts; labelled keyboard forms | #177/#178/#184/#191; RCA-129–132 | Combined2917 Java/1023 frontend pass; adversarial money/fault and owned-session regressions; prior sandbox checks | 96 owned-session views/112 actual Java HTTP calls; 56 prior sandbox views/304 calls; prior64 exact/teaching/layout checks +8 comparisons; hosted workflow remains separate | #184/#191; no whole-module closure |
-| auction | Not adopted | Static scan 2026-10-05 | live regions (**fixed**, batch 2) | Pending per-module review | Batch 2 a11y fix | `accessibilityContracts.test.js` | Not yet | #155 |
+| airline | Manual guided sandbox | Scoped UX/ownership audit verified 2026-12-21; whole-module sign-off pending | Cross-context checkout, stale requests, server prices, actual seat response shape and wrongful hold clearing fixed; cancellation serialized | Guarded workspace commands, owned polling and explicit read recovery after uncertain booking | RCA-187/189; scoped implementation integrated, release checks required | 68 focused Java /6 suites; 14 UI; scoped lint/build pass | Final 160 frozen-build checkpoints/eight contexts with actual Java/MockMvc responses; controller malformed-input, sandbox cancellation and cabin ordering remain; no live HTTP E2E claim | Current Airline/Auction release; prior #152/#155/#156 evidence retained |
+| atm | Manual guided sandbox | Local UX review closed 2026-12-20 | Prior owned-session/exact-cash work retained; sandbox error contrast, Exit focus and initial/retained recovery copy corrected | Guarded owned live commands and isolated sandbox; no new money/session rules | #211 shipped; RCA-186 | Full 3682 Java /1660 UI; focused 174 ATM Java /66 UI; lint/audit/build pass | Final 200 checkpoints/eight contexts, 248 actual MockMvc responses; four deployed presentation/read-only contexts with injected503 and real reads; full hosted money workflow remains separate | [#211](https://github.com/Prem-Duvvapu/lld-with-ui/pull/211) merged as53e4414; seven green checks; both deployments succeed |
+| auction | Manual guided sandbox | Scoped request/UI audit verified 2026-12-21; whole-module sign-off pending | Malformed numeric requests, non-finite values, time overflow, duplicate/stale requests, design crash and mobile sequence copy fixed | Guarded workspace/simulation, drafts and read retry; expected rejection remains distinct from transport failure | RCA-188; scoped implementation integrated, release checks required | 73 focused Java /5 suites; 10 UI /3 files; scoped lint/build pass | Final 160 frozen-build checkpoints/eight contexts and 232 actual Java/MockMvc responses; sandbox reset atomicity remains open; no live HTTP E2E claim | Current Airline/Auction release; prior #155 evidence retained |
 | blackjack | Not adopted | Static scan 2026-10-05 | flash timer race + unmount leak (**fixed**, batch 1); live regions (**fixed**, batch 2) | Pending per-module review | Batches 1–2 fixes | `transientMessage.test.jsx`, `accessibilityContracts.test.js` | Not yet | #152, #155 |
 | blocking-queue | Shared recorded | Local UX review closed 2026-12-19; #205 shipping reconciled | Record/list, cleanup and 320px prose gaps fixed; shared views verified | RecordedTraceControls; explicit backend run and local replay | Implemented in this batch; no algorithm change | BlockingQueueRecordedUxTest + existing suites; 11 UI checks; author full 3600 Java /1611 UI; final #205 3612 Java /1611 UI pass | Eight-context author grid with final affected-view rechecks; eight combined shared-view contexts | [#205](https://github.com/Prem-Duvvapu/lld-with-ui/pull/205) merged; main CI/deployments pass; hosted workflow acceptance separate |
 | bloom-filter | Shared recorded | Scoped local review verified 2026-12-16 | Successful insertion and false-positive semantics; deterministic hash limits; actual serialized fields | Explicit backend experiment then local recorded replay; stable app/simulation IDs | Teaching/UI corrections implemented; runtime algorithms retained | 64 focused Java checks across 10 suites; 398 frontend checks; full 3682 Java /1657 UI; lint/build budgets pass | 112 measured views/eight contexts; actual MockMvc JSON interception, not live HTTP E2E | [#208](https://github.com/Prem-Duvvapu/lld-with-ui/pull/208); RCA-178; hosted checks pending |
@@ -1049,8 +1084,8 @@ shared UI patterns already shipped.
 Build a durable 60-module completion matrix in this handoff file. For every module,
 record inspection status, concrete gaps, chosen simulation interaction, implementation
 status, test evidence, browser coverage, and merged PR. Separate shared playback
-adoption from local UX sign-off and hosted release verification. Seven modules
-are locally closed and 53 await local sign-off; use the current matrix rather than
+adoption from local UX sign-off and hosted release verification. Eight modules
+are locally closed and 52 await local sign-off; use the current matrix rather than
 inferring completion from shared-control adoption. For each remaining candidate,
 adopt the appropriate
 shared controls or document why its existing interaction is better suited and meets

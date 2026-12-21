@@ -10781,3 +10781,127 @@ Parent visual integration review also found the initial failed-read view claimin
 
 ### 6. Preventative Measures
 Keep status text/background pairs semantic and scope sandbox styling explicitly. Test focus when actions remove their own controls, alongside a no-initial-autofocus control. Preserve actual-route keyboard/contrast and shared diagram/design checks separately from source/unit evidence. No application servers, deployed workflow, physical cash device or whole-module closure is implied by these local checks.
+
+ATM parent release evidence: #211 merged as53e4414 after seven green checks. Final
+integration passes 3682 Java /1660 UI and 200 browser checkpoints/eight contexts
+with 248 actual MockMvc responses. Four deployed presentation/read-only contexts
+pass, including injected initial-read failure and real successful reads, with no
+server mutations. Parent proof: /home/prem/validation/atm-final-review.
+
+## RCA-187 — Airline checkout context, request ownership and displayed fare
+
+### 1. Overview & Severity
+P2: the Airline browser retained held seats and passenger drafts across flight/user changes, displayed a fixed ₹4,500 per-seat checkout price, and allowed overlapping mutation requests. This entry covers the bounded Airline UI/API-client correction; it does not close the whole module audit.
+
+### 2. Symptoms & Error Logs
+The dedicated pre-fix UI run failed all seven new checks: a ₹12,000 seat displayed ₹4,500 at checkout; switching passenger retained Confirm & Pay; duplicate hold clicks dispatched twice; empty search retained the previous cabin; entering simulation reset its shared sandbox; departing the tab did not abort the seat read; and a lost booking response permitted another payment submission. The controlled log is /home/prem/validation/airline-ux-audit/ui-red.log.
+
+### 3. Root Cause
+The actual MockMvc browser probe additionally exposed a serialization mismatch: Flight.seats is a map, while Flight.allSeats is the display list. The sandbox called array methods on the map and fell into the route error boundary; lightweight mocks had not supplied a real populated Flight shape. The renderer now reads allSeats, with a dedicated populated-response regression check.
+
+Checkout state had no flight/user invalidation boundary. Independent async handlers neither guarded submission synchronously nor owned their response lifecycle. API wrappers could not receive abort signals. Search updated selection only for nonempty results. Simulation mounted with a reset POST. The price label duplicated an assumed economy fare rather than reading the server-priced seats.
+
+### 4. Diagnostic Commands
+Run from /home/prem/worktrees/lld-airline-ux-audit through WSL:
+- cd frontend && npx vitest run src/__tests__/airlineWorkspace.test.jsx --maxWorkers=1
+- cd frontend && npx eslint src/lld/airline/AirlinePage.jsx src/lld/airline/api.js src/__tests__/airlineWorkspace.test.jsx --pass-on-unpruned-suppressions --format json
+- Inspect AirlineController, AirlineService.computeTotal, SeatLockManager, and the Airline page/API wrappers. Focused Java regression and browser artifacts are retained outside the repository in /home/prem/validation/airline-ux-audit.
+
+### 5. Step-by-Step Resolution
+1. Clear local checkout when its flight or passenger changes; empty search clears the previous selection/cabin.
+2. Pass abort options through every Airline API wrapper, cancel superseded reads and requests on tab departure, and reject late aborted results before applying state.
+3. Guard mutations with a synchronous ownership token and disable their controls while pending. Preserve rejected passenger input; require an explicit read before another mutation after an uncertain failure.
+4. Read the sandbox on entry. Keep reset as an explicit action and serialize manual/guided mutations.
+5. Display the sum of the selected seats' server prices. Add native flight buttons, named/pressed seat controls, labelled inputs, scoped theme colors, and a locally scrollable narrow cabin.
+
+### 6. Preventative Measures
+Dedicated UI checks cover independent user-visible contracts and controlled pending/late responses. Keep pricing and validation authoritative in Java. Browser abort does not roll back server work, payment processing is not an external provider, and a refreshed cabin alone does not establish payment recovery. Shared renderers, full regression, deployment and hosted workflow acceptance remain parent-owned gates. Existing backend malformed-request, mutable-model and cancellation/hold ownership limits are separate from this bounded fix.
+
+## RCA-188 — Auction request validation and workspace request ownership
+
+### 1. Overview & Severity
+P2: malformed auction HTTP inputs escaped as uncaught null/cast/enum failures or were silently truncated; non-finite direct Java monetary values and overflowing auction windows were accepted. The workspace allowed duplicate pending writes and silently hid read failures; simulation transport failures could be narrated as expected domain rejection.
+
+### 2. Symptoms & Error Logs
+Corrected baseline AuctionRequestContractTest: 15 checks, 6 failures, 7 errors. Examples: Number.doubleValue null dereference, integer-to-String ClassCastException, and accepted fractional durations/non-finite bids. Logs are at /home/prem/validation/auction-ux-audit/.
+Initial reproduction setup errors (wrong service overload, missing DOM environment/render-prop-array support) were corrected before interpreting product failures. An intermediate run had five fixture assertions incorrectly expecting an empty repository despite constructor seeding; these now compare against the existing directory size.
+
+### 3. Root Cause
+HTTP maps were cast directly, and Number.longValue/intValue discarded fractions. Comparisons with NaN are false, and unchecked minute arithmetic wraps. UI writes lacked synchronous admission guards and request ownership; initial effects duplicated immediate polling, read catches suppressed errors, and demonstration rejection catches accepted every failure as evidence of business validation. Generic module CSS selectors leaked outside the auction shell and status fills used fixed colors.
+
+### 4. Diagnostic Commands
+Run from the isolated auction worktree through WSL:
+- Backend: flock /home/prem/validation/lld-behavioral-java.lock mvn -q -Dtest=AuctionRequestContractTest test (baseline).
+- Backend: flock /home/prem/validation/lld-behavioral-java.lock mvn -q '-Dtest=Auction*Test' test (focused regression).
+- Frontend: npx vitest run src/__tests__/auctionWorkspace.test.jsx src/__tests__/auctionSimulation.test.jsx --maxWorkers=1.
+- Scoped ESLint with --pass-on-unpruned-suppressions --format json (no suppression file edits).
+Browser evidence uses frozen built assets and actual standalone MockMvc dispatch over owned stdin, with no listening application server.
+
+### 5. Step-by-Step Resolution
+1. Parse finite numeric fields, exact integral identifiers/durations and bounded integer metadata; report existing InvalidAuctionOperationException.
+2. Reject non-finite Java amounts/increments and check time arithmetic before allocating an auction ID or saving state. Preserve existing increment defaults and lifecycle rules.
+3. Add synchronous pending guards, disabled fieldsets, associated labels, request abort forwarding and late-response checks. Refresh bidders after registration.
+4. Use one immediate polling path, expose retryable read errors and retain last good values; ignore superseded read results.
+5. Limit expected simulation rejection to the matching typed error, return failed steps to reset, cancel animation timers on departure and focus the next control.
+6. Scope module styles, use semantic status/accent tokens and fit the auction grid to narrow screens. Narrow teaching claims about concrete dependencies, mutable Java aliases, observer failures and sandbox volatile references.
+
+### 6. Preventative Measures
+Focused tests cover malformed HTTP shapes, finite money, window overflow, preserved state, accepted/closed lifecycle, duplicate write admission, draft retention, read retry, cancellation, registration refresh, expected-vs-network failures and focus. Keep rules in Java; frontend hints remain advisory. This patch promises no idempotency, atomic sandbox reset, deep snapshot immutability or exceptional sim-race worker joining. Full suites, integration, hosted network acceptance and formal module sign-off remain parent-owned.
+
+
+RCA-188 frozen-browser follow-up: the first 320px route audit additionally reproduced React error #31 in Design → Extensibility: three authored tradeoff objects (decision/rationale) were passed to the shared string-list renderer. A dedicated actual ExtensibilityTab test reproduced the crash before converting those three entries to strings while preserving both fields. A separate flow-description citation containing AuctionConcurrencyTest#equalAmountRace_onlyOneWins produced 90px page overflow at 320px (paragraph clientWidth 238, scrollWidth 369, overflow-wrap normal). Rephrased the displayed citation and preserved the exact method reference in a source comment. Parent authorized one necessary final rebuild. Original partial-browser screenshots/logs/manifests are preserved under /home/prem/validation/auction-ux-audit/baseline; the original full grid did not complete because of the crash. Early harness pageerror-only checks failed to detect the caught route boundary; final checks explicitly reject that boundary. No shared renderer edits were required.
+
+Final parent completion of Auction browser checks: after the authored citation and
+tradeoff-shape corrections, the final build passes 160 checkpoints/eight contexts
+with 232 actual MockMvc responses, no page overflow/runtime errors or caught route
+boundaries. The final source/dist stayed frozen. Original failed/partial runs are
+preserved; they are not counted as additional passes. Evidence: final-complete/state.json.
+## RCA-189 — Airline hold ownership and stale live cancellation release
+
+### 1. Overview & Severity
+**Severity: High (in-memory inventory integrity).** Rejected confirmation could clear another caller's held seat. Concurrent live cancellations could both accept the same booking; a late cancellation could release a seat subsequently sold to another customer. This entry covers shared confirmation and live cancellation only, not authentication, external refunds or whole-module acceptance.
+
+### 2. Symptoms & Error Logs
+Controlled baseline command ran seven dedicated checks: **5 failures, 0 errors, 0 skipped**. Wrong-owner live confirmation, wrong-owner expired-hold confirmation and a mixed-owner batch changed HELD to AVAILABLE. A refund-policy gate admitted a second cancellation before the first committed; that stale cancellation then succeeded after a replacement booking instead of throwing InvalidCancellationException. The eight-caller contention test observed five successful cancellations instead of one in the recorded run (the count is schedule-dependent).
+Evidence is retained in /home/prem/validation/airline-ownership/red.log, red.xml and red-report.txt. Baseline production sources are saved alongside them.
+
+### 3. Root Cause
+SeatLockManager.confirmSeats combined invalid status, owner mismatch and expiry into one rejection condition, then cleared every HELD seat in that branch regardless of its owner or TTL. AirlineService.cancelBooking checked the mutable booking status before acquiring any seat lock; only releaseSeats locked, too late to make status validation, refund mutation and release one operation. ConcurrentHashMap storage does not make that compound lifecycle atomic.
+
+### 4. Diagnostic Commands
+All shell execution used WSL in /home/prem/worktrees/lld-airline-ownership:
+- Baseline: cd backend && flock /home/prem/validation/lld-behavioral-java.lock mvn -q -Dtest=AirlineOwnershipTest test
+- Correction: cd backend && flock /home/prem/validation/lld-behavioral-java.lock mvn -q '-Dtest=com.lld.airline.**.*Test' test
+- Static review: git diff --check; inspect service confirmation/cancellation and existing lock acquisition/release ordering.
+Logs and copied Surefire XML, exact commands, summaries and limitations are in /home/prem/validation/airline-ownership.
+
+### 5. Step-by-Step Resolution
+1. Reproduced before changing production using real services and existing lock primitives. Latches at injected refund-policy boundaries controlled the stale cancellation; named non-daemon owned workers are released, interrupted and joined in finally.
+2. Limited eager confirmation cleanup to HELD seats actually owned by the caller whose TTL has expired. Wrong-owner rejection preserves status, owner, expiry and version. Actual-owner expiry and the scheduled stale-hold sweeper retain cleanup behavior.
+3. Acquired existing ascending-order per-seat locks before live cancellation status validation and retained them through refund calculation, booking mutation and seat release, with unlock in finally. The nested release uses the same reentrant locks; no extra lock map or flight-wide infrastructure was added.
+4. Passed **68 checks across six Airline suites**, including eight dedicated ownership checks: rejected wrong-owner holds, expired-owner cleanup, mixed batches, controlled stale cancellation versus replacement booking, eight-caller exactly-one cancellation, missing/departed validation and failed-refund state/lock preservation. Existing 60 checks include reversed-order lock acquisition, disjoint holds, fare policies and repository/service workflows.
+5. Preserved current domain exception classes/messages and controller signatures. No frontend, API wrapper, pricing, payment, repository or controller source changes were needed.
+
+### 6. Preventative Measures
+Keep lifecycle validation inside the same existing seat-lock scope as inventory release. Check hold ownership separately from cleanup eligibility. Retain controlled interleaving and exceptional-unlock coverage rather than relying on natural schedules. These guarantees cover cooperating service operations; mutable public model aliases remain. Raw Map controller validation and the separate synchronized simCancel path's missing terminal-status guard are source-review findings recorded in LIMITS.md, outside this correction. No full regression, browser, build, application server, network Git, deployed acceptance or project-completion claim is made; parent integration and release gates remain open.
+
+
+## RCA-190 — Airline/Auction integrated lint and status-style contract failures
+
+### 1. Overview & Severity
+P2 release-validation failures: full lint rejected unused baseline entries after the scoped Airline/Auction fixes removed corresponding violations. The subsequent full frontend suite found two status-style guard failures on decorative indicators. No lint rule or test enforcement policy was weakened.
+
+### 2. Symptoms & Error Logs
+The integrated `npm run lint` exited 2 with zero errors, thirteen retained warnings and “There are suppressions left that do not occur anymore.” Original output and exit state are retained under /home/prem/validation/airline-auction-integration/lint-original-red.log and frontend-original-red-state.json. The first full frontend run passed 1682/1684 checks; both failures were in statusSurfaces.test.js and are retained in tests-original-style-red.log. They identified a newly scoped Auction progress-line selector using a raw status fill and three Airline solid legend swatches without an explicit foreground. These are style-contract failures, not proof of measured unreadable text on empty indicators.
+
+### 3. Root Cause
+The pages were corrected without pruning their pre-existing ESLint baseline entries. Airline no longer used six suppressed violations; Auction no longer used ten label and two state-effect suppressions. Auction's remaining existing purity entry is retained. The page-local decorative styles also diverged from the existing static status-token contract; the scoped tests had omitted that cross-module guard.
+
+### 4. Diagnostic Commands
+Run `cd frontend && npm run lint`; inspect the two page entries in `eslint-suppressions.json` and ESLint's installed suppression-service pruning logic. Run the full frontend suite and inspect statusSurfaces.test.js together with the exact Auction rule and Airline legend spans. No inference was made from a scoped run that bypasses unused-entry checking.
+
+### 5. Step-by-Step Resolution
+Run the installed ESLint binary on the two changed pages with `--prune-suppressions`. Review the diff to confirm only obsolete entries were removed, preserve unrelated entries and restore the file's final newline. The normal full lint then passed with zero errors/thirteen retained warnings. Give the single Auction progress-line rule a solid-fill/foreground pair and explicitly pair the three empty Airline solid swatches. All 31 focused checks, including the seven unchanged status guards, pass. The complete final frontend run passes all 1684 checks across 140 files; fresh audit, scoped final lint and production build also pass. Full original lint remains zero errors/thirteen retained warnings. Final results and original failures are recorded in the release checkpoint.
+
+### 6. Preventative Measures
+When correcting a previously suppressed violation, prune the affected file's entries and review the baseline diff. Keep normal CI lint enabled; do not add suppressions or pass-on-unpruned flags to hide a stale baseline. Include the shared status-surface guard when changing embedded CSS or inline status styles; preserve the guard rather than adding selector exceptions.

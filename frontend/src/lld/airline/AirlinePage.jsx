@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { useTransientMessage } from '../../hooks/useTransientMessage';
 import {
   getFlights,
@@ -16,9 +16,8 @@ import {
   simGetSnapshots,
   simGetEvents,
 } from './api';
-import { BACKEND_PORT } from '../../utils/api';
 import LldPage from '../../components/LldPage';
-import { usePolling } from '../../hooks/usePolling';
+import './AirlinePage.css';
 
 const TABS = [
   { id: 'flights', label: '🛫 Flight Search & Seat Map' },
@@ -29,14 +28,16 @@ const TABS = [
   { id: 'details', label: '📋 Design Details' },
 ];
 
-// LldPage owns the active tab, so "reset the sandbox whenever the Simulation tab is opened"
-// (formerly the tab button's onClick) is expressed as a mount effect of that tab's content.
-// This also covers LldPage restoring the Simulation tab from sessionStorage on reload.
-function ResetOnEnter({ onEnter }) {
+// LldPage suppresses workspace children for its design tabs. This scope also cancels
+// requests when those tabs, another workspace or another route replaces the active view.
+function WorkspaceScope({ onEnter, onLeave, tab }) {
   const onEnterRef = useRef(onEnter);
+  const onLeaveRef = useRef(onLeave);
   useEffect(() => {
-    onEnterRef.current();
-  }, []);
+    const leave = onLeaveRef.current;
+    onEnterRef.current(tab);
+    return () => leave();
+  }, [tab]);
   return null;
 }
 
@@ -44,7 +45,7 @@ const SIM_STEPS = [
   { label: 'Reset sandbox', hint: 'Seed flight AI202 (DEL→BOM) with only 12A, 12B, 12C free in Economy.' },
   { label: 'View seeded cabin', hint: 'Confirm the starting state before racing anyone for a seat.' },
   { label: 'Alice holds 12A', hint: 'A 60-second hold under a per-seat ReentrantLock — HOLD_SUCCESS.' },
-  { label: 'Bob races Alice for 12A', hint: 'Same seat, same instant — SeatLockManager rejects the loser with HOLD_COLLISION.' },
+  { label: 'Bob races Alice for 12A', hint: 'Sequential attempt on the same held seat — SeatLockManager rejects the loser with HOLD_COLLISION.' },
   { label: 'Alice confirms a FLEXIBLE booking', hint: 'confirmSeats re-validates the hold, then BOOKING_CONFIRMED under the tiered-refund fare.' },
   { label: 'Charlie books a BASIC (saver) seat', hint: 'Holds 12B then confirms under the non-refundable fare — a different RefundPolicy entirely.' },
   { label: 'Cancel both bookings 30h out', hint: "Same notice window, different refund: Alice's FLEXIBLE fare gets 100% back, Charlie's BASIC fare gets 0%." },
@@ -75,7 +76,7 @@ export default function AirlinePage() {
   const [simEvents, setSimEvents] = useState([]);
   const [simSelectedSeats, setSimSelectedSeats] = useState(['12A']);
   const [simUserId, setSimUserId] = useState('Sim-Alice');
-  const [simPassengerName, setSimPassengerName] = useState('Alice Vance');
+  const [simPassengerName] = useState('Alice Vance');
   const [simFareType, setSimFareType] = useState('FLEXIBLE');
   const [simCancelHours, setSimCancelHours] = useState(25);
   const [simLoading, setSimLoading] = useState(false);
@@ -89,33 +90,83 @@ export default function AirlinePage() {
   // Status Banner
   const [statusMsg, setStatusMsg] = useTransientMessage(EMPTY_STATUS);
 
-  useEffect(() => {
-    loadInitialData();
-  }, []);
-
-  useEffect(() => {
-    if (selectedFlight) {
-      loadFlightSeats(selectedFlight.flightId);
+  const [pending, setPending] = useState(false);
+  const [needsRefresh, setNeedsRefresh] = useState(false);
+  const [readError, setReadError] = useState('');
+  const busy = useRef(false);
+  const requests = useRef(new Map());
+  const activeWorkspace = useRef('flights');
+  const latest = useRef({});
+  const request = async (channel, action) => {
+    requests.current.get(channel)?.abort();
+    const controller = new AbortController();
+    requests.current.set(channel, controller);
+    try {
+      const result = await action({ signal: controller.signal });
+      if (controller.signal.aborted) throw new DOMException('Request cancelled', 'AbortError');
+      return result;
+    } finally {
+      if (requests.current.get(channel) === controller) requests.current.delete(channel);
     }
-  }, [selectedFlight]);
-
-  // Poll the seat map so another customer's hold/booking shows up without a manual refresh —
-  // deliberately doesn't touch selectedSeats, unlike loadFlightSeats, so a poll mid-selection
-  // never clears what the current user has picked.
-  const pollSeats = () => {
-    if (!selectedFlight) return;
-    getFlightSeats(selectedFlight.flightId)
-      .then(seatList => setSeats(seatList || []))
-      .catch(() => {});
   };
-  usePolling(pollSeats, 4000, [selectedFlight]);
-
+  const clearCheckout = () => {
+    requests.current.get('seats')?.abort();
+    setSelectedSeats([]); setHeldSeats([]); setPassengers([]); setHoldTimer(0);
+  };
+  const leaveWorkspace = () => {
+    activeWorkspace.current = 'inactive';
+    for (const controller of requests.current.values()) controller.abort();
+    requests.current.clear();
+    if (busy.current) setNeedsRefresh(true);
+    busy.current = false; setPending(false); setSimLoading(false); setSimGuidedBusy(false);
+  };
+  const enterWorkspace = (tab) => {
+    activeWorkspace.current = tab;
+    if (tab === 'simulation') refreshSimulation().catch(readFailure);
+    else if (tab === 'flights') {
+      if (!latest.current.flightId) loadInitialData();
+      else loadFlightSeats(latest.current.flightId);
+    } else if (tab === 'bookings') loadUserBookings(latest.current.userId);
+  };
+  const readFailure = (err) => { if (err.name !== 'AbortError') setReadError(err.message); };
   useEffect(() => {
-    if (currentUserId) {
-      loadUserBookings(currentUserId);
-    }
+    if (selectedFlight && activeWorkspace.current === 'flights') latest.current.loadFlightSeats(selectedFlight.flightId);
+  }, [selectedFlight]);
+  useEffect(() => {
+    if (activeWorkspace.current !== 'simulation') latest.current.loadUserBookings(currentUserId);
   }, [currentUserId]);
-
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (activeWorkspace.current === 'flights' && latest.current.flightId && !busy.current && !requests.current.has('seats'))
+        latest.current.loadFlightSeats(latest.current.flightId);
+    }, 4000);
+    return () => clearInterval(timer);
+  }, []);
+  const beginMutation = () => {
+    if (busy.current || needsRefresh) return false;
+    requests.current.get('seats')?.abort();
+    const token = {}; busy.current = token; setPending(true); return token;
+  };
+  const finishMutation = (token) => { if (busy.current === token) { busy.current = false; setPending(false); } };
+  const mutationError = (err) => {
+    if (err.name === 'AbortError') return;
+    setNeedsRefresh(true);
+    showBanner(err.message + ' Refresh current state before another mutation. Cancellation does not undo server work.', 'error');
+  };
+  const refreshCurrentState = async () => {
+    if (busy.current) return;
+    setReadError('');
+    try {
+      if (activeWorkspace.current === 'simulation') await refreshSimulation();
+      else {
+        setUserBookings(await request('bookings', options => getUserBookings(currentUserId, options)) || []);
+        if (selectedFlight) setSeats(await request('seats', options => getFlightSeats(selectedFlight.flightId, options)) || []);
+        if (needsRefresh) { setHeldSeats([]); setSelectedSeats([]); setHoldTimer(0); }
+        if (!selectedFlight) await loadInitialData();
+      }
+      setNeedsRefresh(false);
+    } catch (err) { readFailure(err); }
+  };
   // Hold Countdown Timer
   useEffect(() => {
     if (holdTimer <= 0) return;
@@ -123,7 +174,7 @@ export default function AirlinePage() {
       setHoldTimer(prev => {
         if (prev <= 1) {
           setStatusMsg({ text: 'Seat hold TTL expired. Please reselect your seats.', type: 'error' });
-          if (selectedFlight) loadFlightSeats(selectedFlight.flightId);
+          if (selectedFlight) latest.current.loadFlightSeats(selectedFlight.flightId);
           setHeldSeats([]);
           return 0;
         }
@@ -139,50 +190,51 @@ export default function AirlinePage() {
 
   const loadInitialData = async () => {
     try {
-      const flightList = await getFlights();
+      const flightList = await request('flights', options => getFlights(options));
       if (Array.isArray(flightList) && flightList.length > 0) {
         setFlights(flightList);
         setSelectedFlight(flightList[0]);
       }
     } catch (err) {
-      console.error(err);
-      showBanner(`Failed to connect to backend on port ${BACKEND_PORT}.`, 'error');
+      readFailure(err);
+
     }
   };
 
   const loadFlightSeats = async (flightId) => {
     try {
-      const seatList = await getFlightSeats(flightId);
+      const seatList = await request('seats', options => getFlightSeats(flightId, options));
       setSeats(seatList || []);
-      setSelectedSeats([]);
     } catch (err) {
-      console.error(err);
+      readFailure(err);
     }
   };
 
   const loadUserBookings = async (userId) => {
     try {
-      const bList = await getUserBookings(userId);
+      const bList = await request('bookings', options => getUserBookings(userId, options));
       setUserBookings(bList || []);
     } catch (err) {
-      console.error(err);
+      readFailure(err);
     }
   };
 
   const handleSearch = async (e) => {
     e.preventDefault();
+    if (busy.current) return;
+    clearCheckout();
     try {
-      const res = await searchFlights(searchSource, searchDestination, null);
+      const res = await request('flights', options => searchFlights(searchSource, searchDestination, null, options));
       setFlights(res || []);
-      if (res && res.length > 0) {
-        setSelectedFlight(res[0]);
-      }
+      setSelectedFlight(res?.[0] || null);
+      setSeats([]);
     } catch (err) {
-      console.error(err);
+      readFailure(err);
     }
   };
 
   const handleSeatClick = (seat) => {
+    if (busy.current || heldSeats.length || needsRefresh) return;
     if (seat.status === 'BOOKED' || (seat.status === 'HELD' && !heldSeats.includes(seat.seatNumber))) {
       return; // Unavailable
     }
@@ -190,28 +242,29 @@ export default function AirlinePage() {
     if (selectedSeats.includes(seat.seatNumber)) {
       const filtered = selectedSeats.filter(s => s !== seat.seatNumber);
       setSelectedSeats(filtered);
-      setPassengers(prev => prev.slice(0, filtered.length));
+      setPassengers(prev => prev.filter((_, index) => selectedSeats[index] !== seat.seatNumber));
     } else {
       const updated = [...selectedSeats, seat.seatNumber];
       setSelectedSeats(updated);
       setPassengers(prev => [
-        ...prev,
-        { passengerId: `P-${updated.length}`, name: `Passenger ${updated.length}`, email: `${currentUserId}@travel.com`, passportOrId: `A${Math.floor(100000 + Math.random() * 900000)}` }
+        ...prev.slice(0, selectedSeats.length),
+        prev[selectedSeats.length] || { passengerId: `P-${updated.length}`, name: `Passenger ${updated.length}`, email: `${currentUserId}@travel.com`, passportOrId: `A${Math.floor(100000 + Math.random() * 900000)}` }
       ]);
     }
   };
 
   const handleHoldSeats = async () => {
     if (selectedSeats.length === 0 || !selectedFlight) return;
+    const mutation = beginMutation(); if (!mutation) return;
     try {
-      await holdSeats(selectedFlight.flightId, selectedSeats, currentUserId);
+      await request('mutation', options => holdSeats(selectedFlight.flightId, selectedSeats, currentUserId, options));
       setHeldSeats([...selectedSeats]);
       setHoldTimer(300); // 5-minute TTL
       showBanner(`Successfully held seats ${selectedSeats.join(', ')} for 5 minutes!`, 'success');
       loadFlightSeats(selectedFlight.flightId);
     } catch (err) {
-      showBanner(err.message, 'error');
-    }
+      mutationError(err);
+    } finally { finishMutation(mutation); }
   };
 
   const handleBookFlight = async (e) => {
@@ -221,15 +274,16 @@ export default function AirlinePage() {
       return;
     }
 
+    const mutation = beginMutation(); if (!mutation) return;
     try {
-      const booking = await bookFlight({
+      const booking = await request('mutation', options => bookFlight({
         flightId: selectedFlight.flightId,
         seatNumbers: heldSeats,
         passengers,
         userId: currentUserId,
         paymentMethod: 'CARD',
         idempotencyKey: `IDEMP-${Date.now()}`,
-      });
+      }, options));
 
       showBanner(`Booking Confirmed! Reference ID: ${booking.bookingId}`, 'success');
       setHeldSeats([]);
@@ -238,141 +292,156 @@ export default function AirlinePage() {
       loadFlightSeats(selectedFlight.flightId);
       loadUserBookings(currentUserId);
     } catch (err) {
-      showBanner(err.message, 'error');
-    }
+      mutationError(err);
+    } finally { finishMutation(mutation); }
   };
 
   const handleCancelBooking = async (bookingId) => {
+    const mutation = beginMutation(); if (!mutation) return;
     try {
-      const cancelled = await cancelBooking(bookingId);
+      const cancelled = await request('mutation', options => cancelBooking(bookingId, options));
       showBanner(`Booking cancelled. Refund Amount: ₹${cancelled.refundAmount.toFixed(2)}`, 'info');
       loadUserBookings(currentUserId);
       if (selectedFlight) loadFlightSeats(selectedFlight.flightId);
     } catch (err) {
-      showBanner(err.message, 'error');
-    }
+      mutationError(err);
+    } finally { finishMutation(mutation); }
   };
 
+  const refreshSimulation = async () => {
+    setSimSnapshots(await request('simulation', options => simGetSnapshots(options)));
+    setSimEvents(await request('events', options => simGetEvents(options)) || []);
+  };
   // Simulation Handlers
   const handleSimReset = async () => {
+    const mutation = beginMutation(); if (!mutation) return;
     setSimLoading(true);
     try {
-      const snap = await simReset();
+      const snap = await request('simulation', options => simReset(options));
       setSimSnapshots(snap);
-      const events = await simGetEvents();
+      const events = await request('events', options => simGetEvents(options));
       setSimEvents(events || []);
       setSimStep(0);
       setSimAliceBookingId(null);
       setSimCharlieBookingId(null);
       showBanner('Simulation sandbox reset to default flight state.', 'info');
     } catch (err) {
-      console.error(err);
+      mutationError(err);
     } finally {
-      setSimLoading(false);
+      setSimLoading(false); finishMutation(mutation);
     }
   };
 
   // Guided 8-step walkthrough — each step drives the isolated /sim/* endpoints directly so the
   // narrative always reflects real backend state, never a client-side fake.
   const runGuidedStep = async () => {
-    if (simGuidedBusy || simStep >= SIM_STEPS.length) return;
+    if (simStep >= SIM_STEPS.length) return;
+    const mutation = beginMutation(); if (!mutation) return;
     setSimGuidedBusy(true);
     try {
       let snap = simSnapshots;
       switch (simStep) {
         case 0:
-          snap = await simReset();
+          snap = await request('simulation', options => simReset(options));
           setSimAliceBookingId(null);
           setSimCharlieBookingId(null);
           break;
         case 1:
-          snap = await simGetSnapshots();
+          snap = await request('simulation', options => simGetSnapshots(options));
           break;
         case 2:
-          snap = await simHold('SIM-AI-202', ['12A'], 'Sim-Alice');
+          snap = await request('simulation', options => simHold('SIM-AI-202', ['12A'], 'Sim-Alice', options));
           break;
         case 3:
-          snap = await simHold('SIM-AI-202', ['12A'], 'Sim-Bob');
+          snap = await request('simulation', options => simHold('SIM-AI-202', ['12A'], 'Sim-Bob', options));
           break;
         case 4: {
-          snap = await simBook('SIM-AI-202', ['12A'], 'Alice Vance', 'Sim-Alice', 'FLEXIBLE');
+          snap = await request('simulation', options => simBook('SIM-AI-202', ['12A'], 'Alice Vance', 'Sim-Alice', 'FLEXIBLE', options));
           const aliceBooking = (snap.bookings || []).find(b => b.userId === 'Sim-Alice' && b.status === 'CONFIRMED');
           if (aliceBooking) setSimAliceBookingId(aliceBooking.bookingId);
           break;
         }
         case 5: {
-          await simHold('SIM-AI-202', ['12B'], 'Sim-Charlie');
-          snap = await simBook('SIM-AI-202', ['12B'], 'Charlie Kim', 'Sim-Charlie', 'BASIC');
+          await request('simulation', options => simHold('SIM-AI-202', ['12B'], 'Sim-Charlie', options));
+          snap = await request('simulation', options => simBook('SIM-AI-202', ['12B'], 'Charlie Kim', 'Sim-Charlie', 'BASIC', options));
           const charlieBooking = (snap.bookings || []).find(b => b.userId === 'Sim-Charlie' && b.status === 'CONFIRMED');
           if (charlieBooking) setSimCharlieBookingId(charlieBooking.bookingId);
           break;
         }
         case 6: {
-          if (simAliceBookingId) snap = await simCancel(simAliceBookingId, 30);
-          if (simCharlieBookingId) snap = await simCancel(simCharlieBookingId, 30);
+          if (simAliceBookingId) snap = await request('simulation', options => simCancel(simAliceBookingId, 30, options));
+          if (simCharlieBookingId) snap = await request('simulation', options => simCancel(simCharlieBookingId, 30, options));
           break;
         }
         case 7:
-          snap = await simExpire('SIM-AI-202');
+          snap = await request('simulation', options => simExpire('SIM-AI-202', options));
           break;
         default:
           break;
       }
       setSimSnapshots(snap);
-      const events = await simGetEvents();
+      const events = await request('events', options => simGetEvents(options));
       setSimEvents(events || []);
       setSimStep(s => Math.min(s + 1, SIM_STEPS.length));
     } catch (err) {
-      console.error(err);
-      showBanner(err.message || 'Simulation step failed.', 'error');
+      mutationError(err);
+
     } finally {
-      setSimGuidedBusy(false);
+      setSimGuidedBusy(false); finishMutation(mutation);
     }
   };
 
   const handleSimHold = async () => {
+    const mutation = beginMutation(); if (!mutation) return;
     try {
-      const snap = await simHold('SIM-AI-202', simSelectedSeats, simUserId);
+      const snap = await request('simulation', options => simHold('SIM-AI-202', simSelectedSeats, simUserId, options));
       setSimSnapshots(snap);
-      const events = await simGetEvents();
+      const events = await request('events', options => simGetEvents(options));
       setSimEvents(events || []);
     } catch (err) {
-      console.error(err);
-    }
+      mutationError(err);
+    } finally { finishMutation(mutation); }
   };
 
   const handleSimBook = async () => {
+    const mutation = beginMutation(); if (!mutation) return;
     try {
-      const snap = await simBook('SIM-AI-202', simSelectedSeats, simPassengerName, simUserId, simFareType);
+      const snap = await request('simulation', options => simBook('SIM-AI-202', simSelectedSeats, simPassengerName, simUserId, simFareType, options));
       setSimSnapshots(snap);
-      const events = await simGetEvents();
+      const events = await request('events', options => simGetEvents(options));
       setSimEvents(events || []);
     } catch (err) {
-      console.error(err);
-    }
+      mutationError(err);
+    } finally { finishMutation(mutation); }
   };
 
   const handleSimCancel = async (bookingId) => {
+    const mutation = beginMutation(); if (!mutation) return;
     try {
-      const snap = await simCancel(bookingId, simCancelHours);
+      const snap = await request('simulation', options => simCancel(bookingId, simCancelHours, options));
       setSimSnapshots(snap);
-      const events = await simGetEvents();
+      const events = await request('events', options => simGetEvents(options));
       setSimEvents(events || []);
     } catch (err) {
-      console.error(err);
-    }
+      mutationError(err);
+    } finally { finishMutation(mutation); }
   };
 
   const handleSimExpire = async () => {
+    const mutation = beginMutation(); if (!mutation) return;
     try {
-      const snap = await simExpire('SIM-AI-202');
+      const snap = await request('simulation', options => simExpire('SIM-AI-202', options));
       setSimSnapshots(snap);
-      const events = await simGetEvents();
+      const events = await request('events', options => simGetEvents(options));
       setSimEvents(events || []);
     } catch (err) {
-      console.error(err);
-    }
+      mutationError(err);
+    } finally { finishMutation(mutation); }
   };
+
+  useLayoutEffect(() => {
+    latest.current = { flightId: selectedFlight?.flightId, userId: currentUserId, loadFlightSeats, loadUserBookings };
+  });
 
   const formatTime = (seconds) => {
     const m = Math.floor(seconds / 60);
@@ -383,17 +452,21 @@ export default function AirlinePage() {
   return (
     <LldPage module="airline" title="Airline Reservation System" icon="✈️" tabs={TABS}>
       {(activeTab) => (
-        <>
+        <div className="airline-workspace">
+          <WorkspaceScope tab={activeTab} onEnter={enterWorkspace} onLeave={leaveWorkspace} />
+          {(readError || needsRefresh) && <div role="alert"><p>{readError || 'Refresh current state before continuing. Server work may have completed.'}</p></div>}
+          <button type="button" disabled={pending} onClick={refreshCurrentState}>Refresh current state</button>
+          {pending && <p role="status">Request pending…</p>}
           {/* Passenger switcher — drives the Flights and Bookings tabs, so it is shown on those */}
           {activeTab !== 'simulation' && (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
               <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)' }}>Multi-Seat Locks, Hold TTL & Strategy Refunds</p>
               <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, maxWidth: '100%', background: 'var(--bg-primary)', padding: '6px 12px', borderRadius: 8, border: '1px solid var(--border-primary)' }}>
                 <label htmlFor="airline-passenger" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Passenger User:</label>
-                <select
+                <select disabled={pending}
                   id="airline-passenger"
                   value={currentUserId}
-                  onChange={(e) => setCurrentUserId(e.target.value)}
+                  onChange={(e) => { clearCheckout(); setUserBookings([]); setCurrentUserId(e.target.value); }}
                   style={{ minWidth: 0, maxWidth: '100%', background: 'transparent', color: 'var(--text-primary)', border: 'none', fontWeight: 600, fontSize: 13, cursor: 'pointer' }}
                 >
                   <option value="user-alice" style={{ background: 'var(--bg-secondary)' }}>Alice Vance (user-alice)</option>
@@ -418,21 +491,21 @@ export default function AirlinePage() {
             <div>
               {/* Search Bar */}
               <form onSubmit={handleSearch} style={{ display: 'flex', gap: 12, marginBottom: 24, background: 'var(--bg-secondary)', padding: 16, borderRadius: 12, border: '1px solid var(--border-primary)', flexWrap: 'wrap' }}>
-                <input
+                <input disabled={pending}
                   type="text"
-                  placeholder="From (e.g. DEL)"
+                  aria-label="Departure airport" placeholder="From (e.g. DEL)"
                   value={searchSource}
                   onChange={e => setSearchSource(e.target.value)}
                   style={{ flex: 1, padding: '10px 14px', borderRadius: 8, background: 'var(--bg-primary)', border: '1px solid var(--border-primary)', color: 'var(--text-primary)', fontSize: 13 }}
                 />
-                <input
+                <input disabled={pending}
                   type="text"
-                  placeholder="To (e.g. BOM)"
+                  aria-label="Arrival airport" placeholder="To (e.g. BOM)"
                   value={searchDestination}
                   onChange={e => setSearchDestination(e.target.value)}
                   style={{ flex: 1, padding: '10px 14px', borderRadius: 8, background: 'var(--bg-primary)', border: '1px solid var(--border-primary)', color: 'var(--text-primary)', fontSize: 13 }}
                 />
-                <button type="submit" style={{ padding: '10px 20px', background: '#0284c7', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>
+                <button type="submit" disabled={pending || needsRefresh} style={{ padding: '10px 20px', background: 'var(--accent-solid)', color: 'var(--on-status-solid)', border: 'none', borderRadius: 8, fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>
                   Search Flights
                 </button>
               </form>
@@ -444,12 +517,14 @@ export default function AirlinePage() {
                   {flights.map(f => {
                     const isSelected = selectedFlight?.flightId === f.flightId;
                     return (
-                      <div
+                      <button
+                        type="button" disabled={pending}
+                        aria-pressed={isSelected}
                         key={f.flightId}
-                        onClick={() => setSelectedFlight(f)}
+                        onClick={() => { clearCheckout(); setSeats([]); setSelectedFlight(f); }}
                         style={{
                           background: isSelected ? 'rgba(2,132,199,0.15)' : 'var(--bg-secondary)',
-                          border: `1px solid ${isSelected ? '#0284c7' : 'var(--border-primary)'}`,
+                          border: `1px solid ${isSelected ? 'var(--accent-solid)' : 'var(--border-primary)'}`,
                           borderRadius: 12,
                           padding: 16,
                           cursor: 'pointer',
@@ -457,26 +532,26 @@ export default function AirlinePage() {
                         }}
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                          <span style={{ fontWeight: 800, fontSize: 16, color: '#38bdf8' }}>{f.flightNumber}</span>
+                          <span style={{ fontWeight: 800, fontSize: 16, color: 'var(--accent)' }}>{f.flightNumber}</span>
                           <span style={{ fontSize: 11, background: 'var(--bg-primary)', padding: '2px 8px', borderRadius: 6, color: 'var(--text-secondary)' }}>
                             {f.aircraft?.model}
                           </span>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 14, fontWeight: 700 }}>
                           <span>{f.source} ➔ {f.destination}</span>
-                          <span style={{ color: '#34d399', fontSize: 12 }}>{f.availableSeatsCount} Seats Left</span>
+                          <span style={{ color: 'var(--success)', fontSize: 12 }}>{f.availableSeatsCount} Seats Left</span>
                         </div>
                         <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 4 }}>
                           Departure: {new Date(f.departureTime).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}
                         </div>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
 
                 {/* Aircraft Cabin Seat Map */}
                 <div style={{ background: 'var(--bg-secondary)', borderRadius: 12, border: '1px solid var(--border-primary)', padding: 24 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+                  <div className="airline-sim-heading" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
                     <div>
                       <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>
                         Aircraft Seat Map ({selectedFlight?.flightNumber})
@@ -486,48 +561,50 @@ export default function AirlinePage() {
 
                     {/* Hold Timer Badge */}
                     {holdTimer > 0 && (
-                      <div style={{ background: 'rgba(234,179,8,0.15)', border: '1px solid #eab308', padding: '6px 14px', borderRadius: 8, color: '#eab308', fontWeight: 800, fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>
-                        ⏱ Hold Time Remaining: {formatTime(holdTimer)}
+                      <div style={{ background: 'rgba(234,179,8,0.15)', border: '1px solid #eab308', padding: '6px 14px', borderRadius: 8, color: 'var(--warning)', fontWeight: 800, fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>
+                        ⏱ Estimated Hold Time Remaining: {formatTime(holdTimer)}
                       </div>
                     )}
                   </div>
 
                   {/* Seat Legend */}
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginBottom: 20, fontSize: 11, color: 'var(--text-secondary)' }}>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 12, height: 12, background: '#10b981', borderRadius: 3 }}></span> Available</span>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 12, height: 12, background: '#a855f7', borderRadius: 3 }}></span> Selected</span>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 12, height: 12, background: '#eab308', borderRadius: 3 }}></span> Held</span>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 12, height: 12, background: '#ef4444', borderRadius: 3 }}></span> Booked</span>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 12, height: 12, background: 'var(--success-solid)', color: 'var(--on-status-solid)', borderRadius: 3 }}></span> Available</span>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 12, height: 12, background: 'var(--accent-solid)', borderRadius: 3 }}></span> Selected</span>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 12, height: 12, background: 'var(--warning-solid)', color: 'var(--on-status-solid)', borderRadius: 3 }}></span> Held</span>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 12, height: 12, background: 'var(--danger-solid)', color: 'var(--on-status-solid)', borderRadius: 3 }}></span> Booked</span>
                   </div>
 
                   {/* Cabin Layout */}
-                  <div style={{ background: 'var(--bg-primary)', padding: 24, borderRadius: 14, border: '1px solid var(--border-primary)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+                  <div className="airline-cabin-scroll" style={{ background: 'var(--bg-primary)', padding: 24, borderRadius: 14, border: '1px solid var(--border-primary)', display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 10 }}>
                     <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 6 }}>✈️ Front of Aircraft (Cockpit)</div>
 
                     {/* Seats Grid */}
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 44px)', gap: 8, justifyContent: 'center' }}>
+                    <div className="airline-seat-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 44px)', gap: 8, justifyContent: 'center' }}>
                       {seats.map(seat => {
                         const isSelected = selectedSeats.includes(seat.seatNumber);
                         const isHeld = seat.status === 'HELD';
                         const isBooked = seat.status === 'BOOKED';
 
-                        let bg = '#10b981';
-                        if (isBooked) bg = '#ef4444';
-                        else if (isHeld) bg = '#eab308';
-                        else if (isSelected) bg = '#a855f7';
+                        let bg = 'var(--success-solid)';
+                        if (isBooked) bg = 'var(--danger-solid)';
+                        else if (isHeld) bg = 'var(--warning-solid)';
+                        else if (isSelected) bg = 'var(--accent-solid)';
 
                         return (
                           <button
                             key={seat.seatNumber}
                             onClick={() => handleSeatClick(seat)}
-                            disabled={isBooked || (isHeld && !heldSeats.includes(seat.seatNumber))}
+                            aria-label={'Seat ' + seat.seatNumber + ', ' + seat.status + ', ₹' + seat.basePrice}
+                            aria-pressed={isSelected}
+                            disabled={pending || needsRefresh || heldSeats.length > 0 || isBooked || (isHeld && !heldSeats.includes(seat.seatNumber))}
                             style={{
                               width: 44,
                               height: 44,
                               borderRadius: 6,
                               border: isSelected ? '2px solid #fff' : 'none',
                               background: bg,
-                              color: '#fff',
+                              color: 'var(--on-status-solid)',
                               fontWeight: 800,
                               fontSize: 11,
                               cursor: isBooked ? 'not-allowed' : 'pointer',
@@ -540,7 +617,7 @@ export default function AirlinePage() {
                             }}
                           >
                             <span>{seat.seatNumber}</span>
-                            <span style={{ fontSize: 8, opacity: 0.8 }}>₹{(seat.basePrice / 1000).toFixed(0)}k</span>
+                            <span style={{ fontSize: 8 }}>₹{(seat.basePrice / 1000).toFixed(0)}k</span>
                           </button>
                         );
                       })}
@@ -552,12 +629,12 @@ export default function AirlinePage() {
                     {heldSeats.length === 0 ? (
                       <button
                         onClick={handleHoldSeats}
-                        disabled={selectedSeats.length === 0}
+                        disabled={pending || needsRefresh || selectedSeats.length === 0}
                         style={{
                           width: '100%',
                           padding: '12px',
                           borderRadius: 8,
-                          background: selectedSeats.length > 0 ? '#0284c7' : 'var(--border-primary)',
+                          background: selectedSeats.length > 0 ? 'var(--accent-solid)' : 'var(--border-primary)',
                           color: selectedSeats.length > 0 ? '#fff' : 'var(--text-muted)',
                           border: 'none',
                           fontWeight: 700,
@@ -569,14 +646,14 @@ export default function AirlinePage() {
                       </button>
                     ) : (
                       <form onSubmit={handleBookFlight} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                        <div style={{ fontSize: 13, fontWeight: 700, color: '#38bdf8' }}>
+                        <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--accent)' }}>
                           Passenger Information ({heldSeats.length} Passenger(s)):
                         </div>
                         {passengers.map((p, idx) => (
-                          <div key={idx} style={{ display: 'flex', gap: 8 }}>
-                            <input
+                          <div className="airline-passenger-row" key={idx} style={{ display: 'flex', gap: 8 }}>
+                            <input disabled={pending}
                               type="text"
-                              placeholder="Full Name"
+                              aria-label={"Passenger " + (idx + 1) + " full name"} placeholder="Full Name"
                               value={p.name}
                               onChange={e => {
                                 const updated = [...passengers];
@@ -586,9 +663,9 @@ export default function AirlinePage() {
                               required
                               style={{ flex: 1, padding: '8px 12px', borderRadius: 6, background: 'var(--bg-primary)', border: '1px solid var(--border-primary)', color: 'var(--text-primary)', fontSize: 12 }}
                             />
-                            <input
+                            <input disabled={pending}
                               type="text"
-                              placeholder="Passport / ID"
+                              aria-label={"Passenger " + (idx + 1) + " passport or ID"} placeholder="Passport / ID"
                               value={p.passportOrId}
                               onChange={e => {
                                 const updated = [...passengers];
@@ -598,16 +675,16 @@ export default function AirlinePage() {
                               required
                               style={{ width: 120, padding: '8px 12px', borderRadius: 6, background: 'var(--bg-primary)', border: '1px solid var(--border-primary)', color: 'var(--text-primary)', fontSize: 12 }}
                             />
-                            <span style={{ alignSelf: 'center', fontWeight: 800, color: '#a855f7', fontSize: 12 }}>
+                            <span style={{ alignSelf: 'center', fontWeight: 800, color: 'var(--accent)', fontSize: 12 }}>
                               {heldSeats[idx]}
                             </span>
                           </div>
                         ))}
                         <button
-                          type="submit"
-                          style={{ padding: '12px', borderRadius: 8, background: '#10b981', color: '#fff', border: 'none', fontWeight: 800, fontSize: 14, cursor: 'pointer', marginTop: 6 }}
+                          type="submit" disabled={pending || needsRefresh}
+                          style={{ padding: '12px', borderRadius: 8, background: 'var(--success-solid)', color: 'var(--on-status-solid)', border: 'none', fontWeight: 800, fontSize: 14, cursor: 'pointer', marginTop: 6 }}
                         >
-                          Confirm & Pay (Total: ₹{heldSeats.length * 4500})
+                          Confirm & Pay (Total: ₹{seats.filter(seat => heldSeats.includes(seat.seatNumber)).reduce((total, seat) => total + seat.basePrice, 0)})
                         </button>
                       </form>
                     )}
@@ -635,11 +712,11 @@ export default function AirlinePage() {
                   {userBookings.map(b => {
                     const isCancelled = b.status === 'CANCELLED' || b.status === 'REFUNDED';
                     return (
-                      <div key={b.bookingId} style={{ background: 'var(--bg-primary)', border: '1px solid var(--border-primary)', borderRadius: 10, padding: 18, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <div className="airline-booking-card" key={b.bookingId} style={{ background: 'var(--bg-primary)', border: '1px solid var(--border-primary)', borderRadius: 10, padding: 18, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                            <span style={{ fontWeight: 800, fontSize: 16, color: '#38bdf8' }}>{b.bookingId}</span>
-                            <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 6, background: isCancelled ? '#ef4444' : '#10b981', color: '#fff', fontWeight: 700 }}>
+                          <div style={{ display: 'flex', alignItems: 'stretch', gap: 10 }}>
+                            <span style={{ fontWeight: 800, fontSize: 16, color: 'var(--accent)' }}>{b.bookingId}</span>
+                            <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 6, background: isCancelled ? 'var(--danger-solid)' : 'var(--success-solid)', color: 'var(--on-status-solid)', fontWeight: 700 }}>
                               {b.status}
                             </span>
                           </div>
@@ -650,7 +727,7 @@ export default function AirlinePage() {
                             Passengers: {b.passengers?.map(p => p.name).join(', ')} · Total: ₹{b.totalAmount?.toFixed(2)}
                           </div>
                           {b.refundAmount > 0 && (
-                            <div style={{ fontSize: 11, color: '#34d399', fontWeight: 600, marginTop: 4 }}>
+                            <div style={{ fontSize: 11, color: 'var(--success)', fontWeight: 600, marginTop: 4 }}>
                               ✓ Refunded Amount: ₹{b.refundAmount?.toFixed(2)}
                             </div>
                           )}
@@ -658,8 +735,8 @@ export default function AirlinePage() {
 
                         {!isCancelled && (
                           <button
-                            onClick={() => handleCancelBooking(b.bookingId)}
-                            style={{ padding: '8px 16px', borderRadius: 6, background: '#ef4444', color: '#fff', border: 'none', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}
+                            disabled={pending || needsRefresh} onClick={() => handleCancelBooking(b.bookingId)}
+                            style={{ padding: '8px 16px', borderRadius: 6, background: 'var(--danger-solid)', color: 'var(--on-status-solid)', border: 'none', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}
                           >
                             Cancel Booking
                           </button>
@@ -677,11 +754,11 @@ export default function AirlinePage() {
           {/* =================================================================== */}
           {activeTab === 'simulation' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-              <ResetOnEnter onEnter={handleSimReset} />
+
               <div style={{ background: 'var(--bg-secondary)', borderRadius: 12, border: '1px solid var(--border-primary)', padding: 20 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+                <div className="airline-sim-heading" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
                   <div>
-                    <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: '#38bdf8' }}>
+                    <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: 'var(--accent)' }}>
                       🕹️ Concurrency & Seat Collision Simulation
                     </h2>
                     <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
@@ -690,8 +767,8 @@ export default function AirlinePage() {
                   </div>
                   <button
                     onClick={handleSimReset}
-                    disabled={simLoading}
-                    style={{ padding: '8px 16px', borderRadius: 8, background: '#334155', color: '#fff', border: 'none', fontWeight: 600, fontSize: 12, cursor: 'pointer' }}
+                    disabled={pending || needsRefresh || simLoading}
+                    style={{ padding: '8px 16px', borderRadius: 8, background: '#334155', color: 'var(--on-status-solid)', border: 'none', fontWeight: 600, fontSize: 12, cursor: 'pointer' }}
                   >
                     🔄 Reset Simulation
                   </button>
@@ -707,7 +784,7 @@ export default function AirlinePage() {
                         style={{
                           width: 22, height: 22, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
                           fontSize: 10, fontWeight: 800,
-                          background: i < simStep ? '#10b981' : i === simStep ? '#0284c7' : 'var(--bg-secondary)',
+                          background: i < simStep ? 'var(--success-solid)' : i === simStep ? 'var(--accent-solid)' : 'var(--bg-secondary)',
                           color: i <= simStep ? '#fff' : 'var(--text-muted)',
                           border: i === simStep ? '2px solid #38bdf8' : '1px solid var(--border-primary)',
                         }}
@@ -729,18 +806,18 @@ export default function AirlinePage() {
                       </div>
                       <button
                         onClick={runGuidedStep}
-                        disabled={simGuidedBusy}
+                        disabled={pending || needsRefresh || simGuidedBusy}
                         style={{
                           padding: '10px 20px', borderRadius: 8, border: 'none', fontWeight: 800, fontSize: 13,
-                          background: '#0284c7',
-                          color: '#fff', cursor: simGuidedBusy ? 'wait' : 'pointer', opacity: simGuidedBusy ? 0.6 : 1,
+                          background: 'var(--accent-solid)',
+                          color: 'var(--on-status-solid)', cursor: simGuidedBusy ? 'wait' : 'pointer', opacity: simGuidedBusy ? 0.6 : 1,
                         }}
                       >
                         {simGuidedBusy ? 'Running…' : simStep === 0 ? '▶ Start Walkthrough' : `▶ Run Step ${simStep + 1}`}
                       </button>
                     </>
                   ) : (
-                    <div style={{ fontSize: 13, fontWeight: 700, color: '#10b981' }}>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--success)' }}>
                       ✓ Walkthrough complete — inspect the cabin, HUD and event log below, or Reset to run it again.
                     </div>
                   )}
@@ -748,7 +825,7 @@ export default function AirlinePage() {
 
                 {/* Live Telemetry HUD */}
                 {simSnapshots?.flights?.[0] && (() => {
-                  const cabinSeats = simSnapshots.flights[0].seats || [];
+                  const cabinSeats = simSnapshots.flights[0].allSeats || [];
                   const available = cabinSeats.filter(s => s.status === 'AVAILABLE').length;
                   const held = cabinSeats.filter(s => s.status === 'HELD').length;
                   const booked = cabinSeats.filter(s => s.status === 'BOOKED').length;
@@ -757,12 +834,12 @@ export default function AirlinePage() {
                   return (
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 10, marginBottom: 20 }}>
                       {[
-                        { label: 'Available', value: available, color: '#10b981' },
-                        { label: 'Held', value: held, color: '#eab308' },
-                        { label: 'Booked', value: booked, color: '#ef4444' },
-                        { label: 'Collisions Blocked', value: collisions, color: '#f87171' },
-                        { label: 'Total Events', value: simEvents.length, color: '#38bdf8' },
-                        { label: 'Last Event', value: lastEvent ? lastEvent.type.replaceAll('_', ' ') : '—', color: '#a855f7', small: true },
+                        { label: 'Available', value: available, color: 'var(--success)' },
+                        { label: 'Held', value: held, color: 'var(--warning)' },
+                        { label: 'Booked', value: booked, color: 'var(--danger)' },
+                        { label: 'Collisions Blocked', value: collisions, color: 'var(--danger)' },
+                        { label: 'Total Events', value: simEvents.length, color: 'var(--accent)' },
+                        { label: 'Last Event', value: lastEvent ? lastEvent.type.replaceAll('_', ' ') : '—', color: 'var(--accent)', small: true },
                       ].map(tile => (
                         <div key={tile.label} style={{ background: 'var(--bg-primary)', border: '1px solid var(--border-primary)', borderRadius: 10, padding: '10px 12px', textAlign: 'center' }}>
                           <div style={{ fontSize: tile.small ? 12 : 20, fontWeight: 800, color: tile.color }}>{tile.value}</div>
@@ -778,13 +855,13 @@ export default function AirlinePage() {
                   Manual Sandbox Controls
                 </div>
                 {/* Simulation Controls Panel */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16, background: 'var(--bg-primary)', padding: 16, borderRadius: 10, marginBottom: 20 }}>
+                <div className="airline-sim-controls" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16, background: 'var(--bg-primary)', padding: 16, borderRadius: 10, marginBottom: 20 }}>
                   {/* 1. Hold Seats Collision */}
                   <div>
-                    <div style={{ fontSize: 12, fontWeight: 700, color: '#eab308', marginBottom: 8 }}>1. Trigger Seat Hold / Race Collision</div>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--warning)', marginBottom: 8 }}>1. Trigger Seat Hold / Race Collision</div>
                     <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
-                      <select
-                        value={simUserId}
+                      <select disabled={pending}
+                        aria-label="Sandbox passenger" value={simUserId}
                         onChange={e => setSimUserId(e.target.value)}
                         style={{ flex: 1, padding: 6, borderRadius: 6, background: 'var(--bg-secondary)', border: '1px solid var(--border-primary)', color: 'var(--text-primary)', fontSize: 11 }}
                       >
@@ -792,17 +869,17 @@ export default function AirlinePage() {
                         <option value="Sim-Bob">Bob (Thread B)</option>
                         <option value="Sim-Charlie">Charlie (Thread C)</option>
                       </select>
-                      <input
+                      <input disabled={pending}
                         type="text"
                         placeholder="Seats (e.g. 12A,12B)"
-                        value={simSelectedSeats.join(',')}
+                        aria-label="Sandbox seats" value={simSelectedSeats.join(',')}
                         onChange={e => setSimSelectedSeats(e.target.value.split(',').map(s => s.trim()).filter(Boolean))}
                         style={{ width: 110, padding: 6, borderRadius: 6, background: 'var(--bg-secondary)', border: '1px solid var(--border-primary)', color: 'var(--text-primary)', fontSize: 11 }}
                       />
                     </div>
                     <div style={{ marginBottom: 8 }}>
-                      <select
-                        value={simFareType}
+                      <select disabled={pending}
+                        aria-label="Sandbox fare type" value={simFareType}
                         onChange={e => setSimFareType(e.target.value)}
                         title="Which RefundPolicy governs a future cancellation of this booking"
                         style={{ width: '100%', padding: 6, borderRadius: 6, background: 'var(--bg-secondary)', border: '1px solid var(--border-primary)', color: 'var(--text-primary)', fontSize: 11 }}
@@ -813,14 +890,14 @@ export default function AirlinePage() {
                     </div>
                     <div style={{ display: 'flex', gap: 6 }}>
                       <button
-                        onClick={handleSimHold}
-                        style={{ flex: 1, padding: '6px', borderRadius: 6, background: '#0284c7', color: '#fff', border: 'none', fontWeight: 600, fontSize: 11, cursor: 'pointer' }}
+                        disabled={pending || needsRefresh} onClick={handleSimHold}
+                        style={{ flex: 1, padding: '6px', borderRadius: 6, background: 'var(--accent-solid)', color: 'var(--on-status-solid)', border: 'none', fontWeight: 600, fontSize: 11, cursor: 'pointer' }}
                       >
                         Hold Seats
                       </button>
                       <button
-                        onClick={handleSimBook}
-                        style={{ flex: 1, padding: '6px', borderRadius: 6, background: '#10b981', color: '#fff', border: 'none', fontWeight: 600, fontSize: 11, cursor: 'pointer' }}
+                        disabled={pending || needsRefresh} onClick={handleSimBook}
+                        style={{ flex: 1, padding: '6px', borderRadius: 6, background: 'var(--success-solid)', color: 'var(--on-status-solid)', border: 'none', fontWeight: 600, fontSize: 11, cursor: 'pointer' }}
                       >
                         Commit Booking
                       </button>
@@ -829,13 +906,13 @@ export default function AirlinePage() {
 
                   {/* 2. Hold TTL Expiration Test */}
                   <div>
-                    <div style={{ fontSize: 12, fontWeight: 700, color: '#ef4444', marginBottom: 8 }}>2. Force Hold Expiry (TTL)</div>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--danger)', marginBottom: 8 }}>2. Force Hold Expiry (TTL)</div>
                     <p style={{ fontSize: 11, color: 'var(--text-secondary)', margin: '0 0 8px 0' }}>
                       Simulates background TTL cleanup reverting all uncommitted HELD seats back to AVAILABLE.
                     </p>
                     <button
-                      onClick={handleSimExpire}
-                      style={{ width: '100%', padding: '6px', borderRadius: 6, background: '#ef4444', color: '#fff', border: 'none', fontWeight: 600, fontSize: 11, cursor: 'pointer' }}
+                      disabled={pending || needsRefresh} onClick={handleSimExpire}
+                      style={{ width: '100%', padding: '6px', borderRadius: 6, background: 'var(--danger-solid)', color: 'var(--on-status-solid)', border: 'none', fontWeight: 600, fontSize: 11, cursor: 'pointer' }}
                     >
                       Trigger Stale Hold Expiration
                     </button>
@@ -843,13 +920,13 @@ export default function AirlinePage() {
 
                   {/* 3. Fare-Aware Cancellation Refund */}
                   <div>
-                    <div style={{ fontSize: 12, fontWeight: 700, color: '#a855f7', marginBottom: 8 }}>3. Test Fare-Aware Refund Policy</div>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)', marginBottom: 8 }}>3. Test Fare-Aware Refund Policy</div>
                     <p style={{ fontSize: 10, color: 'var(--text-secondary)', margin: '0 0 8px 0' }}>
                       Same notice window, different result: FLEXIBLE follows the tiered schedule, BASIC always refunds ₹0.
                     </p>
                     <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
-                      <select
-                        value={simCancelHours}
+                      <select disabled={pending}
+                        aria-label="Cancellation notice" value={simCancelHours}
                         onChange={e => setSimCancelHours(parseInt(e.target.value))}
                         style={{ flex: 1, padding: 6, borderRadius: 6, background: 'var(--bg-secondary)', border: '1px solid var(--border-primary)', color: 'var(--text-primary)', fontSize: 11 }}
                       >
@@ -861,8 +938,8 @@ export default function AirlinePage() {
                     {simSnapshots?.bookings?.filter(b => b.status === 'CONFIRMED').map(b => (
                       <button
                         key={b.bookingId}
-                        onClick={() => handleSimCancel(b.bookingId)}
-                        style={{ width: '100%', padding: '4px 8px', borderRadius: 4, background: '#a855f7', color: '#fff', border: 'none', fontSize: 10, cursor: 'pointer', fontWeight: 600, marginTop: 4 }}
+                        disabled={pending || needsRefresh} onClick={() => handleSimCancel(b.bookingId)}
+                        style={{ width: '100%', padding: '4px 8px', borderRadius: 4, background: 'var(--accent-solid)', color: 'var(--on-status-solid)', border: 'none', fontSize: 10, cursor: 'pointer', fontWeight: 600, marginTop: 4 }}
                       >
                         Cancel {b.bookingId} ({b.fareType}) at T-{simCancelHours}h
                       </button>
@@ -873,17 +950,17 @@ export default function AirlinePage() {
                 {/* 2D Aircraft Cabin Visualizer & Log */}
                 <div className="responsive-two-col-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
                   {/* Aircraft Cabin */}
-                  <div style={{ background: 'var(--bg-primary)', padding: 16, borderRadius: 10, border: '1px solid var(--border-primary)' }}>
+                  <div className="airline-cabin-scroll" style={{ background: 'var(--bg-primary)', padding: 16, borderRadius: 10, border: '1px solid var(--border-primary)' }}>
                     <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 12 }}>
                       ✈️ Boeing 737 Simulation Cabin (AI202)
                     </div>
 
                     {simSnapshots?.flights?.[0] && (
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 36px)', gap: 6, justifyContent: 'center' }}>
-                        {simSnapshots.flights[0].seats?.map(seat => {
-                          let bg = '#10b981';
-                          if (seat.status === 'BOOKED') bg = '#ef4444';
-                          else if (seat.status === 'HELD') bg = '#eab308';
+                      <div className="airline-seat-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 36px)', gap: 6, justifyContent: 'center' }}>
+                        {simSnapshots.flights[0].allSeats?.map(seat => {
+                          let bg = 'var(--success-solid)';
+                          if (seat.status === 'BOOKED') bg = 'var(--danger-solid)';
+                          else if (seat.status === 'HELD') bg = 'var(--warning-solid)';
 
                           return (
                             <div
@@ -893,7 +970,7 @@ export default function AirlinePage() {
                                 height: 36,
                                 borderRadius: 4,
                                 background: bg,
-                                color: '#fff',
+                                color: 'var(--on-status-solid)',
                                 fontWeight: 800,
                                 fontSize: 10,
                                 display: 'flex',
@@ -911,24 +988,24 @@ export default function AirlinePage() {
                   </div>
 
                   {/* Simulation Event Stream */}
-                  <div style={{ background: 'var(--bg-primary)', padding: 16, borderRadius: 10, border: '1px solid var(--border-primary)', display: 'flex', flexDirection: 'column' }}>
+                  <div className="airline-cabin-scroll" style={{ background: 'var(--bg-primary)', padding: 16, borderRadius: 10, border: '1px solid var(--border-primary)', display: 'flex', flexDirection: 'column' }}>
                     <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 12 }}>
-                      Live Simulation Event Stream ({simEvents.length})
+                      Simulation Event Stream (latest {Math.min(50, simEvents.length)} of {simEvents.length})
                     </div>
                     <div style={{ flex: 1, maxHeight: 300, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      {simEvents.slice().reverse().map(ev => (
+                      {simEvents.slice(-50).reverse().map(ev => (
                         <div key={ev.id} style={{
                           background: 'var(--bg-secondary)',
                           padding: '8px 10px',
                           borderRadius: 6,
-                          borderLeft: `3px solid ${ev.type.includes('COLLISION') || ev.type.includes('FAILED') ? '#ef4444' : '#10b981'}`,
+                          borderLeft: `3px solid ${ev.type.includes('COLLISION') || ev.type.includes('FAILED') ? 'var(--danger-solid)' : 'var(--success-solid)'}`,
                           fontSize: 11
                         }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-secondary)', fontSize: 10 }}>
                             <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{ev.type}</span>
                             <span>{ev.timestamp}</span>
                           </div>
-                          <div style={{ marginTop: 2, color: '#cbd5e1' }}>{ev.description}</div>
+                          <div style={{ marginTop: 2, color: 'var(--text-secondary)' }}>{ev.description}</div>
                         </div>
                       ))}
                     </div>
@@ -937,7 +1014,7 @@ export default function AirlinePage() {
               </div>
             </div>
           )}
-        </>
+        </div>
       )}
     </LldPage>
   );

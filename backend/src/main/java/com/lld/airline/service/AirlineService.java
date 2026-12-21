@@ -188,32 +188,40 @@ public class AirlineService {
             throw new InvalidCancellationException("Booking not found: " + bookingId);
         }
 
-        if (booking.getStatus() == BookingStatus.CANCELLED || booking.getStatus() == BookingStatus.REFUNDED) {
-            throw new InvalidCancellationException("Booking has already been cancelled.");
+        // Use the same sorted seat locks as hold/confirm/release. A stale cancellation
+        // must recheck booking status before it can release seats sold to a later customer.
+        List<java.util.concurrent.locks.ReentrantLock> locks =
+                seatLockManager.lockSeatsInOrder(booking.getFlightId(), booking.getSeatNumbers());
+        try {
+            if (booking.getStatus() == BookingStatus.CANCELLED || booking.getStatus() == BookingStatus.REFUNDED) {
+                throw new InvalidCancellationException("Booking has already been cancelled.");
+            }
+
+            Flight flight = repository.findFlightById(booking.getFlightId());
+            if (flight == null) {
+                throw new FlightNotFoundException("Flight not found for booking: " + booking.getFlightId());
+            }
+
+            LocalDateTime now = LocalDateTime.now();
+            if (now.isAfter(flight.getDepartureTime())) {
+                throw new InvalidCancellationException("Cannot cancel booking for a flight that has already departed.");
+            }
+
+            // Calculate refund via the fare's Strategy — FLEXIBLE bookings get the tiered schedule,
+            // BASIC bookings get nothing back, resolved by RefundPolicyFactory off the booking's fareType.
+            double refund = refundPolicyFactory.forFareType(booking.getFareType())
+                    .calculateRefund(booking, flight.getDepartureTime(), now);
+            booking.setRefundAmount(refund);
+            booking.setStatus(refund > 0 ? BookingStatus.REFUNDED : BookingStatus.CANCELLED);
+            booking.setCancelledAt(java.time.Instant.now());
+
+            // Release seats back to AVAILABLE
+            seatLockManager.releaseSeats(flight.getFlightId(), booking.getSeatNumbers(), flight);
+
+            return booking;
+        } finally {
+            seatLockManager.unlockSeats(locks);
         }
-
-        Flight flight = repository.findFlightById(booking.getFlightId());
-        if (flight == null) {
-            throw new FlightNotFoundException("Flight not found for booking: " + booking.getFlightId());
-        }
-
-        LocalDateTime now = LocalDateTime.now();
-        if (now.isAfter(flight.getDepartureTime())) {
-            throw new InvalidCancellationException("Cannot cancel booking for a flight that has already departed.");
-        }
-
-        // Calculate refund via the fare's Strategy — FLEXIBLE bookings get the tiered schedule,
-        // BASIC bookings get nothing back, resolved by RefundPolicyFactory off the booking's fareType.
-        double refund = refundPolicyFactory.forFareType(booking.getFareType())
-                .calculateRefund(booking, flight.getDepartureTime(), now);
-        booking.setRefundAmount(refund);
-        booking.setStatus(refund > 0 ? BookingStatus.REFUNDED : BookingStatus.CANCELLED);
-        booking.setCancelledAt(java.time.Instant.now());
-
-        // Release seats back to AVAILABLE
-        seatLockManager.releaseSeats(flight.getFlightId(), booking.getSeatNumbers(), flight);
-
-        return booking;
     }
 
     public List<Booking> getUserBookings(String userId) {

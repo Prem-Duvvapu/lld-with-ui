@@ -296,7 +296,7 @@ public class AuctionService {
         if (itemName == null || itemName.isBlank()) {
             throw new InvalidAuctionOperationException("Item name is required");
         }
-        if (startingBid <= 0) {
+        if (!Double.isFinite(startingBid) || startingBid <= 0) {
             throw new InvalidAuctionOperationException("Starting bid must be positive");
         }
         if (durationMinutes <= 0) {
@@ -307,12 +307,21 @@ public class AuctionService {
         }
         BidIncrementPolicy policy = incrementPolicy == null ? BidIncrementPolicy.FIXED : incrementPolicy;
         requireStrategy(policy); // throws InvalidAuctionOperationException if the policy is somehow unregistered
+        if (!Double.isFinite(incrementValue)) {
+            throw new InvalidAuctionOperationException("Increment value must be finite");
+        }
         double incValue = incrementValue > 0 ? incrementValue
                 : (policy == BidIncrementPolicy.PERCENTAGE ? 5.0 : 10.0);
 
         long now = now();
-        long startTime = now + startDelayMinutes * 60_000L;
-        long endTime = startTime + durationMinutes * 60_000L;
+        long startTime;
+        long endTime;
+        try {
+            startTime = Math.addExact(now, Math.multiplyExact(startDelayMinutes, 60_000L));
+            endTime = Math.addExact(startTime, Math.multiplyExact(durationMinutes, 60_000L));
+        } catch (ArithmeticException ex) {
+            throw new InvalidAuctionWindowException("Auction window exceeds the supported time range");
+        }
 
         Auction auction = Auction.builder()
                 .id(repo.nextAuctionId())
@@ -352,7 +361,7 @@ public class AuctionService {
      */
     private Bid doPlaceBid(AuctionRepository repo, AuctionNotifier targetNotifier,
                             long auctionId, long bidderId, double amount) {
-        if (amount <= 0) {
+        if (!Double.isFinite(amount) || amount <= 0) {
             throw new InvalidAuctionOperationException("Bid amount must be positive");
         }
         ReentrantLock lock = lockFor(auctionId);

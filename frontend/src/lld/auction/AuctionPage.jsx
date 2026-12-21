@@ -3,41 +3,47 @@ import LldPage from '../../components/LldPage';
 import { usePolling } from '../../hooks/usePolling';
 import * as api from './api';
 
+function useRequestOwner() {
+  const owner = useRef(null);
+  useEffect(() => { owner.current = new AbortController(); return () => owner.current.abort(); }, []);
+  return useCallback(() => owner.current.signal, []);
+}
+
 const POLICIES = ['FIXED', 'PERCENTAGE'];
 
 const CSS = `
-.auc-app { max-width: 1100px; margin: 0 auto; padding: 20px; }
-.auc-header { text-align: center; margin-bottom: 20px; }
-.auc-header h1 { font-size: 28px; background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-.auc-header p { color: var(--text-muted); font-size: 14px; }
+.auc-app .auc-app { max-width: 1100px; margin: 0 auto; padding: 20px; }
+.auc-app .auc-header { text-align: center; margin-bottom: 20px; }
+.auc-app .auc-header h1 { font-size: 28px; background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.auc-app .auc-header p { color: var(--text-muted); font-size: 14px; }
 
-.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
-.form-card { padding: 20px; background: var(--bg-card); border-radius: 10px; border: 1px solid var(--border-primary); }
-.form-card h2 { margin-bottom: 14px; font-size: 17px; color: var(--info); }
-.form-group { margin-bottom: 12px; }
-.form-group label { display: block; margin-bottom: 4px; font-weight: 600; font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
-.form-group input, .form-group select { width: 100%; padding: 9px 12px; border: 1px solid var(--border-primary); border-radius: 6px; font-size: 14px; background: var(--bg-input); color: var(--text-primary); box-sizing: border-box; transition: border-color 0.2s; }
-.form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.btn-primary { width: 100%; padding: 10px; background: var(--accent-gradient); color: white; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.3s; }
-.btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+.auc-app .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+.auc-app .form-card { padding: 20px; background: var(--bg-card); border-radius: 10px; border: 1px solid var(--border-primary); }
+.auc-app .form-card h2 { margin-bottom: 14px; font-size: 17px; color: var(--info); }
+.auc-app .form-group { margin-bottom: 12px; }
+.auc-app .form-group label { display: block; margin-bottom: 4px; font-weight: 600; font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.auc-app .form-group input, .auc-app .form-group select { width: 100%; padding: 9px 12px; border: 1px solid var(--border-primary); border-radius: 6px; font-size: 14px; background: var(--bg-input); color: var(--text-primary); box-sizing: border-box; transition: border-color 0.2s; }
+.auc-app .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.auc-app .btn-primary { width: 100%; padding: 10px; background: var(--accent-solid-gradient); color: var(--on-accent-solid); border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.3s; }
+.auc-app .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
 
-.auctions-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
-.auction-card { background: var(--bg-card); border-radius: 10px; border: 1px solid var(--border-primary); padding: 16px; cursor: pointer; transition: all 0.2s; }
-.auction-card:hover { border-color: var(--accent); transform: translateY(-2px); }
-.auction-card .detail { display: flex; justify-content: space-between; font-size: 13px; margin-top: 6px; }
-.auction-card .label { color: var(--text-muted); }
+.auc-app .auctions-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.auc-app .auction-card { background: var(--bg-card); border-radius: 10px; border: 1px solid var(--border-primary); padding: 16px; cursor: pointer; transition: all 0.2s; }
+.auc-app .auction-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.auc-app .auction-card .detail { display: flex; justify-content: space-between; font-size: 13px; margin-top: 6px; }
+.auc-app .auction-card .label { color: var(--text-muted); }
 
-.badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
-.badge-pending { background: rgba(255,193,7,0.15); color: #ffc107; }
-.badge-active { background: rgba(40,167,69,0.15); color: #28a745; }
-.badge-closed { background: rgba(108,117,125,0.15); color: #6c757d; }
+.auc-app .badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+.auc-app .badge-pending { background: rgba(255,193,7,0.15); color: #ffc107; }
+.auc-app .badge-active { background: rgba(40,167,69,0.15); color: #28a745; }
+.auc-app .badge-closed { background: rgba(108,117,125,0.15); color: #6c757d; }
 
-.detail-panel { margin-top: 20px; padding: 20px; background: var(--bg-card); border-radius: 10px; border: 1px solid var(--border-primary); }
-.bid-form { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; margin-bottom: 16px; }
-.bid-hint { font-size: 12px; color: var(--text-muted); margin-bottom: 10px; }
+.auc-app .detail-panel { margin-top: 20px; padding: 20px; background: var(--bg-card); border-radius: 10px; border: 1px solid var(--border-primary); }
+.auc-app .bid-form { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; margin-bottom: 16px; }
+.auc-app .bid-hint { font-size: 12px; color: var(--text-muted); margin-bottom: 10px; }
 
-.notif-list { display: flex; flex-direction: column; gap: 6px; max-height: 200px; overflow-y: auto; }
-.notif-item { padding: 8px 12px; border-radius: 8px; font-size: 12px; border-left: 3px solid var(--warning); background: var(--bg-tertiary); }
+.auc-app .notif-list { display: flex; flex-direction: column; gap: 6px; max-height: 200px; overflow-y: auto; }
+.auc-app .notif-item { padding: 8px 12px; border-radius: 8px; font-size: 12px; border-left: 3px solid var(--warning); background: var(--bg-tertiary); }
 
 /* ---- simulation tab ---- */
 @keyframes aucFadeSlideIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
@@ -47,73 +53,85 @@ const CSS = `
 @keyframes aucSpin { to { transform: rotate(360deg); } }
 @keyframes aucShimmer { 0% { background-position: -200px 0; } 100% { background-position: 200px 0; } }
 
-.sim-shell { background: var(--bg-secondary); border: 1px solid var(--border-primary); border-radius: 14px; padding: 22px; }
-.sim-intro { text-align: center; color: var(--text-muted); font-size: 13px; margin-bottom: 18px; line-height: 1.5; max-width: 640px; margin-left: auto; margin-right: auto; }
+.auc-app .sim-shell { background: var(--bg-secondary); border: 1px solid var(--border-primary); border-radius: 14px; padding: 22px; }
+.auc-app .sim-intro { text-align: center; color: var(--text-muted); font-size: 13px; margin-bottom: 18px; line-height: 1.5; max-width: 640px; margin-left: auto; margin-right: auto; }
 
-.stepper { display: flex; align-items: center; justify-content: center; gap: 2px; margin-bottom: 4px; flex-wrap: wrap; }
-.stepper-circle { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; background: var(--bg-tertiary); border: 2px solid var(--border-primary); color: var(--text-muted); transition: all 0.35s ease; flex-shrink: 0; }
-.stepper-circle.active { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 0 0 5px rgba(88, 101, 242, 0.16); transform: scale(1.08); }
-.stepper-circle.done { background: var(--success-solid); border-color: var(--success); color: var(--on-status-solid); }
-.stepper-line { width: 18px; height: 2px; background: var(--border-primary); transition: background 0.35s ease; }
-.stepper-line.done { background: var(--success); }
-.step-caption { text-align: center; margin: 10px 0 18px; min-height: 40px; }
-.step-caption .step-title { font-size: 15px; font-weight: 700; color: var(--text-primary); }
-.step-caption .step-sub { font-size: 12px; color: var(--text-muted); margin-top: 3px; max-width: 520px; margin-left: auto; margin-right: auto; }
+.auc-app .stepper { display: flex; align-items: center; justify-content: center; gap: 2px; margin-bottom: 4px; flex-wrap: wrap; }
+.auc-app .stepper-circle { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; background: var(--bg-tertiary); border: 2px solid var(--border-primary); color: var(--text-muted); transition: all 0.35s ease; flex-shrink: 0; }
+.auc-app .stepper-circle.active { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 0 0 5px rgba(88, 101, 242, 0.16); transform: scale(1.08); }
+.auc-app .stepper-circle.done { background: var(--success-solid); border-color: var(--success); color: var(--on-status-solid); }
+.auc-app .stepper-line { width: 18px; height: 2px; background: var(--border-primary); transition: background 0.35s ease; }
+.auc-app .stepper-line.done { background: var(--success-solid); color: var(--on-status-solid); }
+.auc-app .step-caption { text-align: center; margin: 10px 0 18px; min-height: 40px; }
+.auc-app .step-caption .step-title { font-size: 15px; font-weight: 700; color: var(--text-primary); }
+.auc-app .step-caption .step-sub { font-size: 12px; color: var(--text-muted); margin-top: 3px; max-width: 520px; margin-left: auto; margin-right: auto; }
 
-.sim-panel { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; align-items: start; }
-@media (max-width: 760px) { .sim-panel { grid-template-columns: 1fr; } .form-grid { grid-template-columns: 1fr; } }
+.auc-app .sim-panel { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; align-items: start; }
+@media (max-width: 760px) { .sim-panel { grid-template-columns: 1fr; } .auc-app .form-grid { grid-template-columns: 1fr; } }
 
-.podium-box { background: linear-gradient(160deg, var(--bg-primary) 0%, var(--bg-tertiary) 100%); border: 2px solid var(--accent); border-radius: 14px; padding: 22px; text-align: center; margin-bottom: 16px; position: relative; overflow: hidden; }
-.podium-box .hammer { font-size: 26px; }
-.podium-box .item { font-size: 17px; font-weight: 800; color: var(--text-primary); margin-top: 4px; }
-.podium-box .amount { font-size: 32px; font-weight: 900; color: var(--success); margin: 6px 0; transition: transform 0.2s ease; }
-.podium-box .amount.bump { animation: aucBump 0.5s ease; }
-.podium-box .countdown { font-size: 12.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.podium-box .countdown.urgent { color: var(--danger); font-weight: 700; }
-.podium-box .strategy-tag { display: inline-block; margin-top: 8px; font-size: 10px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: var(--text-muted); background: var(--bg-card); border: 1px solid var(--border-secondary); border-radius: 999px; padding: 3px 10px; }
+.auc-app .podium-box { background: linear-gradient(160deg, var(--bg-primary) 0%, var(--bg-tertiary) 100%); border: 2px solid var(--accent); border-radius: 14px; padding: 22px; text-align: center; margin-bottom: 16px; position: relative; overflow: hidden; }
+.auc-app .podium-box .hammer { font-size: 26px; }
+.auc-app .podium-box .item { font-size: 17px; font-weight: 800; color: var(--text-primary); margin-top: 4px; }
+.auc-app .podium-box .amount { font-size: 32px; font-weight: 900; color: var(--success); margin: 6px 0; transition: transform 0.2s ease; }
+.auc-app .podium-box .amount.bump { animation: aucBump 0.5s ease; }
+.auc-app .podium-box .countdown { font-size: 12.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.auc-app .podium-box .countdown.urgent { color: var(--danger); font-weight: 700; }
+.auc-app .podium-box .strategy-tag { display: inline-block; margin-top: 8px; font-size: 10px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: var(--text-muted); background: var(--bg-card); border: 1px solid var(--border-secondary); border-radius: 999px; padding: 3px 10px; }
 
-.avatar-row { display: flex; gap: 12px; justify-content: center; margin: 14px 0 2px; flex-wrap: wrap; }
-.avatar-chip { background: var(--bg-card); border: 2px solid var(--border-primary); border-radius: 12px; padding: 9px 14px; min-width: 78px; text-align: center; transition: all 0.35s ease; }
-.avatar-chip .av-emoji { font-size: 22px; display: block; }
-.avatar-chip .av-name { font-size: 11px; font-weight: 700; margin-top: 3px; color: var(--text-secondary); }
-.avatar-chip.leading { border-color: var(--success); box-shadow: 0 0 16px rgba(63, 185, 80, 0.4); transform: translateY(-4px) scale(1.06); }
-.avatar-chip.leading .av-name { color: var(--success); }
-.avatar-chip.justOutbid { animation: aucShake 0.5s ease; border-color: var(--danger); }
+.auc-app .avatar-row { display: flex; gap: 12px; justify-content: center; margin: 14px 0 2px; flex-wrap: wrap; }
+.auc-app .avatar-chip { background: var(--bg-card); border: 2px solid var(--border-primary); border-radius: 12px; padding: 9px 14px; min-width: 78px; text-align: center; transition: all 0.35s ease; }
+.auc-app .avatar-chip .av-emoji { font-size: 22px; display: block; }
+.auc-app .avatar-chip .av-name { font-size: 11px; font-weight: 700; margin-top: 3px; color: var(--text-secondary); }
+.auc-app .avatar-chip.leading { border-color: var(--success); box-shadow: 0 0 16px rgba(63, 185, 80, 0.4); transform: translateY(-4px) scale(1.06); }
+.auc-app .avatar-chip.leading .av-name { color: var(--success); }
+.auc-app .avatar-chip.justOutbid { animation: aucShake 0.5s ease; border-color: var(--danger); }
 
-.auc-hud { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 16px 0; }
-.auc-hud-tile { background: var(--bg-tertiary); border-radius: 10px; padding: 12px 10px; text-align: center; border: 1px solid var(--border-secondary); transition: box-shadow 0.3s ease, border-color 0.3s ease, transform 0.2s ease; }
-.auc-hud-tile .num { font-size: 22px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
-.auc-hud-tile .lbl { font-size: 11px; color: var(--text-muted); margin-top: 2px; letter-spacing: 0.2px; }
-.auc-hud-tile.flash { border-color: var(--warning); animation: aucPulseGlow 1.4s ease; }
-.auc-hud-tile.bump .num { animation: aucBump 0.45s ease; }
+.auc-app .auc-hud { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 16px 0; }
+.auc-app .auc-hud-tile { background: var(--bg-tertiary); border-radius: 10px; padding: 12px 10px; text-align: center; border: 1px solid var(--border-secondary); transition: box-shadow 0.3s ease, border-color 0.3s ease, transform 0.2s ease; }
+.auc-app .auc-hud-tile .num { font-size: 22px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+.auc-app .auc-hud-tile .lbl { font-size: 11px; color: var(--text-muted); margin-top: 2px; letter-spacing: 0.2px; }
+.auc-app .auc-hud-tile.flash { border-color: var(--warning); animation: aucPulseGlow 1.4s ease; }
+.auc-app .auc-hud-tile.bump .num { animation: aucBump 0.45s ease; }
 
-.sim-controls { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 14px; }
-.sim-btn { display: inline-flex; align-items: center; gap: 6px; padding: 11px 22px; border-radius: 9px; font-size: 13.5px; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s ease; }
-.sim-btn.primary { background: var(--accent-gradient); color: #fff; box-shadow: 0 3px 10px rgba(88, 101, 242, 0.28); }
-.sim-btn.primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 5px 14px rgba(88, 101, 242, 0.38); }
-.sim-btn.secondary { background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-primary); }
-.sim-btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
-.spinner { width: 13px; height: 13px; border: 2px solid rgba(255, 255, 255, 0.35); border-top-color: #fff; border-radius: 50%; display: inline-block; animation: aucSpin 0.7s linear infinite; }
-.spinner.dark { border-color: rgba(255,255,255,0.15); border-top-color: var(--accent); }
+.auc-app .sim-controls { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 14px; }
+.auc-app .sim-btn { display: inline-flex; align-items: center; gap: 6px; padding: 11px 22px; border-radius: 9px; font-size: 13.5px; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s ease; }
+.auc-app .sim-btn.primary { background: var(--accent-solid-gradient); color: var(--on-accent-solid); box-shadow: 0 3px 10px rgba(88, 101, 242, 0.28); }
+.auc-app .sim-btn.primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 5px 14px rgba(88, 101, 242, 0.38); }
+.auc-app .sim-btn.secondary { background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-primary); }
+.auc-app .sim-btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+.auc-app .spinner { width: 13px; height: 13px; border: 2px solid rgba(255, 255, 255, 0.35); border-top-color: #fff; border-radius: 50%; display: inline-block; animation: aucSpin 0.7s linear infinite; }
+.auc-app .spinner.dark { border-color: rgba(255,255,255,0.15); border-top-color: var(--accent); }
 
-.auc-log { font-size: 12.5px; line-height: 1.6; color: var(--text-secondary); background: var(--bg-tertiary); border-radius: 10px; padding: 12px 16px; margin-top: 10px; white-space: pre-wrap; border-left: 4px solid var(--border-secondary); transition: border-color 0.3s ease, background 0.3s ease; }
-.auc-log.info { border-left-color: var(--info); }
-.auc-log.success { border-left-color: var(--success); }
-.auc-log.error { border-left-color: var(--danger); background: rgba(220, 53, 69, 0.08); }
-.auc-log.warning { border-left-color: var(--warning); background: rgba(255, 193, 7, 0.08); }
+.auc-app .auc-log { font-size: 12.5px; line-height: 1.6; color: var(--text-secondary); background: var(--bg-tertiary); border-radius: 10px; padding: 12px 16px; margin-top: 10px; white-space: pre-wrap; border-left: 4px solid var(--border-secondary); transition: border-color 0.3s ease, background 0.3s ease; }
+.auc-app .auc-log.info { border-left-color: var(--info); }
+.auc-app .auc-log.success { border-left-color: var(--success); }
+.auc-app .auc-log.error { border-left-color: var(--danger); background: rgba(220, 53, 69, 0.08); }
+.auc-app .auc-log.warning { border-left-color: var(--warning); background: rgba(255, 193, 7, 0.08); }
 
-.sim-panel h3.sim-heading { font-size: 13px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--info); margin-bottom: 8px; font-weight: 700; }
-.auc-ladder { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
-.ladder-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-radius: 8px; background: var(--bg-tertiary); font-size: 12.5px; border: 1px solid transparent; animation: aucFadeSlideIn 0.35s ease; }
-.ladder-row.winning { background: rgba(40, 167, 69, 0.12); border-color: var(--success); }
-.ladder-row .amt { font-weight: 700; color: var(--success); font-variant-numeric: tabular-nums; }
-.empty-state { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 10px; color: var(--text-muted); font-size: 12px; text-align: center; background: var(--bg-tertiary); border-radius: 8px; border: 1px dashed var(--border-secondary); }
-.empty-state .es-icon { font-size: 20px; opacity: 0.6; }
+.auc-app .sim-panel h3.sim-heading { font-size: 13px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--info); margin-bottom: 8px; font-weight: 700; }
+.auc-app .auc-ladder { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
+.auc-app .ladder-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-radius: 8px; background: var(--bg-tertiary); font-size: 12.5px; border: 1px solid transparent; animation: aucFadeSlideIn 0.35s ease; }
+.auc-app .ladder-row.winning { background: rgba(40, 167, 69, 0.12); border-color: var(--success); }
+.auc-app .ladder-row .amt { font-weight: 700; color: var(--success); font-variant-numeric: tabular-nums; }
+.auc-app .empty-state { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 10px; color: var(--text-muted); font-size: 12px; text-align: center; background: var(--bg-tertiary); border-radius: 8px; border: 1px dashed var(--border-secondary); }
+.auc-app .empty-state .es-icon { font-size: 20px; opacity: 0.6; }
+
+.auc-app fieldset { border: 0; padding: 0; min-width: 0; width: 100%; }
+.auc-app .auctions-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+.auc-app { overflow-wrap: anywhere; }
+.auc-app input, .auc-app select, .auc-app button { min-height: 44px; }
+.auc-app .badge-pending { background: var(--warning-bg); color: var(--warning); }
+.auc-app .badge-active { background: var(--success-bg); color: var(--success); }
+.auc-app .badge-closed { background: var(--bg-tertiary); color: var(--text-secondary); }
+.auc-app .stepper-circle.active { background: var(--accent-solid); color: var(--on-accent-solid); }
 `;
 
 // ---------------------------------------------------------------- app tab
 
 function SetupSection({ onCreated }) {
+  const signalFor = useRequestOwner();
+  const pending = useRef(false);
+  const [busy, setBusy] = useState(false);
   const [itemName, setItemName] = useState('');
   const [description, setDescription] = useState('');
   const [startingBid, setStartingBid] = useState('');
@@ -128,76 +146,86 @@ function SetupSection({ onCreated }) {
 
   const handleCreateAuction = async (e) => {
     e.preventDefault();
+    if (pending.current) return;
+    pending.current = true; setBusy(true);
+    const signal = signalFor();
     setError(''); setSuccess('');
     try {
       const data = await api.createAuction(itemName, description, parseFloat(startingBid), parseInt(durationMinutes, 10), {
         startDelayMinutes: parseInt(startDelayMinutes || '0', 10),
         incrementPolicy,
         incrementValue: parseFloat(incrementValue),
-      });
+      }, signal);
+      if (signal.aborted) return;
       setSuccess(`Auction "${data.itemName}" created (${data.status})!`);
       setItemName(''); setDescription(''); setStartingBid('');
       if (onCreated) onCreated();
-    } catch (err) { setError(err.message || 'Failed to create auction'); }
+    } catch (err) { if (!signal.aborted) setError(err.message || 'Failed to create auction'); }
+    finally { pending.current = false; if (!signal.aborted) setBusy(false); }
   };
 
   const handleRegisterBidder = async (e) => {
     e.preventDefault();
+    if (pending.current) return;
+    pending.current = true; setBusy(true);
+    const signal = signalFor();
     setError(''); setSuccess('');
     try {
-      const data = await api.registerBidder(name, email);
+      const data = await api.registerBidder(name, email, signal);
+      if (signal.aborted) return;
       setSuccess(`Bidder "${data.name}" registered!`);
-      setName(''); setEmail('');
-    } catch (err) { setError(err.message || 'Failed to register bidder'); }
+      setName(''); setEmail(''); onCreated?.();
+    } catch (err) { if (!signal.aborted) setError(err.message || 'Failed to register bidder'); }
+    finally { pending.current = false; if (!signal.aborted) setBusy(false); }
   };
 
   return (
     <div className="form-grid">
       <div className="form-card">
         <h2>Create Auction</h2>
-        <form onSubmit={handleCreateAuction}>
-          <div className="form-group"><label>Item Name</label>
-            <input type="text" value={itemName} onChange={(e) => setItemName(e.target.value)} placeholder="e.g. Vintage Guitar" required />
+        <form onSubmit={handleCreateAuction}><fieldset disabled={busy}>
+          <div className="form-group"><label htmlFor="auc-setup-1">Item Name</label>
+            <input id="auc-setup-1" type="text" value={itemName} onChange={(e) => setItemName(e.target.value)} placeholder="e.g. Vintage Guitar" required />
           </div>
-          <div className="form-group"><label>Description</label>
-            <input type="text" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Brief description" required />
-          </div>
-          <div className="form-row-2">
-            <div className="form-group"><label>Starting Bid (₹)</label>
-              <input type="number" step="0.01" min="0.01" value={startingBid} onChange={(e) => setStartingBid(e.target.value)} placeholder="e.g. 100" required />
-            </div>
-            <div className="form-group"><label>Duration (minutes)</label>
-              <input type="number" min="1" value={durationMinutes} onChange={(e) => setDurationMinutes(e.target.value)} required />
-            </div>
+          <div className="form-group"><label htmlFor="auc-setup-2">Description</label>
+            <input id="auc-setup-2" type="text" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Brief description" required />
           </div>
           <div className="form-row-2">
-            <div className="form-group"><label>Starts in (minutes, 0 = now)</label>
-              <input type="number" min="0" value={startDelayMinutes} onChange={(e) => setStartDelayMinutes(e.target.value)} />
+            <div className="form-group"><label htmlFor="auc-setup-3">Starting Bid (₹)</label>
+              <input id="auc-setup-3" type="number" step="0.01" min="0.01" value={startingBid} onChange={(e) => setStartingBid(e.target.value)} placeholder="e.g. 100" required />
             </div>
-            <div className="form-group"><label>Increment Policy</label>
-              <select value={incrementPolicy} onChange={(e) => setIncrementPolicy(e.target.value)}>
+            <div className="form-group"><label htmlFor="auc-setup-4">Duration (minutes)</label>
+              <input id="auc-setup-4" type="number" min="1" value={durationMinutes} onChange={(e) => setDurationMinutes(e.target.value)} required />
+            </div>
+          </div>
+          <div className="form-row-2">
+            <div className="form-group"><label htmlFor="auc-setup-5">Starts in (minutes, 0 = now)</label>
+              <input id="auc-setup-5" type="number" min="0" value={startDelayMinutes} onChange={(e) => setStartDelayMinutes(e.target.value)} />
+            </div>
+            <div className="form-group"><label htmlFor="auc-setup-6">Increment Policy</label>
+              <select id="auc-setup-6" value={incrementPolicy} onChange={(e) => setIncrementPolicy(e.target.value)}>
                 {POLICIES.map(p => <option key={p} value={p}>{p}</option>)}
               </select>
             </div>
           </div>
           <div className="form-group">
-            <label>{incrementPolicy === 'PERCENTAGE' ? 'Increment (% of current bid)' : 'Increment (₹ flat amount)'}</label>
-            <input type="number" step="0.01" min="0.01" value={incrementValue} onChange={(e) => setIncrementValue(e.target.value)} />
+            <label htmlFor="auc-setup-7">{incrementPolicy === 'PERCENTAGE' ? 'Increment (% of current bid)' : 'Increment (₹ flat amount)'}</label>
+            <input id="auc-setup-7" type="number" step="0.01" min="0.01" value={incrementValue} onChange={(e) => setIncrementValue(e.target.value)} />
           </div>
           <button type="submit" className="btn-primary">Create Auction</button>
-        </form>
+        </fieldset></form>
       </div>
       <div className="form-card">
         <h2>Register Bidder</h2>
-        <form onSubmit={handleRegisterBidder}>
-          <div className="form-group"><label>Name</label>
-            <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. John Doe" required />
+        <form onSubmit={handleRegisterBidder}><fieldset disabled={busy}>
+          <div className="form-group"><label htmlFor="auc-setup-8">Name</label>
+            <input id="auc-setup-8" type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. John Doe" required />
           </div>
-          <div className="form-group"><label>Email</label>
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="e.g. john@example.com" required />
+          <div className="form-group"><label htmlFor="auc-setup-9">Email</label>
+            <input id="auc-setup-9" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="e.g. john@example.com" required />
           </div>
           <button type="submit" className="btn-primary">Register Bidder</button>
-        </form>
+        </fieldset></form>
       </div>
       {error && <div role="alert" className="error" style={{ gridColumn: '1 / -1' }}>{error}</div>}
       {success && <div className="success" style={{ gridColumn: '1 / -1' }}>{success}</div>}
@@ -213,6 +241,11 @@ function minNextBidHint(auction) {
 }
 
 function AuctionDetail({ auctionId, bidders, onUpdate }) {
+  const signalFor = useRequestOwner();
+  const pending = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [readError, setReadError] = useState('');
+  const readVersion = useRef(0);
   const [auction, setAuction] = useState(null);
   const [bids, setBids] = useState([]);
   const [notifications, setNotifications] = useState([]);
@@ -221,41 +254,52 @@ function AuctionDetail({ auctionId, bidders, onUpdate }) {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  const fetchDetail = useCallback(async () => {
+  const fetchDetail = useCallback(async (signal = signalFor()) => {
+    const version = ++readVersion.current;
     try {
       const [a, b, n] = await Promise.all([
-        api.getAuction(auctionId), api.getBidsForAuction(auctionId), api.getNotifications(),
+        api.getAuction(auctionId, signal), api.getBidsForAuction(auctionId, signal), api.getNotifications(signal),
       ]);
-      setAuction(a); setBids(b);
+      if (signal.aborted || version !== readVersion.current) return;
+      setReadError(''); setAuction(a); setBids(b);
       setNotifications(n.filter(evt => evt.auctionId === auctionId).slice(-10).reverse());
-    } catch { /* transient — next poll retries */ }
-  }, [auctionId]);
+    } catch (err) { if (!signal.aborted && version === readVersion.current) setReadError(err.message || 'Detail unavailable'); throw err; }
+  }, [auctionId, signalFor]);
 
-  useEffect(() => { fetchDetail(); }, [fetchDetail]);
   usePolling(fetchDetail, 3000, [auctionId]);
 
   const handlePlaceBid = async (e) => {
     e.preventDefault();
+    if (pending.current) return; pending.current = true; setBusy(true);
+    const signal = signalFor();
     setError(''); setSuccess('');
     try {
-      const data = await api.placeBid(auctionId, parseInt(bidderId, 10), parseFloat(amount));
-      setSuccess(`Bid of ₹${data.amount} placed!`); setAmount(''); fetchDetail(); if (onUpdate) onUpdate();
-    } catch (err) { setError(err.message || 'Failed to place bid'); }
+      const data = await api.placeBid(auctionId, parseInt(bidderId, 10), parseFloat(amount), signal);
+      if (signal.aborted) return;
+      setSuccess(`Bid of ₹${data.amount} placed!`); setAmount(''); fetchDetail().catch(() => {}); if (onUpdate) onUpdate();
+    } catch (err) { if (!signal.aborted) setError(err.message || 'Failed to place bid'); }
+    finally { pending.current = false; if (!signal.aborted) setBusy(false); }
   };
 
   const handleClose = async () => {
+    if (pending.current) return; pending.current = true; setBusy(true);
+    const signal = signalFor();
     setError('');
     try {
-      await api.closeAuction(auctionId);
-      setSuccess('Auction closed!'); fetchDetail(); if (onUpdate) onUpdate();
-    } catch (err) { setError(err.message || 'Failed to close auction'); }
+      await api.closeAuction(auctionId, signal);
+      if (signal.aborted) return;
+      setSuccess('Auction closed!'); fetchDetail().catch(() => {}); if (onUpdate) onUpdate();
+    } catch (err) { if (!signal.aborted) setError(err.message || 'Failed to close auction'); }
+    finally { pending.current = false; if (!signal.aborted) setBusy(false); }
   };
 
-  if (!auction) return <div className="alert">Loading...</div>;
+  const retry = <div role="alert">{readError}<button onClick={() => fetchDetail().catch(() => {})}>Retry auction details</button></div>;
+  if (!auction) return readError ? retry : <div className="alert">Loading...</div>;
   const hint = minNextBidHint(auction);
 
   return (
     <div className="detail-panel">
+      {readError && retry}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
         <h2>{auction.itemName}</h2>
         <span className={`badge badge-${auction.status.toLowerCase()}`}>{auction.status}</span>
@@ -270,24 +314,24 @@ function AuctionDetail({ auctionId, bidders, onUpdate }) {
       {auction.status === 'ACTIVE' && (
         <>
           <div className="bid-hint">Next bid must be at least <strong>₹{hint?.toFixed(2)}</strong> ({auction.incrementPolicy} strategy).</div>
-          <form className="bid-form" onSubmit={handlePlaceBid}>
+          <form className="bid-form" onSubmit={handlePlaceBid}><fieldset disabled={busy}>
             <div className="form-group" style={{ marginBottom: 0 }}>
-              <label>Bidder</label>
-              <select value={bidderId} onChange={(e) => setBidderId(e.target.value)} required>
+              <label htmlFor="auc-bid-1">Bidder</label>
+              <select id="auc-bid-1" value={bidderId} onChange={(e) => setBidderId(e.target.value)} required>
                 <option value="">Select...</option>
                 {bidders.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
               </select>
             </div>
             <div className="form-group" style={{ marginBottom: 0 }}>
-              <label>Amount (₹)</label>
-              <input type="number" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+              <label htmlFor="auc-bid-2">Amount (₹)</label>
+              <input id="auc-bid-2" type="number" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
             </div>
             <button type="submit" className="btn-primary" style={{ width: 'auto', padding: '10px 20px' }}>Place Bid</button>
-          </form>
+          </fieldset></form>
         </>
       )}
       {auction.status !== 'CLOSED' && (
-        <button className="btn-primary" style={{ width: 'auto', padding: '8px 16px', background: 'var(--danger-solid)', color: 'var(--on-status-solid)', marginBottom: 16 }} onClick={handleClose}>
+        <button className="btn-primary" style={{ width: 'auto', padding: '8px 16px', background: 'var(--danger-solid)', color: 'var(--on-status-solid)', marginBottom: 16 }} disabled={busy} onClick={handleClose}>
           Close Auction
         </button>
       )}
@@ -317,27 +361,32 @@ function AuctionDetail({ auctionId, bidders, onUpdate }) {
 }
 
 function AuctionsView() {
+  const signalFor = useRequestOwner();
+  const [readError, setReadError] = useState('');
+  const readVersion = useRef(0);
   const [auctions, setAuctions] = useState([]);
   const [bidders, setBidders] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const fetchAll = useCallback(async () => {
+  const fetchAll = useCallback(async (signal = signalFor()) => {
+    const version = ++readVersion.current;
     try {
-      const [a, b] = await Promise.all([api.getAllAuctions(), api.getAllBidders()]);
-      setAuctions(a); setBidders(b);
-    } catch { /* transient — next poll retries */ }
-    finally { setLoading(false); }
-  }, []);
+      const [a, b] = await Promise.all([api.getAllAuctions(signal), api.getAllBidders(signal)]);
+      if (signal.aborted || version !== readVersion.current) return;
+      setReadError(''); setAuctions(a); setBidders(b);
+    } catch (err) { if (!signal.aborted && version === readVersion.current) setReadError(err.message || 'Auctions unavailable'); throw err; }
+    finally { if (!signal.aborted) setLoading(false); }
+  }, [signalFor]);
 
-  useEffect(() => { fetchAll(); }, [fetchAll]);
   usePolling(fetchAll, 5000, []);
 
   return (
     <div>
-      <SetupSection onCreated={fetchAll} />
+      <SetupSection onCreated={() => { fetchAll().catch(() => {}); }} />
+      {readError && <div role="alert">{readError}<button onClick={() => fetchAll().catch(() => {})}>Retry auctions</button></div>}
       <h2 style={{ fontSize: 18, color: 'var(--info)', marginBottom: 12 }}>Auctions ({auctions.length})</h2>
-      {loading ? <div className="alert">Loading...</div> : auctions.length === 0 ? <div className="alert">No auctions yet. Create one above.</div> : (
+      {loading ? <div className="alert">Loading...</div> : auctions.length === 0 && readError ? null : auctions.length === 0 ? <div className="alert">No auctions yet. Create one above.</div> : (
         <div className="auctions-grid">
           {auctions.map((a) => (
             <div
@@ -357,7 +406,7 @@ function AuctionsView() {
           ))}
         </div>
       )}
-      {selectedId && <AuctionDetail key={selectedId} auctionId={selectedId} bidders={bidders} onUpdate={fetchAll} />}
+      {selectedId && <AuctionDetail key={selectedId} auctionId={selectedId} bidders={bidders} onUpdate={() => { fetchAll().catch(() => {}); }} />}
     </div>
   );
 }
@@ -410,6 +459,9 @@ function formatCountdown(ms) {
 }
 
 function SimulationTab() {
+  const signalFor = useRequestOwner();
+  const pendingRequest = useRef(false);
+  const controls = useRef(null);
   const [step, setStep] = useState(-1);
   const [snapshot, setSnapshot] = useState({ auctions: [], bidders: [], notifications: [], events: [] });
   const [busy, setBusy] = useState(false);
@@ -430,7 +482,11 @@ function SimulationTab() {
     return () => clearInterval(i);
   }, []);
 
-  const say = (text, type = 'info') => { setLog(text); setLogType(type); };
+  useEffect(() => () => {
+    clearTimeout(flashTimer.current); clearTimeout(bumpTimer.current); clearTimeout(outbidTimer.current);
+  }, []);
+  useEffect(() => { if (step >= 0) controls.current?.querySelector('button')?.focus(); }, [step]);
+  const say = (text, type = 'info') => { if (!signalFor().aborted) { setLog(text); setLogType(type); } };
 
   const triggerFlash = () => {
     setFlash(true);
@@ -454,31 +510,38 @@ function SimulationTab() {
   const closedAuction = () => findAuction(snapshot.auctions, 'Antique Clock');
 
   const doReset = async () => {
+    if (pendingRequest.current) return; pendingRequest.current = true;
+    const signal = signalFor();
     setBusy(true); setRaceResult(null); setLadder([]); setJustOutbid(null);
     try {
-      const snap = await api.simReset();
+      const snap = await api.simReset(signal);
+      if (signal.aborted) return;
       setSnapshot(snap);
       setStep(0);
       say(`Sandbox reset: ${snap.auctions.length} auctions and ${snap.bidders.length} bidders seeded. Tracking "Vintage Guitar" (fixed +₹10 per bid).`, 'success');
     } catch (err) { say(`Reset failed: ${err.message}`, 'error'); }
-    finally { setBusy(false); }
+    finally { pendingRequest.current = false; if (!signal.aborted) setBusy(false); }
   };
 
   const appendLadder = (bidderName, amount) => setLadder(prev => [...prev, { bidderName, amount, at: Date.now() }]);
 
   const doStep = async (n) => {
+    if (pendingRequest.current) return; pendingRequest.current = true;
+    const signal = signalFor();
     setBusy(true);
     try {
       if (n === 1) {
-        const snap = await api.simSnapshot();
-        setSnapshot(snap);
+        const snap = await api.simSnapshot(signal);
+        if (signal.aborted) return;
+      setSnapshot(snap);
         say(`Viewing the sandbox: ${snap.auctions.length} auctions across PENDING / ACTIVE / CLOSED, ${snap.bidders.length} bidders — fully isolated from live data.`, 'info');
       } else if (n === 2) {
         const g = guitar();
         const alice = findBidder(snapshot.bidders, 'Alice');
         const amount = g.currentBid + g.incrementValue;
-        const snap = await api.simPlaceBid(g.id, alice.id, amount, 2);
-        setSnapshot(snap);
+        const snap = await api.simPlaceBid(g.id, alice.id, amount, 2, signal);
+        if (signal.aborted) return;
+      setSnapshot(snap);
         appendLadder('Alice', amount);
         triggerBump();
         say(`Alice opened bidding on "${g.itemName}" at ₹${amount.toFixed(2)} (FixedIncrement: ₹${g.currentBid} + ₹${g.incrementValue}).`, 'success');
@@ -486,8 +549,9 @@ function SimulationTab() {
         const g = guitar();
         const bob = findBidder(snapshot.bidders, 'Bob');
         const amount = g.currentBid + g.incrementValue;
-        const snap = await api.simPlaceBid(g.id, bob.id, amount, 3);
-        setSnapshot(snap);
+        const snap = await api.simPlaceBid(g.id, bob.id, amount, 3, signal);
+        if (signal.aborted) return;
+      setSnapshot(snap);
         appendLadder('Bob', amount);
         triggerFlash(); triggerBump(); triggerOutbid('Alice');
         say(`Bob bid ₹${amount.toFixed(2)}, superseding Alice — AuctionNotifier published an OutbidEvent to the in-app feed and the server log. Alice's notification now appears on the right.`, 'warning');
@@ -495,43 +559,51 @@ function SimulationTab() {
         const g = guitar();
         const alice = findBidder(snapshot.bidders, 'Alice');
         try {
-          await api.simPlaceBid(g.id, alice.id, g.currentBid, 4); // exactly the current bid — must be rejected
+          await api.simPlaceBid(g.id, alice.id, g.currentBid, 4, signal); // exactly the current bid — must be rejected
           say('Unexpected: a too-low bid was accepted (this should not happen).', 'error');
         } catch (err) {
+          if (err.status !== 400 || err.body?.code !== 'BidTooLowException') throw err;
           say(`Rejected as expected: "${err.message}" — BidIncrementStrategy enforces the minimum, not just "any higher number".`, 'error');
         }
-        setSnapshot(await api.simSnapshot());
+        const refreshed = await api.simSnapshot(signal);
+        if (signal.aborted) return;
+        setSnapshot(refreshed);
       } else if (n === 5) {
         const p = pending();
         const c = closedAuction();
         const alice = findBidder(snapshot.bidders, 'Alice');
         const outcomes = [];
-        try { await api.simPlaceBid(p.id, alice.id, p.currentBid + 100, 5); }
-        catch (err) { outcomes.push(`PENDING "${p.itemName}" → ${err.message}`); }
-        try { await api.simPlaceBid(c.id, alice.id, c.currentBid + 100, 5); }
-        catch (err) { outcomes.push(`CLOSED "${c.itemName}" → ${err.message}`); }
+        try { await api.simPlaceBid(p.id, alice.id, p.currentBid + 100, 5, signal); }
+        catch (err) { if (err.body?.code !== 'InvalidAuctionWindowException') throw err; outcomes.push(`PENDING "${p.itemName}" → ${err.message}`); }
+        try { await api.simPlaceBid(c.id, alice.id, c.currentBid + 100, 5, signal); }
+        catch (err) { if (err.body?.code !== 'AuctionClosedException') throw err; outcomes.push(`CLOSED "${c.itemName}" → ${err.message}`); }
         say(`Lifecycle guards enforced:\n${outcomes.join('\n')}`, 'error');
-        setSnapshot(await api.simSnapshot());
+        const refreshed = await api.simSnapshot(signal);
+        if (signal.aborted) return;
+        setSnapshot(refreshed);
       } else if (n === 6) {
         const w = watch();
         const charlie = findBidder(snapshot.bidders, 'Charlie');
         const amount = Math.round(w.currentBid * (1 + w.incrementValue / 100) * 100) / 100;
-        const snap = await api.simPlaceBid(w.id, charlie.id, amount, 6);
-        setSnapshot(snap);
+        const snap = await api.simPlaceBid(w.id, charlie.id, amount, 6, signal);
+        if (signal.aborted) return;
+      setSnapshot(snap);
         say(`Charlie bid ₹${amount.toFixed(2)} on "${w.itemName}" via PercentageIncrement: ₹${w.currentBid} × (1 + ${w.incrementValue}%) = ₹${amount.toFixed(2)}.`, 'success');
       } else if (n === 7) {
         const g = guitar();
         const bidderCount = 8;
-        const result = await api.simRace(g.id, bidderCount, 7);
+        const result = await api.simRace(g.id, bidderCount, 7, signal);
+        if (signal.aborted) return;
         setSnapshot(result);
         setRaceResult(result.race);
         triggerBump();
         say(`${bidderCount} racer bidders all offered ₹${result.race.askAmount.toFixed(2)} on "${g.itemName}" at the same instant: ${result.race.succeeded} succeeded, ${result.race.rejected} rejected — the per-auction lock decided the outcome, not luck.`, 'success');
       }
-      setStep(n);
+      if (!signal.aborted) setStep(n);
     } catch (err) {
+      if (!signal.aborted) setStep(-1);
       say(`Step failed: ${err.message}`, 'error');
-    } finally { setBusy(false); }
+    } finally { pendingRequest.current = false; if (!signal.aborted) setBusy(false); }
   };
 
   const g = guitar();
@@ -600,7 +672,7 @@ function SimulationTab() {
             </>}
           </div>
 
-          <div className="sim-controls">
+          <div className="sim-controls" ref={controls}>
             {step === -1 && (
               <button className="sim-btn primary" disabled={busy} onClick={doReset}>
                 {busy ? <span className="spinner" /> : '▶'} Start Simulation
@@ -612,11 +684,11 @@ function SimulationTab() {
               </button>
             )}
             {step === SIM_STEPS.length - 1 && (
-              <button className="sim-btn secondary" onClick={doReset}>↺ Run Again</button>
+              <button className="sim-btn secondary" disabled={busy} onClick={doReset}>↺ Run Again</button>
             )}
           </div>
 
-          <div className={`auc-log ${logType}`}>{log}</div>
+          <div role="status" aria-live="polite" className={`auc-log ${logType}`}>{log}</div>
         </div>
 
         <div>

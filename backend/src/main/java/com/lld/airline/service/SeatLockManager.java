@@ -118,7 +118,11 @@ public class SeatLockManager {
 
                 // Re-validate hold ownership and non-expired TTL
                 if (seat.getStatus() != SeatStatus.HELD || !userId.equals(seat.getHeldByUserId()) || now > seat.getHoldExpiresAt()) {
-                    if (seat.getStatus() == SeatStatus.HELD) {
+                    // A rejected caller must never clear another user's hold. Expired holds
+                    // owned by this caller still get the original eager cleanup; the scheduled
+                    // sweeper remains responsible for other stale holds.
+                    if (seat.getStatus() == SeatStatus.HELD
+                            && userId.equals(seat.getHeldByUserId()) && now > seat.getHoldExpiresAt()) {
                         seat.setStatus(SeatStatus.AVAILABLE);
                         seat.setHeldByUserId(null);
                         seat.setHoldExpiresAt(0L);

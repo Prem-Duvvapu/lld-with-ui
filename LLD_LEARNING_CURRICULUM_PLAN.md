@@ -1,6 +1,6 @@
 # LLD Learning Curriculum Plan
 
-Saved: 2026-10-17. Updated: 2026-12-19. Status: **69 published / 0 planned topics**.
+Saved: 2026-10-17. Updated: 2026-12-20. Status: **69 published / 0 planned topics**.
 All requested topics and five labeled additions now have canonical Java,
 recorded results, source-curated class models, assessment and independent practice.
 The **interview lesson** adds the ten-step framework, worked Parking reasoning,
@@ -8,8 +8,8 @@ guided and independent mocks, optional timing and manual self-assessment.
 Pattern comparison/application and recurring-domain UML practice are delivered.
 PR #201 and the expanded eight-context browser review close the scoped
 **18 concurrency topics** release gate. The **interview lesson** scoped release
-closed in PR #203. Whole-curriculum final acceptance and the independent module
-completion matrix remain open; see the current reconciliation below.
+closed in PR #203. Scoped whole-curriculum acceptance is complete; the independent module
+completion matrix remains open. See the final acceptance ledger below.
 
 This plan covers the requested learning curriculum inside `lld-with-ui`. It is
 separate from the existing 60-module implementation roadmap and the UI/UX work
@@ -215,11 +215,11 @@ acceptance and the independent module audit are separate gates.
   PR #203 with seven green checks and successful frontend/backend deployments.
   Its real-network production review passed 94 checks/four contexts. The
   2026-12-18 repeat also passes all 94 checks on the latest deployed application.
-- [ ] **Phase 7 — Integration and release:** verify complete topic coverage,
+- [x] **Phase 7 — Integration and release:** verify complete topic coverage,
   practice links, navigation, accessibility, mobile usability, performance,
   persistence behavior, and regression safety across existing routes. The
-  recurring-domain five-view UML comparison is delivered; final acceptance must
-  reconcile its integrated practice journeys and the complete requirement list.
+  recurring-domain five-view UML comparison and final integrated practice journeys
+  are accepted with the bounded evidence in the final ledger below.
   The independent 60-module UI/UX matrix is not closed by lesson-route checks.
 
 Estimate remaining effort after the reference lesson establishes the real content
@@ -1018,8 +1018,8 @@ a missing chunk returns 404 text/plain. No backend mutation is performed.
 This closes stale claims that Interview content, its scoped production review or
 PR #205 shipping are still missing. Phase 7 remains open for final integrated
 practice/accessibility/performance acceptance; the 60-module matrix remains
-independent. Seven modules have completed their local sign-off after shipping
-reconciliation; 53 local sign-offs remain, including separately recorded partial
+independent. Eight modules have completed their local sign-off after shipping
+reconciliation (including ATM #211); 52 local sign-offs remain, including separately recorded partial
 and scoped reviews. Hosted workflow acceptance is tracked separately from local
 closure. The OpenAPI root must have an exact proxy rewrite rather than an empty
 wildcard suffix (RCA-183); API resource verification is separate from lesson visits.
@@ -1027,3 +1027,40 @@ wildcard suffix (RCA-183); API resource verification is separate from lesson vis
 Evidence: COMPLETION_HANDOFF.md, merged PR/main-CI/deployment responses and
 real-network browser results under /home/prem/validation/release-reconciliation.
 Historical counts and failed/interrupted logs above remain dated evidence.
+
+ATM release follow-up (2026-12-20): PR #211 merged with seven green checks and
+successful deployments. Its full local regression passes 3682 Java /1660 UI,
+and its final local all-tab review passes 200 checkpoints/eight contexts. Four
+deployed presentation/read-only contexts verify the changed states without server
+mutations. The module matrix is now eight local closures/52 pending sign-offs;
+Phase 7 and hosted whole-module workflow acceptance remain independent.
+
+## Final scoped curriculum acceptance ledger — 2026-12-21
+
+The requested curriculum is accepted independently of the sixty-module UX
+program. This closes Phase 7's stated criteria, not the user's whole-project goal.
+Existing 69-topic delivery and semantic evidence is retained; no extra topic or
+automatic mastery score is introduced.
+
+| Required criterion | Accepted evidence | Scope and limits |
+|---|---|---|
+| Requested coverage, outcomes, prerequisites and explained practice | 69 Delivered rows, E01–E86, canonical manifest/DAG and current coverage/provenance tests; all requested groups and five proposed additions remain identifiable | Inventory guards complement the prior individual semantic/content reviews |
+| Java and diagram correctness, bounded module claims | Full JDK17 example/compiler/fixture suites, model provenance, prior vertical reviews and explicit positive/no-mapping evidence | Source checks are not claims of production implementations for every pattern |
+| Navigation, search, progress and recovery | Local 276 route audits, full 69-note traversal/reload, failed-import recovery; 276 hosted rendered visits/four contexts; prerequisite/Next links and catalog focus | Hosted visits use Next navigation, not 276 independent deep links |
+| Pattern and recurring-domain UML practice | Prior full reviews plus fresh 148 pattern and 232 UML checks, each in four production-network theme/width contexts (320/1280) | Actual Factory Method/Class Diagram visits and Back preserve drafts; reload clears intentionally transient practice; exports remain explicit snapshots |
+| Accessibility and mobile usability | Existing eight-context vertical reviews and shared-view contrast/focus evidence; fresh selected practice states, normal-size transcripts, keyboard/fullscreen/Escape and ordinary HTML text contrast | Bounded Chromium evidence in both themes; no universal WCAG/screen-reader/all-browser certification |
+| Reduced motion | Fresh preference-query assertion and computed zero viewer transition/animation durations with nonsmooth scrolling; 874 viewer descendants observed in a representative complete five-view state | Practices are manual; optional Interview timer remains opt-in and non-grading |
+| Performance and lazy loading | Enforced 500KiB entry/250KiB other-chunk budgets; catalog does not eagerly load all lesson content; route/content lazy loading remains | Repository budgets and lazy-load scope, not an invented LCP/INP or latency SLO |
+| Regression and release provenance | #211 seven green checks, main shipping and scoped deployed acceptance; current integration must retain full backend/frontend/lint/audit/build and required green PR checks | The subsequent Airline/Auction code does not change lesson/practice/renderer sources; current local integration passes 3712 Java /1684 UI with lint/audit/build; final required PR checks remain mandatory |
+
+Fresh scripts, exact results, reduced-motion/contrast observations and source
+audit: /home/prem/validation/curriculum-final-acceptance. Historical local and
+hosted proofs remain separately named in REQUIREMENT_AUDIT.md; counts are not
+summed into inflated unique coverage. Gradient/opacity text surfaces excluded
+from the fresh ordinary-text sampler retain their separate token/renderer
+evidence. Current real-network checks include no backend business mutations.
+
+The independent module matrix remains eight local closures/52 pending sign-offs.
+Scoped curriculum acceptance does not close those workflows or hosted module
+transactions. Historical pre-acceptance paragraphs above retain their dates;
+this ledger supersedes their current-status interpretation.

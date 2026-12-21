@@ -22,29 +22,9 @@
       "count": 1
     }
   },
-  "src/lld/airline/AirlinePage.jsx": {
-    "jsx-a11y/click-events-have-key-events": {
-      "count": 1
-    },
-    "jsx-a11y/no-static-element-interactions": {
-      "count": 1
-    },
-    "no-unused-vars": {
-      "count": 1
-    },
-    "react-hooks/immutability": {
-      "count": 3
-    }
-  },
   "src/lld/auction/AuctionPage.jsx": {
-    "jsx-a11y/label-has-associated-control": {
-      "count": 10
-    },
     "react-hooks/purity": {
       "count": 1
-    },
-    "react-hooks/set-state-in-effect": {
-      "count": 2
     }
   },
   "src/lld/cachelibrary/CacheLibraryPage.jsx": {
