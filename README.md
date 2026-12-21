@@ -92,8 +92,8 @@ Phase 5 concurrency release is complete, with PR #201 and an expanded local revi
 of 2488 browser checks across all eighteen lessons, both themes and four screen
 widths. Interview preparation is also released in PR #203. The latest hosted
 review visits all 69 lessons in both themes at mobile/desktop widths and verifies
-draft retention. Final curriculum acceptance and the independent module UI/UX
-audit remain open; see the plan and completion matrix for current progress.
+draft retention. Scoped curriculum acceptance is complete; the independent module UI/UX
+audit remains open. See the plan and completion matrix for the evidence and limits.
 
 **Answering LLD Interviews** works through ten Parking design steps, from scope
 and invariants to tests and tradeoffs, then offers two distinct mocks: partially
@@ -149,7 +149,7 @@ recovery for failed page imports and render errors instead of a blank applicatio
 `LLD_LEARNING_CURRICULUM_PLAN.md` tracks delivery, and
 `LLD_CURRICULUM_COVERAGE.md` audits all 69 topics' outcomes, prerequisites, existing
 source, exercises and delivery evidence. All 69 lessons are implemented and their
-scoped releases are complete. Final integration acceptance remains distinct from
+scoped releases are complete. Completed scoped curriculum acceptance remains distinct from
 the module UI/UX matrix (eight locally closed, 52 local sign-offs pending). The audit
 also corrects ATM's fictional transaction execution method and distinguishes KV's
 per-key atomic updates/in-memory replay from stronger progress/persistence claims.

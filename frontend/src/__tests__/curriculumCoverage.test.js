@@ -100,7 +100,7 @@ describe('Curriculum evidence audit', () => {
     }
   });
 
-  it('records scoped curriculum releases while retaining final integration acceptance', () => {
+  it('records curriculum acceptance separately from module acceptance', () => {
     const structural = ['adapter', 'bridge', 'composite', 'decorator', 'facade', 'flyweight', 'proxy'];
     const coverage = rows();
     for (const id of structural) {
@@ -131,7 +131,7 @@ describe('Curriculum evidence audit', () => {
     expect(plan).toContain('- [x] **Phase 4 — Patterns:**');
     expect(plan).toContain('- [x] **Phase 5 — Concurrency:**');
     expect(plan).toContain('- [x] **Phase 6 — Interview preparation:**');
-    expect(plan).toContain('- [ ] **Phase 7 — Integration and release:**');
+    expect(plan).toContain('- [x] **Phase 7 — Integration and release:**');
     expect(plan).toContain('all 23 pattern lessons');
     expect(plan).toContain('cross-pattern comparison/application assessment');
     expect(plan).toContain('**18 concurrency topics**');
