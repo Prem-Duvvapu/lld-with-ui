@@ -56,13 +56,20 @@ public class AuctionService {
     private final InAppAuctionObserver inAppObserver;
     private final BidIncrementStrategyFactory strategyFactory;
 
-    /** Isolated sim sandbox — swapped wholesale on every {@link #simReset()}. Volatile because a
-     *  reset can run concurrently with an in-flight sim request reading the old sandbox. */
-    private volatile AuctionRepository simRepository;
-    private volatile AuctionNotifier simNotifier;
-    private volatile InAppAuctionObserver simInAppObserver;
-    private final List<SimEvent> simEvents = new java.util.concurrent.CopyOnWriteArrayList<>();
-    private final AtomicInteger simEventIdGen = new AtomicInteger(1);
+    /**
+     * A request keeps its captured generation across reset, including telemetry and its response.
+     * Publication isolates generations; snapshots within one generation remain mutable/non-atomic.
+     */
+    private volatile SandboxState sandbox;
+
+    private static final class SandboxState {
+        private final AuctionRepository repository = new AuctionRepository();
+        private final InAppAuctionObserver feed = new InAppAuctionObserver();
+        private final AuctionNotifier notifier =
+                new AuctionNotifier(List.of(feed, new LoggingAuctionObserver()));
+        private final List<SimEvent> events = new java.util.concurrent.CopyOnWriteArrayList<>();
+        private final AtomicInteger eventIdGen = new AtomicInteger(1);
+    }
 
     /** Per-auction fair locks, shared by the live and sim paths (see class javadoc). */
     private final ConcurrentHashMap<Long, ReentrantLock> auctionLocks = new ConcurrentHashMap<>();
@@ -79,7 +86,7 @@ public class AuctionService {
         AuctionInitializer.seedBidders(repository);
         AuctionInitializer.seedAuctions(repository, now());
 
-        resetSandbox();
+        sandbox = newSandbox(false);
     }
 
     // =========================================================================
@@ -136,73 +143,71 @@ public class AuctionService {
     // =========================================================================
 
     public synchronized Map<String, Object> simReset() {
-        resetSandbox();
-        simEvents.clear();
-        simEventIdGen.set(1);
-        simEvents.add(SimEvent.builder()
-                .id("EV-" + simEventIdGen.getAndIncrement())
-                .stepNumber(1).eventType("INITIALIZE").status("SUCCESS")
-                .title("Sandbox Reset")
-                .description("Sim repository reseeded with 3 bidders (Alice, Bob, Charlie) and 4 auctions: "
-                        + "\"Vintage Guitar\" (ACTIVE, fixed +10), \"Antique Pocket Watch\" (ACTIVE, +5%), "
-                        + "\"Rare Stamp Collection\" (PENDING, +5%), \"Antique Clock\" (CLOSED).")
-                .build());
-        return getSimSnapshot();
+        SandboxState state = newSandbox(true);
+        sandbox = state;
+        return getSimSnapshot(state);
     }
 
     public Map<String, Object> getSimSnapshot() {
+        SandboxState state = sandbox;
+        return getSimSnapshot(state);
+    }
+
+    private Map<String, Object> getSimSnapshot(SandboxState state) {
         long now = now();
-        List<Auction> auctions = simRepository.getAllAuctions();
-        auctions.forEach(a -> syncStatus(simRepository, a, now));
+        List<Auction> auctions = state.repository.getAllAuctions();
+        auctions.forEach(a -> syncStatus(state.repository, a, now));
         Map<String, Object> snapshot = new LinkedHashMap<>();
         snapshot.put("auctions", auctions);
-        snapshot.put("bidders", simRepository.getAllBidders());
-        snapshot.put("notifications", simInAppObserver.recentEvents());
-        snapshot.put("events", List.copyOf(simEvents));
+        snapshot.put("bidders", state.repository.getAllBidders());
+        snapshot.put("notifications", state.feed.recentEvents());
+        snapshot.put("events", List.copyOf(state.events));
         return snapshot;
     }
 
     public Map<String, Object> simPlaceBid(long auctionId, long bidderId, double amount, int step) {
+        SandboxState state = sandbox;
         try {
-            Bid bid = doPlaceBid(simRepository, simNotifier, auctionId, bidderId, amount);
-            simEvents.add(SimEvent.builder()
-                    .id("EV-" + simEventIdGen.getAndIncrement())
+            Bid bid = doPlaceBid(state.repository, state.notifier, auctionId, bidderId, amount);
+            state.events.add(SimEvent.builder()
+                    .id("EV-" + state.eventIdGen.getAndIncrement())
                     .stepNumber(step).eventType("BID_PLACED").status("SUCCESS")
                     .title("Bid Accepted")
                     .description("Bidder #" + bidderId + " bid " + amount + " on auction #" + auctionId + ".")
                     .build()
                     .addDetail("bidId", bid.getId()));
         } catch (AuctionException ex) {
-            simEvents.add(SimEvent.builder()
-                    .id("EV-" + simEventIdGen.getAndIncrement())
+            state.events.add(SimEvent.builder()
+                    .id("EV-" + state.eventIdGen.getAndIncrement())
                     .stepNumber(step).eventType(ex.getClass().getSimpleName().toUpperCase()).status("ERROR")
                     .title("Bid Rejected")
                     .description(ex.getMessage())
                     .build());
             throw ex;
         }
-        return getSimSnapshot();
+        return getSimSnapshot(state);
     }
 
     public Map<String, Object> simClose(long auctionId, int step) {
+        SandboxState state = sandbox;
         try {
-            doCloseAuction(simRepository, auctionId);
-            simEvents.add(SimEvent.builder()
-                    .id("EV-" + simEventIdGen.getAndIncrement())
+            doCloseAuction(state.repository, auctionId);
+            state.events.add(SimEvent.builder()
+                    .id("EV-" + state.eventIdGen.getAndIncrement())
                     .stepNumber(step).eventType("AUCTION_CLOSED").status("SUCCESS")
                     .title("Auction Closed")
                     .description("Auction #" + auctionId + " closed by seller.")
                     .build());
         } catch (AuctionException ex) {
-            simEvents.add(SimEvent.builder()
-                    .id("EV-" + simEventIdGen.getAndIncrement())
+            state.events.add(SimEvent.builder()
+                    .id("EV-" + state.eventIdGen.getAndIncrement())
                     .stepNumber(step).eventType(ex.getClass().getSimpleName().toUpperCase()).status("ERROR")
                     .title("Close Rejected")
                     .description(ex.getMessage())
                     .build());
             throw ex;
         }
-        return getSimSnapshot();
+        return getSimSnapshot(state);
     }
 
     /**
@@ -213,18 +218,19 @@ public class AuctionService {
      * {@code InventoryService.simRace}.
      */
     public Map<String, Object> simRace(long auctionId, int bidderCount, int step) {
+        SandboxState state = sandbox;
         if (bidderCount < 2 || bidderCount > 20) {
             throw new InvalidAuctionOperationException("bidderCount must be between 2 and 20");
         }
-        Auction auction = requireAuction(simRepository, auctionId);
+        Auction auction = requireAuction(state.repository, auctionId);
         BidIncrementStrategy strategy = requireStrategy(auction.getIncrementPolicy());
         double amount = strategy.minNextBid(auction);
 
         long[] racerIds = new long[bidderCount];
         for (int i = 0; i < bidderCount; i++) {
-            Bidder racer = Bidder.builder().id(simRepository.nextBidderId())
+            Bidder racer = Bidder.builder().id(state.repository.nextBidderId())
                     .name("Racer-" + (i + 1)).email("racer" + (i + 1) + "@sim.local").build();
-            simRepository.saveBidder(racer);
+            state.repository.saveBidder(racer);
             racerIds[i] = racer.getId();
         }
 
@@ -238,7 +244,7 @@ public class AuctionService {
             threads[i] = new Thread(() -> {
                 try {
                     start.await();
-                    doPlaceBid(simRepository, simNotifier, auctionId, racerId, amount);
+                    doPlaceBid(state.repository, state.notifier, auctionId, racerId, amount);
                     succeeded.incrementAndGet();
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
@@ -257,9 +263,9 @@ public class AuctionService {
             Thread.currentThread().interrupt();
         }
 
-        Auction after = requireAuction(simRepository, auctionId);
-        simEvents.add(SimEvent.builder()
-                .id("EV-" + simEventIdGen.getAndIncrement())
+        Auction after = requireAuction(state.repository, auctionId);
+        state.events.add(SimEvent.builder()
+                .id("EV-" + state.eventIdGen.getAndIncrement())
                 .stepNumber(step).eventType("RACE").status("SUCCESS")
                 .title("Concurrent Bid Race")
                 .description(bidderCount + " bidders raced to offer " + amount + " on auction #" + auctionId
@@ -270,7 +276,7 @@ public class AuctionService {
                 .addDetail("rejected", rejected.get())
                 .addDetail("askAmount", amount));
 
-        Map<String, Object> result = new LinkedHashMap<>(getSimSnapshot());
+        Map<String, Object> result = new LinkedHashMap<>(getSimSnapshot(state));
         Map<String, Object> race = new LinkedHashMap<>();
         race.put("bidderCount", bidderCount);
         race.put("askAmount", amount);
@@ -283,7 +289,8 @@ public class AuctionService {
     }
 
     public List<SimEvent> simGetEvents() {
-        return List.copyOf(simEvents);
+        SandboxState state = sandbox;
+        return List.copyOf(state.events);
     }
 
     // =========================================================================
@@ -507,14 +514,20 @@ public class AuctionService {
         return System.currentTimeMillis();
     }
 
-    private void resetSandbox() {
-        AuctionRepository freshRepo = new AuctionRepository();
-        AuctionInitializer.seedBidders(freshRepo);
-        AuctionInitializer.seedAuctions(freshRepo, now());
-        InAppAuctionObserver freshFeed = new InAppAuctionObserver();
-        AuctionNotifier freshNotifier = new AuctionNotifier(List.of(freshFeed, new LoggingAuctionObserver()));
-        this.simRepository = freshRepo;
-        this.simInAppObserver = freshFeed;
-        this.simNotifier = freshNotifier;
+    private SandboxState newSandbox(boolean initializeEvent) {
+        SandboxState state = new SandboxState();
+        AuctionInitializer.seedBidders(state.repository);
+        AuctionInitializer.seedAuctions(state.repository, now());
+        if (initializeEvent) {
+            state.events.add(SimEvent.builder()
+                    .id("EV-" + state.eventIdGen.getAndIncrement())
+                    .stepNumber(1).eventType("INITIALIZE").status("SUCCESS")
+                    .title("Sandbox Reset")
+                    .description("Sim repository reseeded with 3 bidders (Alice, Bob, Charlie) and 4 auctions: "
+                            + "\"Vintage Guitar\" (ACTIVE, fixed +10), \"Antique Pocket Watch\" (ACTIVE, +5%), "
+                            + "\"Rare Stamp Collection\" (PENDING, +5%), \"Antique Clock\" (CLOSED).")
+                    .build());
+        }
+        return state;
     }
 }

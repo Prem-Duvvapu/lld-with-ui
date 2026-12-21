@@ -10961,3 +10961,37 @@ Workspace ownership now starts inactive; each view loads on entry and a user cha
 
 ### 6. Preventative Measures
 Exercise shuffled server labels, real API IDs/prices, delayed and rejected reads, same-turn search/hold actions and cancellation refresh. Preserve native row/column semantics, visible status text and keyboard scrolling at mobile widths. Keep original arrays unchanged and retain the shared status guards. The table describes the supplied demo's row/letter positions, not an aircraft blueprint or a financial transaction guarantee.
+
+## RCA-193 — Auction sandbox reset crossed generation ownership
+
+### 1. Overview & Severity
+**Severity: P2 — sandbox state and telemetry consistency.** An Auction operation overlapping reset could update old state while logging or returning fresh state, and an old snapshot could overwrite a freshly seeded auction. Scope is sandbox generation isolation only. Live state, existing numeric validation, per-auction locks, HTTP paths and JSON/event shapes are retained.
+
+### 2. Symptoms & Error Logs
+The first controlled offline all-Auction RED run on base b7b2f28f2b6630a2728e0610fb935827d735dffa ran **80 checks across six suites: six failures, 74 passes, zero errors/skips**. Six new generation invocations failed; the new normal-race/control invocation and all 73 existing checks passed. No fixture/bootstrap mistakes were identified or corrected between RED and GREEN.
+- A close queued on the real auction lock completed against the old repository, but fresh events gained AUCTION_CLOSED and its response showed the fresh ACTIVE auction.
+- A snapshot paused after capturing old auction objects resumed after reset. Its status sync inserted an old, elapsed-start ACTIVE auction into the fresh repository; the subsequent pre-start bid against that fresh ID was incorrectly accepted.
+- A race paused after saving all four old racers resumed after reset. Workers read the fresh repository, found no old racer IDs, returned zero successes/four rejections and appended RACE to fresh events.
+- Old bid success/rejection cases exposed crossed response/notification/event ownership. Reset also retained the same event-list and event-counter objects.
+Exact source/test fingerprints, original logs and Surefire XML are preserved outside the repository at /home/prem/validation/auction-sandbox-generation/{red-source-sha256.txt,red-tests.java,AuctionService-red.java,all-auction-red.log,red-reports/}. Multiple assertion failures within one test invocation are not additional test counts.
+
+### 3. Root Cause
+Separate volatile repository/notifier/feed references were published independently. Events and their counter survived reset, while sandbox entry points and race workers repeatedly read current references. Concurrent collections, per-auction locks and synchronized reset protected individual accesses but did not bind a request to one generation. Snapshot status sync could combine old model references with a freshly reread repository and insert those models under reused IDs.
+
+### 4. Diagnostic Commands
+All terminal execution used wsl.exe -e bash -lc; no application server or network was used. After the parent issued RESOURCE_CLEAR, RED and GREEN each ran this single scoped command sequentially from backend:
+```bash
+flock /home/prem/validation/lld-behavioral-java.lock mvn -o -B -Dstyle.color=never '-Dtest=com.lld.auction.**.*Test' test
+```
+Logs are all-auction-red.log and all-auction-green.log in the proof directory above, with matching red-reports/ and green-reports/. Review used git diff --check and an exact comparison of the unchanged dedicated test source between runs. Maven compiled project dependencies as needed; executed tests were limited to Auction.
+
+### 5. Step-by-Step Resolution
+1. Added AuctionSandboxGenerationTest with actual service/repository operations. Test-only reflection installs repository subclasses before worker startup, gates actual snapshot-list capture/last racer save, and obtains the existing private auction lock to observe an operation queued before reset. Bounded waits and finally release/join cleanup own the fixture threads; no sleeps, public test knobs, REST controls or framework changes were added.
+2. Preserved the controlled RED before production edits. Replaced split sandbox fields with one private SandboxState containing final repository/notifier/feed/event-list/counter references and one volatile current-bundle reference.
+3. Build and seed a fresh bundle privately, including INITIALIZE for explicit reset, then publish once. Preserve the constructor's existing empty-event behavior. Each sandbox API captures one bundle; snapshot status sync, race registration/workers/final lookup, success/error telemetry and returned snapshots use that same captured bundle.
+4. Final offline all-Auction GREEN passed **80 checks across six suites, zero failures/errors/skips**: seven dedicated generation checks plus 73 existing service/concurrency/request/strategy/repository checks. Exact tests were unchanged from RED. Controlled old close, snapshot, race and bid operations now remain in their captured generation; fresh state remains reset-only until its own operations occur. Tests also cover fresh observer/event sequencing, distinct owner references, unchanged live references and normal one-winner/count-validation behavior.
+5. Appended this entry immediately after focused resolution. Parent owns integration, full regression, PR checks and release; this local slice does not claim module closure.
+
+### 6. Preventative Measures
+Keep all generation-owned references, telemetry and counters together, and pass the captured bundle through child work and response construction. Preserve reset-overlap tests that assert object identity and fresh-state exclusion, not only aggregate counts or rejection messages. Event IDs remain local to a generation and may repeat across resets.
+This correction does **not** make snapshots atomic during same-generation mutation, make models or responses immutable, order HTTP response arrival, or establish worker-lifetime cleanup. Existing simRace timeout/interruption behavior is unchanged: its bounded await does not guarantee all workers stopped. Captured ownership isolates any late work from newer generations without promising termination. Tests join their observed workers; this is fixture hygiene, not a new production guarantee. Arbitrary external model mutation and unrelated lifecycle issues remain outside this fix.
