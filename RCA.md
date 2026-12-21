@@ -10884,3 +10884,24 @@ Logs and copied Surefire XML, exact commands, summaries and limitations are in /
 
 ### 6. Preventative Measures
 Keep lifecycle validation inside the same existing seat-lock scope as inventory release. Check hold ownership separately from cleanup eligibility. Retain controlled interleaving and exceptional-unlock coverage rather than relying on natural schedules. These guarantees cover cooperating service operations; mutable public model aliases remain. Raw Map controller validation and the separate synchronized simCancel path's missing terminal-status guard are source-review findings recorded in LIMITS.md, outside this correction. No full regression, browser, build, application server, network Git, deployed acceptance or project-completion claim is made; parent integration and release gates remain open.
+
+
+## RCA-190 — Obsolete lint suppressions after Airline/Auction fixes
+
+### 1. Overview & Severity
+P2 release-validation failure: full lint rejected unused baseline entries after the scoped Airline/Auction fixes removed the corresponding violations. No lint rule or enforcement policy was weakened.
+
+### 2. Symptoms & Error Logs
+The integrated `npm run lint` exited 2 with zero errors, thirteen retained warnings and “There are suppressions left that do not occur anymore.” Original output and exit state are retained under /home/prem/validation/airline-auction-integration/lint-original-red.log and frontend-original-red-state.json.
+
+### 3. Root Cause
+The pages were corrected without pruning their pre-existing ESLint baseline entries. Airline no longer used six suppressed violations; Auction no longer used ten label and two state-effect suppressions. Auction's remaining existing purity entry is retained.
+
+### 4. Diagnostic Commands
+Run `cd frontend && npm run lint`; inspect the two page entries in `eslint-suppressions.json` and ESLint's installed suppression-service pruning logic. No inference was made from a scoped run that bypasses unused-entry checking.
+
+### 5. Step-by-Step Resolution
+Run the installed ESLint binary on the two changed pages with `--prune-suppressions`. Review the diff to confirm only obsolete entries were removed, preserve unrelated entries and restore the file's final newline. Rerun the normal full lint, dependency audit, frontend tests and build before publication; their final results are recorded in the release checkpoint.
+
+### 6. Preventative Measures
+When correcting a previously suppressed violation, prune the affected file's entries and review the baseline diff. Keep normal CI lint enabled; do not add suppressions or pass-on-unpruned flags to hide a stale baseline.
