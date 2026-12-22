@@ -10997,3 +10997,25 @@ Parent integration also updates the Auction design field and class diagram to th
 ### 6. Preventative Measures
 Keep all generation-owned references, telemetry and counters together, and pass the captured bundle through child work and response construction. Preserve reset-overlap tests that assert object identity and fresh-state exclusion, not only aggregate counts or rejection messages. Event IDs remain local to a generation and may repeat across resets.
 This correction does **not** make snapshots atomic during same-generation mutation, make models or responses immutable, order HTTP response arrival, or establish worker-lifetime cleanup. Existing simRace timeout/interruption behavior is unchanged: its bounded await does not guarantee all workers stopped. Captured ownership isolates any late work from newer generations without promising termination. Tests join their observed workers; this is fixture hygiene, not a new production guarantee. Arbitrary external model mutation and unrelated lifecycle issues remain outside this fix.
+
+
+## RCA-194 — Locked optional parser dependency blocks the security gate
+
+### 1. Overview & Severity
+P2 release gate failure: npm audit reported the high-severity parse5 advisory GHSA-wp8c-jm64-5g84 in the optional development peer dependency closure. The lock contained parse5 8.0.1; the reviewed advisory identifies 8.1.1 as patched. Evidence concerns dependency maintenance and the audit gate; runtime exploitation was not assessed.
+
+### 2. Symptoms & Error Logs
+The combined frontend validation stopped with audit exit1 after lint passed. audit-full.log and dependency-update/audit-original-red.log preserve the report under /home/prem/validation/module-state-completion. The advisory source is [GitHub GHSA-wp8c-jm64-5g84](https://github.com/advisories/GHSA-wp8c-jm64-5g84).
+npm explain found no installed parse5 in the reused dependency tree. The lock still contained optional jsdom -> parse5, which is included in the audit.
+
+### 3. Root Cause
+The locked optional parser version remained in the affected range. A prior zero-finding audit does not establish the result of a later registry audit. The upstream parser patch also requires entities ^9.0.0; that dependent change is part of the supported patch chain.
+
+### 4. Diagnostic Commands
+Use Node20 to run npm audit --audit-level=high, inspect the lock parent/dependency entries and query npm view parse5@8.1.1 dependencies --json. Compare the complete lock before and after the fix. Package manifests and original audit output are retained in dependency-update.
+
+### 5. Step-by-Step Resolution
+Run npm audit fix --package-lock-only --ignore-scripts without force. Review the two changed entries: parse5 8.0.1 -> 8.1.1 and its required entities 8.1.0 -> 9.0.0. Preserve the prior shared dependency installation by removing only this worktree's node_modules symlink, then run a clean local npm ci. The fresh audit reports zero vulnerabilities. Full frontend regression and build remain required before publication.
+
+### 6. Preventative Measures
+Keep the normal all-dependency audit and locked CI install enabled. Review optional peer entries as well as installed runtime packages, verify required dependency changes against the published package manifest, and validate dependency updates with an isolated install. Keep source manifests, red logs and final verification together.
