@@ -45,8 +45,8 @@ also runs `npm audit --audit-level=high` after its locked install.
 Before opening the PR, run the suites locally so CI is a confirmation, not a discovery:
 
 ```bash
-cd backend  && mvn test        # latest validated: 3712 tests
-cd frontend && npx vitest run  # latest validated: 1684 tests
+cd backend  && mvn test        # latest validated: 3978 tests /388 suites
+cd frontend && npx vitest run  # latest validated: 1707 tests /142 files
 cd frontend && npm run build   # entry chunk must stay under 500 kB
 ```
 
@@ -559,6 +559,9 @@ whose only "concurrency" test called `borrowBook` twice sequentially — no wind
   loop" gap this section previously documented as not applying here.
 
 ## Airline Management Module
+
+- Release evidence: PR #212 (`b7b2f28`) and #213 (`9ed8af4`) shipped with seven green PR checks each, successful main CI and both deployments. PR213 includes request validation, terminal sandbox cancellation and ordered cabins/read-context handling; focused evidence is 327 Java checks/eight suites and 34 UI checks. The merged frozen grid covers 320 views/16 contexts across Airline and Auction using real Java MockMvc stdin, not live HTTP E2E. Screenshot review found a stale Airline error banner after successful recovery. The RCA-195 recovery correction captures the original passenger and command flight/sandbox, owns pending Refresh and replaces stale errors after successful reads. Independent review added a cancelled-booking-flight case. Final evidence is 37 focused checks, 3978 Java/388 suites, 1707 UI/142 files and 176 frozen-build views/eight contexts, lint zero errors/13 retained warnings, audit zero and unchanged build budgets. Readback is not provider settlement; whole-module sign-off is open.
+
 ### Backend
 - `AirlineService`: Facade managing aircraft/flight schedules, seat inventories, multi-passenger bookings, and fare-aware cancellation refunds. Live state lives in `AirlineRepository` (a bare `ConcurrentHashMap` CRUD layer, matching `MovieTicketRepository`/`ConcertTicketRepository`'s shape); the isolated `/sim/*` sandbox keeps its own inline maps in the service since it always seeds one fixed demo flight rather than an open catalog.
 - Concurrency & Deadlock Prevention: `SeatLockManager` using per-seat `ReentrantLock` (`flightId:seatNumber`) with an explicit ascending-seat-number lock-ordering comment, fair-lock construction, and a 5-minute hold TTL swept by a `@Scheduled` background cleanup. `AirlineConcurrencyTest` proves it with real threads/latches: exactly one of N racers wins a contested `holdSeats`/`bookFlight`, disjoint seats all succeed in parallel, and a reversed-order two-seat request from two threads resolves without deadlock.
@@ -1004,6 +1007,9 @@ tests, no sim, no patterns) — the previous frontend page didn't even use the s
 - New sequence diagram (`data/sequences/wallet.js`) walks two opposite-direction transfers racing the same wallet pair through `TransferCommand`'s ascending-lock-order logic step by step — the property a class diagram cannot show.
 
 ## Auction Module
+
+- Release evidence: PR #212 (`b7b2f28`) and #213 (`9ed8af4`) shipped with seven green PR checks each, successful main CI and both deployments. PR213 includes captured SandboxState generation ownership across reset and verified design/class metadata; focused evidence is 80 Java checks/six suites. The full PR213 baseline is 3978 Java/388 suites and 1697 UI/141 files, lint zero errors/13 retained warnings, audit zero findings and 316765/45643-byte chunk sizes. A subsequent source-only acceptance report identifies further bid-threshold, uncertain-write, confirmation/departure, race-completion, presentation/list-bound and numeric-parsing findings; controlled runtime reproduction/fixes remain pending. Same-generation snapshot/worker-lifetime limits and whole-module sign-off remain separate. Release proof: /home/prem/validation/module-state-completion/FINAL_RELEASE_PROOF.json and completion-audit.json; pending findings: /home/prem/validation/auction-acceptance-readonly/REPORT.md. The independent matrix stays eight locally closed/52 pending.
+
 ### Backend
 Deepened from a bare CRUD service (no locking, no patterns, no tests) to the reference bar —
 match `inventory`/`trafficsignal` for shape.
@@ -2083,8 +2089,8 @@ Override with `VITE_BACKEND_URL` (proxy target) or `VITE_SWAGGER_URL` (link href
 
 ## Testing
 ```bash
-cd backend && mvn test        # 3649 tests, 380 suites
-cd frontend && npx vitest run # 1640 tests, 134 files
+cd backend && mvn test        # 3978 tests, 388 suites (recovery validation)
+cd frontend && npx vitest run # 1707 tests, 142 files (recovery validation)
 ```
 
 ### Cross-cutting suites — keep these green

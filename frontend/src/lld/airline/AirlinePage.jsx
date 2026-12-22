@@ -97,6 +97,7 @@ export default function AirlinePage() {
   const [readError, setReadError] = useState('');
   const [readPhase, setReadPhase] = useState({ flights: 'loading', seats: 'idle', bookings: 'loading' });
   const busy = useRef(false);
+  const recoveryContext = useRef(null);
   const requests = useRef(new Map());
   const activeWorkspace = useRef('inactive');
   const latest = useRef({});
@@ -130,7 +131,10 @@ export default function AirlinePage() {
     for (const controller of requests.current.values()) controller.abort();
     requests.current.clear();
     setReadPhase({ flights: 'idle', seats: 'idle', bookings: 'idle' });
-    if (busy.current) setNeedsRefresh(true);
+    if (busy.current?.kind === 'mutation') {
+      recoveryContext.current = busy.current.context;
+      setNeedsRefresh(true);
+    }
     busy.current = false; setPending(false); setSimLoading(false); setSimGuidedBusy(false);
   };
   const enterWorkspace = (tab) => {
@@ -158,30 +162,64 @@ export default function AirlinePage() {
     }, 4000);
     return () => clearInterval(timer);
   }, []);
-  const beginMutation = () => {
-    if (busy.current || needsRefresh || requests.current.has('flights')) return false;
+  const beginMutation = (flightId = selectedFlight?.flightId) => {
+    if (busy.current || recoveryContext.current || requests.current.has('flights')) return false;
     requests.current.get('seats')?.abort();
-    const token = {}; busy.current = token; setPending(true); return token;
+    const token = { kind: 'mutation', context: {
+      scope: activeWorkspace.current === 'simulation' ? 'simulation' : 'live',
+      userId: currentUserId, flightId,
+    } };
+    busy.current = token; setPending(true); return token;
   };
   const finishMutation = (token) => { if (busy.current === token) { busy.current = false; setPending(false); } };
-  const mutationError = (err) => {
-    if (err.name === 'AbortError') return;
+  const mutationError = (err, token) => {
+    if (err.name === 'AbortError' || busy.current !== token) return;
+    recoveryContext.current = token.context;
     setNeedsRefresh(true);
     showBanner(err.message + ' Refresh current state before another mutation. Cancellation does not undo server work.', 'error');
   };
   const refreshCurrentState = async () => {
-    if (busy.current) return;
+    if (busy.current || requests.current.has('flights')) return;
+    const token = { kind: 'refresh' };
+    busy.current = token; setPending(true);
+    requests.current.get('seats')?.abort();
+    const recovery = recoveryContext.current;
+    const visible = {
+      scope: activeWorkspace.current === 'simulation' ? 'simulation' : 'live',
+      userId: currentUserId, flightId: selectedFlight?.flightId,
+    };
+    const readContext = async (context) => {
+      if (context.scope === 'simulation') {
+        await refreshSimulation();
+      } else {
+        const bookings = await request('bookings', options => getUserBookings(context.userId, options));
+        // A recovered command belongs to its original passenger, even after a switch.
+        if (latest.current.userId === context.userId) setUserBookings(bookings || []);
+        if (context.flightId) {
+          const cabin = await request('seats', options => getFlightSeats(context.flightId, options));
+          if (latest.current.flightId === context.flightId) setSeats(cabin || []);
+        }
+      }
+    };
     setReadError('');
     try {
-      if (activeWorkspace.current === 'simulation') await refreshSimulation();
-      else {
-        setUserBookings(await request('bookings', options => getUserBookings(currentUserId, options)) || []);
-        if (selectedFlight) setSeats(await request('seats', options => getFlightSeats(selectedFlight.flightId, options)) || []);
-        if (needsRefresh) { setHeldSeats([]); setSelectedSeats([]); setHoldTimer(0); }
-        if (!selectedFlight) await loadInitialData();
+      if (recovery) await readContext(recovery);
+      const sameContext = recovery?.scope === visible.scope && (visible.scope === 'simulation'
+        || (recovery.userId === visible.userId && recovery.flightId === visible.flightId));
+      if (!sameContext) await readContext(visible);
+      if (visible.scope === 'live' && !visible.flightId) {
+        const confirmed = await request('flights', options => getFlights(options));
+        setFlights(confirmed || []); setSelectedFlight(confirmed?.[0] || null); setSeats([]);
       }
+      if (busy.current !== token) return;
+      if (recovery) { setHeldSeats([]); setSelectedSeats([]); setHoldTimer(0); }
+      recoveryContext.current = null;
       setNeedsRefresh(false);
+      showBanner(recovery?.scope === 'live' && recovery.userId !== currentUserId
+        ? `State refreshed for ${recovery.userId}. Switch to that passenger's bookings to review the outcome.`
+        : 'Current state refreshed. Review the latest bookings and availability before continuing.', 'info');
     } catch (err) { readFailure(err); }
+    finally { finishMutation(token); }
   };
   // Hold Countdown Timer
   useEffect(() => {
@@ -280,7 +318,7 @@ export default function AirlinePage() {
       showBanner(`Successfully held seats ${selectedSeats.join(', ')} for 5 minutes!`, 'success');
       loadFlightSeats(selectedFlight.flightId);
     } catch (err) {
-      mutationError(err);
+      mutationError(err, mutation);
     } finally { finishMutation(mutation); }
   };
 
@@ -309,20 +347,20 @@ export default function AirlinePage() {
       loadFlightSeats(selectedFlight.flightId);
       loadUserBookings(currentUserId);
     } catch (err) {
-      mutationError(err);
+      mutationError(err, mutation);
     } finally { finishMutation(mutation); }
   };
 
-  const handleCancelBooking = async (bookingId) => {
+  const handleCancelBooking = async (booking) => {
     if (requests.current.has('bookings')) return;
-    const mutation = beginMutation(); if (!mutation) return;
+    const mutation = beginMutation(booking.flightId); if (!mutation) return;
     try {
-      const cancelled = await request('mutation', options => cancelBooking(bookingId, options));
+      const cancelled = await request('mutation', options => cancelBooking(booking.bookingId, options));
       showBanner(`Booking cancelled. Refund Amount: ₹${cancelled.refundAmount.toFixed(2)}`, 'info');
       loadUserBookings(currentUserId);
       if (selectedFlight) loadFlightSeats(selectedFlight.flightId);
     } catch (err) {
-      mutationError(err);
+      mutationError(err, mutation);
     } finally { finishMutation(mutation); }
   };
 
@@ -344,7 +382,7 @@ export default function AirlinePage() {
       setSimCharlieBookingId(null);
       showBanner('Simulation sandbox reset to default flight state.', 'info');
     } catch (err) {
-      mutationError(err);
+      mutationError(err, mutation);
     } finally {
       setSimLoading(false); finishMutation(mutation);
     }
@@ -402,7 +440,7 @@ export default function AirlinePage() {
       setSimEvents(events || []);
       setSimStep(s => Math.min(s + 1, SIM_STEPS.length));
     } catch (err) {
-      mutationError(err);
+      mutationError(err, mutation);
 
     } finally {
       setSimGuidedBusy(false); finishMutation(mutation);
@@ -417,7 +455,7 @@ export default function AirlinePage() {
       const events = await request('events', options => simGetEvents(options));
       setSimEvents(events || []);
     } catch (err) {
-      mutationError(err);
+      mutationError(err, mutation);
     } finally { finishMutation(mutation); }
   };
 
@@ -429,7 +467,7 @@ export default function AirlinePage() {
       const events = await request('events', options => simGetEvents(options));
       setSimEvents(events || []);
     } catch (err) {
-      mutationError(err);
+      mutationError(err, mutation);
     } finally { finishMutation(mutation); }
   };
 
@@ -441,7 +479,7 @@ export default function AirlinePage() {
       const events = await request('events', options => simGetEvents(options));
       setSimEvents(events || []);
     } catch (err) {
-      mutationError(err);
+      mutationError(err, mutation);
     } finally { finishMutation(mutation); }
   };
 
@@ -453,7 +491,7 @@ export default function AirlinePage() {
       const events = await request('events', options => simGetEvents(options));
       setSimEvents(events || []);
     } catch (err) {
-      mutationError(err);
+      mutationError(err, mutation);
     } finally { finishMutation(mutation); }
   };
 
@@ -724,7 +762,7 @@ export default function AirlinePage() {
 
                         {!isCancelled && (
                           <button
-                            disabled={pending || needsRefresh || readPhase.bookings !== 'ready'} onClick={() => handleCancelBooking(b.bookingId)}
+                            disabled={pending || needsRefresh || readPhase.bookings !== 'ready'} onClick={() => handleCancelBooking(b)}
                             style={{ padding: '8px 16px', borderRadius: 6, background: 'var(--danger-solid)', color: 'var(--on-status-solid)', border: 'none', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}
                           >
                             Cancel Booking

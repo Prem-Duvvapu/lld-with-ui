@@ -4,21 +4,65 @@ Verified starting point: 2026-10-05, feature baseline `c588cd4` (PR #150).
 This is the current UI/UX completion brief. `ROADMAP.md` records an older, completed
 module-construction plan; its zero remaining modules does not mean the UI work is complete.
 
-## Current acceptance checkpoint — 2026-12-21
+## Current acceptance checkpoint — 2026-12-22
 
-All 69 lessons are implemented and their scoped releases are complete. Interview
-shipped in PR #203; the six-module/shared-view batch shipped in #205; Notification,
-recorded-module corrections and dependency hardening shipped in #207–209. Each
-merged with seven green checks, successful main CI and production deployments.
+All 69 lessons are implemented and scoped curriculum acceptance is complete.
+Interview shipped in PR #203; the six-module/shared-view batch shipped in #205;
+Notification, recorded-module corrections and dependency hardening shipped in
+#207–209. These releases retain their dated evidence below.
 
-Current Airline/Auction integration passes **3712 Java /385 suites** and **1684
-frontend checks /140 files**, plus lint (zero errors /13 retained warnings), a
-fresh zero-finding dependency audit and both build budgets
-(316765B /45643B). The first full frontend run's two
-status-style guard failures were corrected without weakening the guards; the
-complete final suite is green. Original red logs are retained with RCA-190.
-The current branch still requires all green PR checks and shipping; final proof
-is in /home/prem/validation/airline-auction-integration.
+[PR #212](https://github.com/Prem-Duvvapu/lld-with-ui/pull/212) shipped the initial
+Airline/Auction batch as `b7b2f28`, with all seven PR checks, main CI and both
+production deployments successful. Its full local checkpoint was **3712 Java
+/385 suites** and **1684 frontend checks /140 files**. The initial status-style
+failures were corrected without weakening the guards; original red logs remain
+with RCA-190. Proof: /home/prem/validation/airline-auction-integration/FINAL_RELEASE_PROOF.json.
+
+[PR #213](https://github.com/Prem-Duvvapu/lld-with-ui/pull/213) subsequently shipped
+as `9ed8af4`, also with all seven PR checks, successful main CI and both frontend
+and backend deployments. It adds Airline request validation, terminal sandbox
+cancellation and ordered cabins/read-context handling, plus Auction sandbox
+generation ownership and matching teaching metadata. Final full local validation
+for this release passes **3978 Java /388 suites** and **1697 frontend checks
+/141 files**, lint (**zero errors /13 retained warnings**), a **zero-finding**
+dependency audit and both build budgets (**316765-byte entry /45643-byte largest
+other JavaScript chunk**). Focused pre-release evidence is **327 Airline Java
+checks /eight suites and 34 UI checks**, and **80 Auction Java checks /six suites**.
+The released regression baseline is not a final result for the active follow-up.
+
+The frozen merged post-release grid covers **320 views /16 module-theme-width
+contexts**: Airline and Auction, light/dark at 320/390/768/1280. Assertions pass
+with source/dist unchanged, using disk assets and real Java MockMvc over stdin;
+this is not live HTTP end-to-end evidence. Screenshot review nevertheless found
+an Airline mutation-error banner still visible after successful read recovery and
+a completed simulation. This was observed in the isolated frozen build, not
+reproduced on production. The recovery follow-up now captures the original command's passenger, flight
+and live/sandbox scope, including the cancelled booking's flight when it differs
+from the selected cabin. Refresh owns the pending request; failed/aborted reads
+retain the retry block, and successful readback replaces the stale error banner.
+Independent review prompted the F2 cancellation correction. Initial red logs
+remain preserved with RCA-195.
+
+Final recovery validation passes **37 focused checks**, **3978 Java tests /388
+suites**, **1707 frontend tests /142 files**, normal lint (**zero errors /13 retained
+warnings**), audit (**zero findings**) and both build budgets
+(**316765-byte entry /45643-byte largest other chunk**). The full frozen-source
+frontend rerun follows the cancellation correction; the earlier in-flight run
+with its single F2 failure remains historical. The final local browser review
+passes **176 views /eight theme-width contexts**, including failed original-owner
+reads, pending recovery after a passenger/workspace switch, no blind booking
+resubmission, original-passenger display and the completed walkthrough without
+the obsolete error. Source/dist remain unchanged during the grid; representative
+mobile/desktop screenshots were inspected. This is real Java MockMvc stdin plus
+disk assets, not live HTTP E2E. Proof: /home/prem/validation/airline-recovery-context.
+Readback does not establish external payment settlement or whole-module closure.
+
+Release and completion proof: /home/prem/validation/module-state-completion/FINAL_RELEASE_PROOF.json
+and completion-audit.json. A separate source-only Auction acceptance review at
+/home/prem/validation/auction-acceptance-readonly/REPORT.md identifies further
+pending boundaries and workflows; it adds no runtime proof. All 69 lessons remain
+accepted; the independent module matrix remains **8 locally closed /52 open**.
+Scoped proof does not close either Airline or Auction or the whole project.
 
 Hosted review of f0f681f (#209) passes 94 Interview checks/four contexts and 276
 rendered lesson visits/four contexts (light/dark at 390/1280), with 69 separate
@@ -744,26 +788,42 @@ library, linkedin, locker, meeting-scheduler, minesweeper,
 music-streaming, notification, payment, pubsub, restaurant, shoppingcart, social-network,
 stackoverflow, stock-brokerage, task-management, vendingmachine, webcrawler, workflow.
 
-### Airline/Auction scoped follow-ups — 2026-12-21
+### Airline/Auction shipped scope and pending follow-ups — 2026-12-22
 
-The current fixes retain broader module sign-off gates. Airline still needs its
-malformed controller inputs and sandbox cancellation contract corrected after
-controlled reproduction. The source-only review and minimal test plan are in
-/home/prem/validation/airline-next-audit/REQUEST_AND_CANCEL_REVIEW.md; it also
-identifies duplicate-seat and null-user validation paths without claiming runtime results. Its cabin
-also renders a flat seat array in map iteration order: the final 320px screenshot
-shows 14C/14D/10A before row 1, consistent with `Flight.getAllSeats()` copying
-`ConcurrentHashMap.values()` and both browser grids using the array unchanged.
-A follow-up should present stable numeric rows/seat positions while keeping the
-server's seat identities, prices and availability authoritative.
+PR #212 (`b7b2f28`) shipped the workspace/request-ownership fixes and live hold and
+cancellation protection. PR #213 (`9ed8af4`) shipped the subsequent Airline
+malformed-input and duplicate-seat validation, terminal sandbox cancellation,
+stable numeric cabin rows/seat positions and read-context handling (RCA-191/192).
+The earlier /home/prem/validation/airline-next-audit/REQUEST_AND_CANCEL_REVIEW.md
+and /home/prem/validation/airline-auction-integration/AIRLINE_CABIN_FOLLOWUP.md
+are historical diagnoses, not still-unshipped work. Focused evidence is 327 Java
+checks/eight suites and 34 UI checks before PR #213.
 
-Auction's reset/mutation isolation is not established by the completed request
-validation and workspace fixes. The read-only source review under
-/home/prem/validation/auction-next-audit describes possible cross-generation
-events, status synchronization and race workers. Those schedules are source
-reasoning, not runtime reproductions. Reproduce with controlled gates before a
-minimal generation-ownership correction; retain live/sandbox separation and owned
-worker cleanup limits. Neither module is promoted to whole-module closure here.
+PR #213 also shipped Auction generation isolation (RCA-193): sandbox operations,
+race workers, events and returned snapshots retain one captured SandboxState
+bundle across reset. Its design/class metadata now reflects that ownership.
+The former source-only review under /home/prem/validation/auction-next-audit was
+followed by controlled reproduction and 80 passing Java checks/six suites.
+This correction does not make same-generation snapshots atomic or prove worker
+termination; existing live/sandbox separation and worker-lifetime limits remain.
+
+The post-release Airline stale recovery banner and request-ownership follow-up
+is active on `fix/airline-recovery-context`. Parent-reported reproduction is eight
+of nine new checks failing on `9ed8af4`, followed by 36 passing focused checks
+(nine new plus 27 existing), scoped lint zero and RCA-195. Final new-branch full
+validation, frozen-build review and release remain pending. The merged 320-view
+grid is the released baseline, not proof of the follow-up's final behavior.
+
+Auction's newer source-only acceptance report is
+/home/prem/validation/auction-acceptance-readonly/REPORT.md. Pending findings
+include rounded/non-increasing bid thresholds and finite extremes; ambiguous
+writes and departure ownership; close/reset confirmation and failed-reset
+presentation; incomplete race completion; winner/counter and delayed-walkthrough
+accuracy; unbounded live lists/feed totals; numeric form parsing and remaining
+teaching overclaims. These have not been runtime-reproduced or fixed by that
+read-only audit. Prioritize controlled checks before correction or acceptance;
+reset generation isolation is already shipped and is not an outstanding fix.
+Neither module is promoted to whole-module closure; the matrix remains 8/52.
 
 ## Completion matrix
 
@@ -771,7 +831,7 @@ Shared playback adoption (27/60) is tracked separately from local module UX sign
 (8/60 closed: KV, ATM, Blocking Queue, FizzBuzz, FooBar, H2O, Parking and Thread Pool).
 The six #205 reviews meet their shipping gate after verified merge/CI/deployments.
 Fifty-two local sign-offs remain; this includes older partial and newer scoped
-reviews, not 53 newly proven defects or wholly unaudited modules. Hosted workflow
+reviews, not 52 newly proven defects or wholly unaudited modules. Hosted workflow
 acceptance remains separate from local closure and deployment success.
 A module is locally closed only when every column has evidence. "Static scan" means
 the source was inventoried by script (timers, cleanup, live regions, busy guards) — it is
@@ -848,9 +908,9 @@ Cross-cutting findings from the 2026-10-05 static scan of the 35 non-adopted pag
 
 | Module | Playback | Inspection | Concrete gaps | Chosen interaction | Implementation | Test evidence | Browser coverage | PR |
 |---|---|---|---|---|---|---|---|---|
-| airline | Manual guided sandbox | Scoped UX/ownership audit verified 2026-12-21; whole-module sign-off pending | Cross-context checkout, stale requests, server prices, actual seat response shape and wrongful hold clearing fixed; cancellation serialized | Guarded workspace commands, owned polling and explicit read recovery after uncertain booking | RCA-187/189; scoped implementation integrated, release checks required | 68 focused Java /6 suites; 14 UI; scoped lint/build pass | Final 160 frozen-build checkpoints/eight contexts with actual Java/MockMvc responses; controller malformed-input, sandbox cancellation and cabin ordering remain; no live HTTP E2E claim | Current Airline/Auction release; prior #152/#155/#156 evidence retained |
+| airline | Manual guided sandbox | Scoped releases shipped through #213; whole-module sign-off pending | Request validation, terminal sandbox cancellation and ordered cabins shipped; recovery now retains original passenger/booked flight/sandbox context; whole-module acceptance remains open | Guarded workspace commands, polling and explicit read recovery; recovery has owned reads and explicit current-state review guidance | RCA-187/189/191/192 shipped; RCA-195 recovery has 37 focused checks, final 3978 Java /1707 UI and 176 local browser views; whole-module sign-off remains open | PR213 full 3978 Java /388 suites, 1697 UI /141 files; focused Airline 327 Java /8 suites and 34 UI; lint 0 errors /13 warnings, audit 0, build budgets pass; recovery final 1707 UI /142 files and unchanged3978 Java /388 suites | PR212 author 160 checkpoints/eight contexts retained; merged PR213 grid 320 views/16 contexts across both modules using actual Java MockMvc stdin; screenshot finding corrected and verified in 176 recovery views/eight contexts; not live HTTP E2E | [#212](https://github.com/Prem-Duvvapu/lld-with-ui/pull/212) b7b2f28; [#213](https://github.com/Prem-Duvvapu/lld-with-ui/pull/213) 9ed8af4; each seven green checks, main CI and both deployments successful |
 | atm | Manual guided sandbox | Local UX review closed 2026-12-20 | Prior owned-session/exact-cash work retained; sandbox error contrast, Exit focus and initial/retained recovery copy corrected | Guarded owned live commands and isolated sandbox; no new money/session rules | #211 shipped; RCA-186 | Full 3682 Java /1660 UI; focused 174 ATM Java /66 UI; lint/audit/build pass | Final 200 checkpoints/eight contexts, 248 actual MockMvc responses; four deployed presentation/read-only contexts with injected503 and real reads; full hosted money workflow remains separate | [#211](https://github.com/Prem-Duvvapu/lld-with-ui/pull/211) merged as53e4414; seven green checks; both deployments succeed |
-| auction | Manual guided sandbox | Scoped request/UI audit verified 2026-12-21; whole-module sign-off pending | Malformed numeric requests, non-finite values, time overflow, duplicate/stale requests, design crash and mobile sequence copy fixed | Guarded workspace/simulation, drafts and read retry; expected rejection remains distinct from transport failure | RCA-188; scoped implementation integrated, release checks required | 73 focused Java /5 suites; 10 UI /3 files; scoped lint/build pass | Final 160 frozen-build checkpoints/eight contexts and 232 actual Java/MockMvc responses; sandbox reset atomicity remains open; no live HTTP E2E claim | Current Airline/Auction release; prior #155 evidence retained |
+| auction | Manual guided sandbox | Scoped releases shipped through #213; whole-module sign-off pending | Request/UI/design/mobile and reset generation fixes shipped; source-only acceptance findings on bid thresholds, uncertain writes, confirmation/departure, race completion, displayed outcomes, list bounds and numeric parsing pending | Guarded workspace/simulation, drafts and read retry; captured sandbox generations; further acceptance work open | RCA-188/193 shipped, generation metadata verified; newer read-only findings require controlled reproduction, not claimed fixed | 80 focused Java /6 suites; earlier 73 Java and 10 UI /3 files retained; PR213 full 3978 Java /1697 UI, lint/audit/build pass; read-only report adds no executed checks | PR212 author 160 checkpoints/eight contexts and 232 actual Java/MockMvc responses retained; merged PR213 grid 320 views/16 contexts across both modules; not live HTTP E2E or whole-module acceptance | [#212](https://github.com/Prem-Duvvapu/lld-with-ui/pull/212) b7b2f28; [#213](https://github.com/Prem-Duvvapu/lld-with-ui/pull/213) 9ed8af4; each seven green checks, main CI and both deployments successful |
 | blackjack | Not adopted | Static scan 2026-10-05 | flash timer race + unmount leak (**fixed**, batch 1); live regions (**fixed**, batch 2) | Pending per-module review | Batches 1–2 fixes | `transientMessage.test.jsx`, `accessibilityContracts.test.js` | Not yet | #152, #155 |
 | blocking-queue | Shared recorded | Local UX review closed 2026-12-19; #205 shipping reconciled | Record/list, cleanup and 320px prose gaps fixed; shared views verified | RecordedTraceControls; explicit backend run and local replay | Implemented in this batch; no algorithm change | BlockingQueueRecordedUxTest + existing suites; 11 UI checks; author full 3600 Java /1611 UI; final #205 3612 Java /1611 UI pass | Eight-context author grid with final affected-view rechecks; eight combined shared-view contexts | [#205](https://github.com/Prem-Duvvapu/lld-with-ui/pull/205) merged; main CI/deployments pass; hosted workflow acceptance separate |
 | bloom-filter | Shared recorded | Scoped local review verified 2026-12-16 | Successful insertion and false-positive semantics; deterministic hash limits; actual serialized fields | Explicit backend experiment then local recorded replay; stable app/simulation IDs | Teaching/UI corrections implemented; runtime algorithms retained | 64 focused Java checks across 10 suites; 398 frontend checks; full 3682 Java /1657 UI; lint/build budgets pass | 112 measured views/eight contexts; actual MockMvc JSON interception, not live HTTP E2E | [#208](https://github.com/Prem-Duvvapu/lld-with-ui/pull/208); RCA-178; hosted checks pending |
@@ -1009,9 +1069,10 @@ deployed lesson delivery, not all curriculum or module behavior.
 ### Curriculum workstream — current and historical
 
 Current: 69 published /0 planned lessons, scoped releases through Interview
-complete. The plan and current checkpoint above record the final integration
-acceptance still open. The following is a dated delivery history; its early topic
-counts and author-time pending statements are not the current implementation queue.
+complete and scoped curriculum Phase 7 accepted. The independent module
+acceptance program remains open, as recorded in the current checkpoint above.
+The following is a dated delivery history; its early topic counts and author-time
+pending statements are not the current implementation queue.
 
 
 Phase 0 is complete in `LLD_CURRICULUM_COVERAGE.md`: every canonical topic has a
@@ -1052,13 +1113,15 @@ capstone, bringing that historical batch to seventeen published and 52 planned. 
 are delivered. All seventeen lessons now include foundational class models and
 complete text alternatives; Phase 2 content/assessment/local visual review passed
 in #183, followed by 212 production views and verified asset responses. The
-capstone supplies its model exercise/rubric. Phases 3–7 remain open. This is
-separate from the existing-module UI/UX matrix and historical 60-module roadmap.
+capstone supplies its model exercise/rubric. At that historical checkpoint,
+Phases 3–7 remained open. This is separate from the existing-module UI/UX matrix
+and historical 60-module roadmap.
 The pattern inventory was checked on 2026-10-18: the original request named 22
 patterns, and Interpreter is now an explicit proposed addition to complete the
 23-pattern catalog (5 creational, 7 structural, 11 behavioral). Prerequisites are
 guidance, not enrollment locks. Subsequent batches delivered all 69 lessons;
-the current final-integration and 60-module acceptance gates are recorded above. KV map/log ordering is now fixed with deterministic
+completed scoped curriculum acceptance and the open 60-module gates are recorded
+above. KV map/log ordering is now fixed with deterministic
 append/lifecycle regressions (RCA-106), separate from the original teaching-copy
 correction. KV sandbox serialization/playback and its local module review shipped
 in #174/#175. Hosted network/backend verification remains a separate release gate.

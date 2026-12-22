@@ -11019,3 +11019,48 @@ Run npm audit fix --package-lock-only --ignore-scripts without force. Review the
 
 ### 6. Preventative Measures
 Keep the normal all-dependency audit and locked CI install enabled. Review optional peer entries as well as installed runtime packages, verify required dependency changes against the published package manifest, and validate dependency updates with an isolated install. Keep source manifests, red logs and final verification together.
+
+
+## RCA-195 — Airline recovery must retain the command's original context
+
+### 1. Overview & Severity
+
+**Severity: Medium.** A lost Airline command response could be followed by a successful read of a different passenger or sandbox. That unrelated read cleared the retry block without checking the original command context. Manual Refresh also lacked synchronous request ownership, permitting an overlapping payment, and the old error banner remained after successful recovery.
+
+### 2. Symptoms & Error Logs
+
+On merged baseline9ed8af4, the new nine-case recovery suite reports **8 failed /1 passed**. Controlled promises reproduce an overlapping payment during Refresh, missing original-passenger reads after tab/user changes, omitted sandbox reads when recovering from Flights, and a stale connection-error banner. The existing frozen-build screenshot at /home/prem/validation/module-state-completion/browser-airline/dark-1280-sandbox-eight-steps-actual-java.png shows that banner alongside a completed walkthrough.
+
+Original red evidence: /home/prem/validation/airline-recovery-context/red.log. The one passing control confirms a cancelled ordinary read does not itself require mutation recovery. These are controlled client/Java-fixture observations, not an external payment-provider incident.
+
+Independent review added a cancellation case: with F1 selected and a booking for F2 cancelled, the first patch recovered F1 instead of F2. cancellation-context-red.log preserves the expected [F2, F1] versus actual [F1] failure. The final ten-case suite covers that correction as well.
+
+### 3. Root Cause
+
+needsRefresh was a context-free boolean. refreshCurrentState chose endpoints from the currently visible tab and passenger, then cleared that boolean after those reads. It neither captured the original command's passenger/flight/sandbox nor owned the busy token while awaiting reads. statusMsg was separate from readError, and the error-message hook deliberately retains errors until explicitly replaced.
+
+### 4. Diagnostic Commands
+
+Run from the native integration worktree using WSL and Node20:
+
+```bash
+cd /home/prem/worktrees/lld-release-reconciliation/frontend
+export PATH=/home/prem/.nvm/versions/node/v20.19.4/bin:$PATH
+npx vitest run src/__tests__/airlineRecovery.test.jsx --maxWorkers=1
+npx vitest run src/__tests__/airlineRecovery.test.jsx src/__tests__/airlineWorkspace.test.jsx src/__tests__/airlineCabin.test.jsx --maxWorkers=1
+```
+
+The first command against baseline9ed8af4 produced the preserved red log. The second command after correction passes **37 tests /3 files**, including all ten final recovery cases; proof is focused-final.log in the same evidence directory. The full frozen-source rerun passes **1707 frontend tests /142 files** with two workers and a 30s local CLI allowance; repository and CI defaults are unchanged. Normal full lint has zero errors/13 retained warnings, audit has zero findings and both build budgets pass. The backend package passes **3978 tests /388 suites**. An earlier full run underway during the cancellation review retained the F2 failure (1706 passed/one failed); its logs remain in before-cancellation-correction rather than being counted as a pass.
+
+### 5. Step-by-Step Resolution
+
+1. Capture scope, passenger and flight on each command token. Cancellation captures the booked flight, which may differ from the selected cabin. Preserve that context on an unknown response or departure during a command.
+2. Give manual Refresh its own synchronous busy token. Duplicate Refresh and overlapping mutations cannot start; departure aborts owned reads without creating a new uncertain mutation.
+3. Read the original context before refreshing a different visible context. Keep the recovery gate after any failed or aborted read. Display recovered bookings only under their matching passenger and preserve useful passenger drafts.
+4. Clear stale local checkout selection after successful command recovery and replace the obsolete error banner with explicit review guidance. No command is automatically retried.
+5. Verify late/aborted responses, original-user reads, live/sandbox transitions, retained drafts and exactly one original booking request with controlled behavioral tests.
+6. Narrow README payment/booking wording to the actual ordered confirmation, separate payment/save steps and non-atomic in-memory key cache. Neither readback nor that cache establishes exactly-once provider recovery.
+
+### 6. Preventative Measures
+
+Keep recovery state attached to the command that needs it, rather than inferring ownership from current UI selection. Test same-turn repeated clicks and controlled response ordering, not only final happy-path rendering. Readback is a current in-memory observation; it does not prove an external payment transaction, reverse server work, provide a cross-resource transaction or survive component/route destruction. Whole-module acceptance and deployed workflow evidence remain separate gates.

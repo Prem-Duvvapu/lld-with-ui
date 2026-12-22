@@ -535,9 +535,17 @@ A domain exception never maps to a 5xx — a rule violation is the caller's prob
 
 ## Testing
 
+[PR #213](https://github.com/Prem-Duvvapu/lld-with-ui/pull/213) established the
+released Airline/Auction baseline after
+[PR #212](https://github.com/Prem-Duvvapu/lld-with-ui/pull/212); both passed all
+seven PR checks, main CI and frontend/backend deployments. The recovery correction's
+full validation additionally passes lint (zero errors, 13 retained warnings), a
+zero-finding dependency audit and build budgets (316765-byte entry, 45643-byte
+largest other chunk).
+
 ```bash
-cd backend  && mvn test        # 3712 tests across 385 suites
-cd frontend && npx vitest run  # 1684 tests across 140 files
+cd backend  && mvn test        # 3978 tests across 388 suites
+cd frontend && npx vitest run  # 1707 tests across 142 files
 ```
 
 Six suites are cross-cutting rather than per-module, and they exist because each one
@@ -866,13 +874,19 @@ coordinated clients use the three routes above.
 
 ### 13. Airline Reservation
 
+Recent releases add validated booking requests, safe repeated sandbox cancellation
+and cabins ordered by row and seat. Recovery now reads the original passenger and booking flight
+even after switching views, blocks overlapping commands while refreshing and
+replaces the old error message after successful state reads.
+The module's full review remains open.
+
 #### Key Features
-- **Multi-Passenger Flight Booking**: Atomic reservation and booking of multiple seats paired to passenger details in a single transactional unit, backed by an `AirlineRepository` CRUD layer (matching `MovieTicketRepository`/`ConcertTicketRepository`'s shape).
+- **Multi-Passenger Flight Booking**: Seat confirmation checks the requested holds under ordered seat locks, then the service calculates the fare, records a simulated payment and saves the booking. These steps are not one cross-resource transaction.
 - **Deadlock-Free Multi-Seat Locking**: Per-seat `ReentrantLock` keyed `flightId:seatNumber`, always acquired in ascending seat-number order (an explicit lock-ordering comment documents why) to eliminate circular-wait deadlocks — proven with real threads and latches in `AirlineConcurrencyTest`.
 - **Seat Hold State Machine & TTL**: `AVAILABLE` ➔ `HELD` (5-minute TTL) ➔ `BOOKED` with automated background cleanup of stale holds. `confirmSeats` rejects an already-`BOOKED` seat without mutating it (RCA-024) — overbooking is refused at both the hold and the confirm step.
 - **Strategy + Factory for Pricing**: `PricingStrategyFactory` resolves a `PricingModel` (`STANDARD` flat per-class fare, `DEMAND_SURGE` dynamic pricing that scales up inside the 14-day/3-day departure windows) to the `PricingStrategy` that prices every seat at flight-creation time.
 - **Strategy + Factory for Refunds**: `RefundPolicyFactory` resolves each booking's `FareType` (`FLEXIBLE` ➔ tiered refund: 100% ≥24h, 50% 24h–2h, 0% <2h; `BASIC` ➔ always non-refundable) independently per cancellation.
-- **Idempotent Payment Capture**: `PaymentProcessor` ensuring zero duplicate charges on retried bookings.
+- **Simulated Payments**: `PaymentProcessor` keeps an in-memory result cache for caller-supplied keys. Its check-then-store is not atomic, and it does not provide whole-booking or external-provider exactly-once recovery. An uncertain browser response requires state inspection before a deliberate new action.
 
 #### API Endpoints
 - `GET /api/airline/flights`
@@ -1194,6 +1208,12 @@ coordinated clients use the three routes above.
 ---
 
 ### 29. Online Auction System
+
+Recent releases add request validation, clearer retry behavior and sandbox reset
+isolation: work started before reset stays with its original sandbox. These scoped
+improvements shipped in PRs #212–213. A subsequent source review identifies further
+bidding-boundary and recovery/workflow gaps that need controlled verification;
+full module review remains open.
 
 #### Key Features
 - **Per-Auction ReentrantLock with Check-Then-Act Fix**: `AuctionService#doPlaceBid` takes a fair per-auction lock (`computeIfAbsent`, same idiom as `InventoryService.productLocks`) and re-fetches the auction and re-checks the current highest bid **inside** the lock, so two bidders offering the identical amount at the identical instant can never both be recorded as the leading bid — exactly one wins, the rest get `BidTooLowException`.
