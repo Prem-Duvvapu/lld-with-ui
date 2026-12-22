@@ -12,7 +12,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -63,9 +66,8 @@ public class AirlineController {
     public ResponseEntity<Map<String, Object>> holdSeats(
             @PathVariable String flightId,
             @RequestBody Map<String, Object> body) {
-        @SuppressWarnings("unchecked")
-        List<String> seatNumbers = (List<String>) body.get("seatNumbers");
-        String userId = (String) body.getOrDefault("userId", "guest-user");
+        List<String> seatNumbers = seatNumbers(body.get("seatNumbers"));
+        String userId = identifier(textField(body, "userId", "guest-user"), "userId");
 
         airlineService.holdSeats(flightId, seatNumbers, userId);
         return ResponseEntity.ok(Map.of(
@@ -78,39 +80,13 @@ public class AirlineController {
 
     @PostMapping("/bookings")
     public ResponseEntity<Booking> bookFlight(@RequestBody Map<String, Object> body) {
-        String flightId = (String) body.get("flightId");
-        String userId = (String) body.getOrDefault("userId", "guest-user");
-        String paymentMethod = (String) body.getOrDefault("paymentMethod", "CARD");
-        String idempotencyKey = (String) body.getOrDefault("idempotencyKey", UUID.randomUUID().toString());
-        FareType fareType = parseFareType((String) body.get("fareType"));
-
-        @SuppressWarnings("unchecked")
-        List<String> seatNumbers = (List<String>) body.get("seatNumbers");
-
-        @SuppressWarnings("unchecked")
-        List<Map<String, String>> passengerMaps = (List<Map<String, String>>) body.get("passengers");
-
-        List<Passenger> passengers;
-        if (passengerMaps != null && !passengerMaps.isEmpty()) {
-            passengers = passengerMaps.stream()
-                    .map(pm -> Passenger.builder()
-                            .passengerId(pm.getOrDefault("passengerId", UUID.randomUUID().toString().substring(0, 8)))
-                            .name(pm.getOrDefault("name", "Passenger"))
-                            .email(pm.getOrDefault("email", "passenger@air.com"))
-                            .passportOrId(pm.getOrDefault("passportOrId", "ID-" + UUID.randomUUID().toString().substring(0, 6)))
-                            .build())
-                    .toList();
-        } else {
-            // Default generated passenger per seat
-            passengers = seatNumbers.stream()
-                    .map(s -> Passenger.builder()
-                            .passengerId("P-" + s)
-                            .name("Passenger " + s)
-                            .email("p" + s + "@air.com")
-                            .passportOrId("ID-" + s)
-                            .build())
-                    .toList();
-        }
+        String flightId = identifier(body.get("flightId"), "flightId");
+        String userId = identifier(textField(body, "userId", "guest-user"), "userId");
+        String paymentMethod = textField(body, "paymentMethod", "CARD");
+        String idempotencyKey = textField(body, "idempotencyKey", UUID.randomUUID().toString());
+        FareType fareType = parseFareType(body.get("fareType"));
+        List<String> seatNumbers = seatNumbers(body.get("seatNumbers"));
+        List<Passenger> passengers = passengers(body.get("passengers"), seatNumbers);
 
         Booking booking = airlineService.bookFlight(flightId, seatNumbers, passengers, userId, paymentMethod, idempotencyKey, fareType);
         return ResponseEntity.ok(booking);
@@ -144,27 +120,25 @@ public class AirlineController {
 
     @PostMapping("/sim/hold")
     public ResponseEntity<Map<String, Object>> simHold(@RequestBody Map<String, Object> body) {
-        String flightId = (String) body.getOrDefault("flightId", "SIM-AI-202");
-        String userId = (String) body.getOrDefault("userId", "Sim-User-1");
-        @SuppressWarnings("unchecked")
-        List<String> seats = (List<String>) body.get("seatNumbers");
+        String flightId = identifier(textField(body, "flightId", "SIM-AI-202"), "flightId");
+        String userId = identifier(textField(body, "userId", "Sim-User-1"), "userId");
+        List<String> seats = seatNumbers(body.get("seatNumbers"));
         return ResponseEntity.ok(airlineService.simHold(flightId, seats, userId));
     }
 
     @PostMapping("/sim/book")
     public ResponseEntity<Map<String, Object>> simBook(@RequestBody Map<String, Object> body) {
-        String flightId = (String) body.getOrDefault("flightId", "SIM-AI-202");
-        String userId = (String) body.getOrDefault("userId", "Sim-User-1");
-        String passengerName = (String) body.getOrDefault("passengerName", "Sim Passenger");
-        FareType fareType = parseFareType((String) body.get("fareType"));
-        @SuppressWarnings("unchecked")
-        List<String> seats = (List<String>) body.get("seatNumbers");
+        String flightId = identifier(textField(body, "flightId", "SIM-AI-202"), "flightId");
+        String userId = identifier(textField(body, "userId", "Sim-User-1"), "userId");
+        String passengerName = textField(body, "passengerName", "Sim Passenger");
+        FareType fareType = parseFareType(body.get("fareType"));
+        List<String> seats = seatNumbers(body.get("seatNumbers"));
         return ResponseEntity.ok(airlineService.simBook(flightId, seats, passengerName, userId, fareType));
     }
 
     @PostMapping("/sim/cancel")
     public ResponseEntity<Map<String, Object>> simCancel(@RequestBody Map<String, Object> body) {
-        String bookingId = (String) body.get("bookingId");
+        String bookingId = identifier(body.get("bookingId"), "bookingId");
         int hours = body.get("hoursBeforeDeparture") != null ?
                 Integer.parseInt(body.get("hoursBeforeDeparture").toString()) : 25;
         return ResponseEntity.ok(airlineService.simCancel(bookingId, hours));
@@ -186,12 +160,69 @@ public class AirlineController {
         return ResponseEntity.ok(airlineService.getSimEvents());
     }
 
-    private FareType parseFareType(String raw) {
-        if (raw == null || raw.isBlank()) return FareType.FLEXIBLE;
+    private String identifier(Object value, String field) {
+        String text = text(value, field);
+        if (text.isBlank()) throw new IllegalArgumentException(field + " must not be blank");
+        return text;
+    }
+
+    private String text(Object value, String field) {
+        if (!(value instanceof String text)) {
+            throw new IllegalArgumentException(field + " must be a string");
+        }
+        return text;
+    }
+
+    private String textField(Map<?, ?> body, String field, String defaultValue) {
+        return body.containsKey(field) ? text(body.get(field), field) : defaultValue;
+    }
+
+    private List<String> seatNumbers(Object value) {
+        if (!(value instanceof List<?> values) || values.isEmpty()) {
+            throw new IllegalArgumentException("seatNumbers must be a non-empty list");
+        }
+        List<String> seats = new ArrayList<>();
+        var unique = new HashSet<String>();
+        for (Object entry : values) {
+            String seat = identifier(entry, "seatNumbers entry");
+            if (!unique.add(seat)) throw new IllegalArgumentException("seatNumbers must not contain duplicates");
+            seats.add(seat);
+        }
+        return seats;
+    }
+
+    private List<Passenger> passengers(Object value, List<String> seats) {
+        if (value != null && !(value instanceof List<?>)) {
+            throw new IllegalArgumentException("passengers must be a list");
+        }
+        if (value == null || ((List<?>) value).isEmpty()) {
+            return seats.stream().map(seat -> Passenger.builder()
+                    .passengerId("P-" + seat).name("Passenger " + seat)
+                    .email("p" + seat + "@air.com").passportOrId("ID-" + seat).build()).toList();
+        }
+        List<Passenger> passengers = new ArrayList<>();
+        for (Object entry : (List<?>) value) {
+            if (!(entry instanceof Map<?, ?> fields)) {
+                throw new IllegalArgumentException("Each passenger must be an object");
+            }
+            passengers.add(Passenger.builder()
+                    .passengerId(textField(fields, "passengerId", UUID.randomUUID().toString().substring(0, 8)))
+                    .name(textField(fields, "name", "Passenger"))
+                    .email(textField(fields, "email", "passenger@air.com"))
+                    .passportOrId(textField(fields, "passportOrId", "ID-" + UUID.randomUUID().toString().substring(0, 6)))
+                    .build());
+        }
+        return passengers;
+    }
+
+    private FareType parseFareType(Object value) {
+        if (value == null) return FareType.FLEXIBLE;
+        String raw = text(value, "fareType");
+        if (raw.isBlank()) return FareType.FLEXIBLE;
         try {
-            return FareType.valueOf(raw.trim().toUpperCase());
+            return FareType.valueOf(raw.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            return FareType.FLEXIBLE;
+            throw new IllegalArgumentException("Unknown fareType: " + raw);
         }
     }
 }

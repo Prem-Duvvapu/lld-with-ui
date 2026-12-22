@@ -11,5 +11,6 @@ it('renders the actual Auction roadmap and all tradeoffs without a route boundar
  expect(screen.getByText(/No seller\/bidder role split/)).toBeInTheDocument();
  expect(screen.getByText(/System clock/)).toBeInTheDocument();
  expect(screen.getByText(/Live and sim bids share/)).toBeInTheDocument();
+ expect(screen.getByText(/Generation isolation across reset/)).toBeInTheDocument();
 });
 

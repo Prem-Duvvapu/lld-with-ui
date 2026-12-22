@@ -10905,3 +10905,117 @@ Run the installed ESLint binary on the two changed pages with `--prune-suppressi
 
 ### 6. Preventative Measures
 When correcting a previously suppressed violation, prune the affected file's entries and review the baseline diff. Keep normal CI lint enabled; do not add suppressions or pass-on-unpruned flags to hide a stale baseline. Include the shared status-surface guard when changing embedded CSS or inline status styles; preserve the guard rather than adding selector exceptions.
+
+## RCA-191 — Airline request validation and terminal sandbox cancellation
+
+### 1. Overview & Severity
+**Severity: High for sandbox inventory integrity; P2 for request-contract failures.** Malformed Airline HTTP maps could bypass structured client errors, mutate holds, or accept duplicate seats/unknown fare names. A sequential repeat of sandbox cancellation could release a seat already held or booked by a replacement customer. Scope is controller request validation and the existing synchronized sandbox cancellation path. The PR212 live ownership/cancellation fix is retained unchanged; this entry does not claim external refund-provider effects, authentication or whole-module closure.
+
+### 2. Symptoms & Error Logs
+One offline, locked RED invocation against preserved old main 53e4414897d9e3788ac17939edfa2038a5c61dc3 ran 228 checks: **155 failures, 73 passes, zero errors/skips**. The request suite had 148 failing invocations: 78 unresolved ClassCastException and 15 unresolved NullPointerException paths, 46 unexpected HTTP 200 responses, and nine domain-status responses (404/409/410/422) instead of input-validation 400. assertAll aggregates unresolved MockMvc ServletExceptions into JUnit failures; zero Surefire errors does not mean those exceptions were resolved, nor prove deployed HTTP 500 rendering.
+The sandbox suite reproduced four stale cancel/reallocation failures, two terminal retries without reallocation, and one negative-notice cancellation. Retrying Alice's terminal booking recalculated its refund, changed its recorded outcome, released Bob's HELD/BOOKED seat and let Carol hold it while Bob's booking could remain CONFIRMED. No fixture/bootstrap mistakes were identified in that RED invocation.
+Original logs/XML, exact tested drafts and fingerprints remain under /home/prem/validation/airline-next-audit/focused-red.log, focused-red-reports/, preserved-drafts/, final-tests/ and RED_SUMMARY.json. After the parent fast-forwarded this branch to PR212 merged main b7b2f28f2b6630a2728e0610fb935827d735dffa, the first fix regression run exposed an overstrict new direct-Java passenger-field check (one failure/four errors in existing ownership tests). Those are implementation regressions, not additional baseline defects or broken fixtures; fix-1-reports/ and airline-focused-fix-1.log retain them.
+
+### 3. Root Cause
+Unchecked raw-map and erased generic-list casts assumed non-null textual identifiers, seat members and nested passenger objects. getOrDefault distinguishes omission from explicit null; it did not protect ConcurrentHashMap lookups or hold ownership. The seat-lock manager deduplicates lock acquisition, not the original booking selection or price calculation. Live-only partial list checks and broad sandbox catches permitted invalid selections or misleading success/collision events. Unknown fare parsing silently selected FLEXIBLE. Negative logical notice could authorize a sandbox cancellation after departure.
+simCancel already synchronized all sandbox mutations but never checked whether the booking was terminal before calculating another refund, overwriting cancellation fields and unconditionally releasing its seat list. Mutual exclusion cannot make that invalid sequential transition safe.
+
+### 4. Diagnostic Commands
+All terminal execution used wsl.exe -e bash -lc; application servers and network were not used.
+- Preserved baseline: cd backend && flock /home/prem/validation/lld-behavioral-java.lock mvn -o -B -Dstyle.color=never -Dtest=AirlineRequestContractTest,AirlineSandboxCancellationContractTest test
+- Focused merged-main correction: cd backend && flock /home/prem/validation/lld-behavioral-java.lock mvn -o -B -Dstyle.color=never '-Dtest=com.lld.airline.**.*Test' test
+- Review: git diff --check; compare exact service/controller changes with merged-main-before-fix/ and source hashes with fix-2-source-sha256.json.
+The external run-focused-*.sh wrappers hold that same flock for each complete Maven invocation and copy logs/Surefire XML outside the repository. Jobs were sequential; the final invocation is airline-focused-fix-2.log with fix-2-reports/.
+
+### 5. Step-by-Step Resolution
+1. Preserved the single old-main RED run honestly, then applied the correction only after the parent's branch update to merged PR212. Added small controller-local readers for required nonblank identifiers, text shapes, nonempty unique seat lists and nested passenger objects before passenger generation or any service call. Existing IllegalArgumentException advice provides ErrorResponse/400; no exception class, framework or dependency was added.
+2. Added service preconditions before lookup/hold/confirmation/payment or sandbox catch/event paths so direct callers cannot pass null/empty/duplicate/nontext seat selections, null/blank flight/user IDs, null passenger entries, mismatched passenger counts or negative cancellation notice. Mismatched passenger counts now deliberately use IllegalArgumentException/400 rather than BookingFailedException/422; only that existing test assertion/import changed.
+3. Kept omitted user/flight/payment/key/passenger-name defaults; omitted/null/empty passenger lists still generate passengers. Omitted/null/blank fares still default FLEXIBLE; supported fare names are trimmed and case-insensitive with Locale.ROOT, while unknown nonblank fare text is rejected. Cancellation hours retain omitted/null 25-hour and quoted-integer compatibility, zero and int-max support. No email format, payment-method allowlist or new passenger identity policy was imposed. Narrowed the first attempt's overstrict direct-Java field check to non-null Passenger entries, preserving existing name-only model callers.
+4. Inside the existing synchronized simCancel, validate input, then return CANCEL_FAILED plus the current snapshot for CANCELLED/REFUNDED bookings before any refund-policy call, timestamp write or seat release. Missing nonblank sandbox IDs retain their failure-event/snapshot behavior. Valid unknown live flight IDs retain 404; no endpoint path or lock changed.
+5. Final locked offline regression passed **327 checks across exactly eight Airline suites, zero failures/errors/skips**: 236 request-contract checks, 23 sandbox cancellation checks and all 68 existing checks across six suites, including PR212 ownership tests. The new tests cover value-copied state/payment/event preservation, direct-call guards, all four stale reallocation variants, third-user refusal, terminal HTTP 200/failure-event semantics, compatibility controls, server-priced distinct seats and refund boundaries. The final test set was expanded beyond the 228 baseline checks; the old RED was not rerun or relabelled as merged-main evidence.
+
+### 6. Preventative Measures
+Validate request structure before business mutations and keep terminal-state checks before refund/seat-release side effects, even in synchronized sandbox methods. Retain default/unknown-ID controls and separate malformed input from domain refusal events. Keep direct Java model compatibility distinct from explicit HTTP field shapes. Standalone real-service MockMvc is socket-free HTTP-dispatch evidence, not deployed/live-browser E2E.
+Public Java model aliases, reset/serialization overlap, arbitrary external mutation, payment-provider recovery, authentication, payload limits and exhaustive sim/expire/read validation remain outside this correction. The existing live lock/ownership rules remain PR212's responsibility and pass the focused regression. No frontend, shared handler, Maven configuration, global suites, browser, deployment or formal module-sign-off claim is made; parent integration, full regression and PR/release remain separate.
+
+
+## RCA-192 — Airline cabin ordering and read-context ownership
+
+### 1. Overview & Severity
+P2: both cabin views displayed map iteration order as an aircraft grid. First reads presented empty-looking cabins, cancelled old reads could surface obsolete errors, and a flight search could replace context while a hold was starting. The correction is presentation/request ownership; seat availability, holds, prices and booking rules remain server-owned.
+
+### 2. Symptoms & Error Logs
+The frozen local and production images show row14 seats before row1. The initial focused run failed nine of ten new checks: ordered row/letter positions, scroll access, initial loading, preserved IDs/prices, cancelled-read errors and the search/hold race. Evidence is under /home/prem/validation/airline-cabin-ux/ui-red.log and SOURCE_AUDIT.md. The first corrected focused run passes 33 checks across cabin, existing workspace and unchanged status-surface suites. A subsequent direct-Design test separately reproduced an unexpected hidden bookings read; its targeted RED output is direct-design-red.log.
+Scoped lint initially rejected tabindex on a named region. Its output is retained as lint-scroll-region-original.log; the focusable overflow region has a single documented rule exception and real keyboard scrolling remains a browser gate. No before-contrast measurement is claimed for the former opacity0.35 booked cells.
+
+### 3. Root Cause
+Flight.getAllSeats copies ConcurrentHashMap values without row sorting, and both JSX grids consumed that order directly. There was no read-phase distinction between loading, a confirmed empty result and failure. The request owner checked abort after fulfillment but not rejection. The mutation guard did not account for an in-flight flights-channel search, which could later overwrite selectedFlight. The default active-workspace reference and eager user effect also fetched bookings when LldPage suppressed workspace children on a direct design view.
+
+### 4. Diagnostic Commands
+Run the new airlineCabin.test.jsx against the preceding source, then run it with airlineWorkspace.test.jsx and statusSurfaces.test.js after the correction. Inspect AirlinePage, Flight.getAllSeats and the saved 320px images. Scoped ESLint and the full normal lint remain required; all terminal commands use WSL. No application server is started.
+
+### 5. Step-by-Step Resolution
+Add one presentation component for live and read-only cabins. Group returned labels by numeric row and letter, retain row gaps and nonstandard labels, preserve the original seat objects/IDs, and expose a native table inside a named keyboard-scrollable region. Use explicit solid status roles and readable booked-cell opacity.
+Track flight/seat/booking read phases, retain confirmed data on read failure, identify initial loading/empty results and keep cancellation controls blocked during booking refresh. Abort ownership now applies to rejected old requests too. Search and hold guards synchronously protect the selected-flight context.
+Workspace ownership now starts inactive; each view loads on entry and a user change refreshes bookings only when that view is visible. Changing user also cancels the previous bookings read. Final focused and full results are recorded with the release evidence; scoped lint retains the single justified scroll-region directive. Full regression, frozen-build visual review and release remain separate required gates.
+
+### 6. Preventative Measures
+Exercise shuffled server labels, real API IDs/prices, delayed and rejected reads, same-turn search/hold actions and cancellation refresh. Preserve native row/column semantics, visible status text and keyboard scrolling at mobile widths. Keep original arrays unchanged and retain the shared status guards. The table describes the supplied demo's row/letter positions, not an aircraft blueprint or a financial transaction guarantee.
+
+## RCA-193 — Auction sandbox reset crossed generation ownership
+
+### 1. Overview & Severity
+**Severity: P2 — sandbox state and telemetry consistency.** An Auction operation overlapping reset could update old state while logging or returning fresh state, and an old snapshot could overwrite a freshly seeded auction. Scope is sandbox generation isolation only. Live state, existing numeric validation, per-auction locks, HTTP paths and JSON/event shapes are retained.
+
+### 2. Symptoms & Error Logs
+The first controlled offline all-Auction RED run on base b7b2f28f2b6630a2728e0610fb935827d735dffa ran **80 checks across six suites: six failures, 74 passes, zero errors/skips**. Six new generation invocations failed; the new normal-race/control invocation and all 73 existing checks passed. No fixture/bootstrap mistakes were identified or corrected between RED and GREEN.
+- A close queued on the real auction lock completed against the old repository, but fresh events gained AUCTION_CLOSED and its response showed the fresh ACTIVE auction.
+- A snapshot paused after capturing old auction objects resumed after reset. Its status sync inserted an old, elapsed-start ACTIVE auction into the fresh repository; the subsequent pre-start bid against that fresh ID was incorrectly accepted.
+- A race paused after saving all four old racers resumed after reset. Workers read the fresh repository, found no old racer IDs, returned zero successes/four rejections and appended RACE to fresh events.
+- Old bid success/rejection cases exposed crossed response/notification/event ownership. Reset also retained the same event-list and event-counter objects.
+Exact source/test fingerprints, original logs and Surefire XML are preserved outside the repository at /home/prem/validation/auction-sandbox-generation/{red-source-sha256.txt,red-tests.java,AuctionService-red.java,all-auction-red.log,red-reports/}. Multiple assertion failures within one test invocation are not additional test counts.
+
+### 3. Root Cause
+Separate volatile repository/notifier/feed references were published independently. Events and their counter survived reset, while sandbox entry points and race workers repeatedly read current references. Concurrent collections, per-auction locks and synchronized reset protected individual accesses but did not bind a request to one generation. Snapshot status sync could combine old model references with a freshly reread repository and insert those models under reused IDs.
+
+### 4. Diagnostic Commands
+All terminal execution used wsl.exe -e bash -lc; no application server or network was used. After the parent issued RESOURCE_CLEAR, RED and GREEN each ran this single scoped command sequentially from backend:
+```bash
+flock /home/prem/validation/lld-behavioral-java.lock mvn -o -B -Dstyle.color=never '-Dtest=com.lld.auction.**.*Test' test
+```
+Logs are all-auction-red.log and all-auction-green.log in the proof directory above, with matching red-reports/ and green-reports/. Review used git diff --check and an exact comparison of the unchanged dedicated test source between runs. Maven compiled project dependencies as needed; executed tests were limited to Auction.
+
+### 5. Step-by-Step Resolution
+1. Added AuctionSandboxGenerationTest with actual service/repository operations. Test-only reflection installs repository subclasses before worker startup, gates actual snapshot-list capture/last racer save, and obtains the existing private auction lock to observe an operation queued before reset. Bounded waits and finally release/join cleanup own the fixture threads; no sleeps, public test knobs, REST controls or framework changes were added.
+2. Preserved the controlled RED before production edits. Replaced split sandbox fields with one private SandboxState containing final repository/notifier/feed/event-list/counter references and one volatile current-bundle reference.
+3. Build and seed a fresh bundle privately, including INITIALIZE for explicit reset, then publish once. Preserve the constructor's existing empty-event behavior. Each sandbox API captures one bundle; snapshot status sync, race registration/workers/final lookup, success/error telemetry and returned snapshots use that same captured bundle.
+4. Final offline all-Auction GREEN passed **80 checks across six suites, zero failures/errors/skips**: seven dedicated generation checks plus 73 existing service/concurrency/request/strategy/repository checks. Exact tests were unchanged from RED. Controlled old close, snapshot, race and bid operations now remain in their captured generation; fresh state remains reset-only until its own operations occur. Tests also cover fresh observer/event sequencing, distinct owner references, unchanged live references and normal one-winner/count-validation behavior.
+5. Appended this entry immediately after focused resolution. Parent owns integration, full regression, PR checks and release; this local slice does not claim module closure.
+
+Parent integration also updates the Auction design field and class diagram to the real SandboxState holder, explains captured generations and retained snapshot/worker limits, and bounds strategy/observer extension claims to actual registration and assembly.
+
+### 6. Preventative Measures
+Keep all generation-owned references, telemetry and counters together, and pass the captured bundle through child work and response construction. Preserve reset-overlap tests that assert object identity and fresh-state exclusion, not only aggregate counts or rejection messages. Event IDs remain local to a generation and may repeat across resets.
+This correction does **not** make snapshots atomic during same-generation mutation, make models or responses immutable, order HTTP response arrival, or establish worker-lifetime cleanup. Existing simRace timeout/interruption behavior is unchanged: its bounded await does not guarantee all workers stopped. Captured ownership isolates any late work from newer generations without promising termination. Tests join their observed workers; this is fixture hygiene, not a new production guarantee. Arbitrary external model mutation and unrelated lifecycle issues remain outside this fix.
+
+
+## RCA-194 — Locked optional parser dependency blocks the security gate
+
+### 1. Overview & Severity
+P2 release gate failure: npm audit reported the high-severity parse5 advisory GHSA-wp8c-jm64-5g84 in the optional development peer dependency closure. The lock contained parse5 8.0.1; the reviewed advisory identifies 8.1.1 as patched. Evidence concerns dependency maintenance and the audit gate; runtime exploitation was not assessed.
+
+### 2. Symptoms & Error Logs
+The combined frontend validation stopped with audit exit1 after lint passed. audit-full.log and dependency-update/audit-original-red.log preserve the report under /home/prem/validation/module-state-completion. The advisory source is [GitHub GHSA-wp8c-jm64-5g84](https://github.com/advisories/GHSA-wp8c-jm64-5g84).
+npm explain found no installed parse5 in the reused dependency tree. The lock still contained optional jsdom -> parse5, which is included in the audit.
+
+### 3. Root Cause
+The locked optional parser version remained in the affected range. A prior zero-finding audit does not establish the result of a later registry audit. The upstream parser patch also requires entities ^9.0.0; that dependent change is part of the supported patch chain.
+
+### 4. Diagnostic Commands
+Use Node20 to run npm audit --audit-level=high, inspect the lock parent/dependency entries and query npm view parse5@8.1.1 dependencies --json. Compare the complete lock before and after the fix. Package manifests and original audit output are retained in dependency-update.
+
+### 5. Step-by-Step Resolution
+Run npm audit fix --package-lock-only --ignore-scripts without force. Review the two changed entries: parse5 8.0.1 -> 8.1.1 and its required entities 8.1.0 -> 9.0.0. Preserve the prior shared dependency installation by removing only this worktree's node_modules symlink, then run a clean local npm ci. The fresh audit reports zero vulnerabilities. Full frontend regression and build remain required before publication.
+
+### 6. Preventative Measures
+Keep the normal all-dependency audit and locked CI install enabled. Review optional peer entries as well as installed runtime packages, verify required dependency changes against the published package manifest, and validate dependency updates with an isolated install. Keep source manifests, red logs and final verification together.

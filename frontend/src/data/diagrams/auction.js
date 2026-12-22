@@ -25,6 +25,7 @@ export default {
         '- repository: AuctionRepository',
         '- notifier: AuctionNotifier',
         '- strategyFactory: BidIncrementStrategyFactory',
+        '- sandbox: volatile SandboxState',
         '- auctionLocks: ConcurrentHashMap<Long, ReentrantLock>'
       ],
       methods: [
@@ -35,6 +36,13 @@ export default {
         '- requireBiddable(auction, now): void',
         '- syncStatus(repo, auction, now): void'
       ]
+    },
+    {
+      name: 'SandboxState',
+      stereotype: 'internal',
+      fields: ['- repository: AuctionRepository', '- feed: InAppAuctionObserver',
+        '- notifier: AuctionNotifier', '- events: List<SimEvent>', '- eventIdGen: AtomicInteger'],
+      methods: []
     },
     {
       name: 'AuctionRepository',
@@ -148,7 +156,11 @@ export default {
   ],
   relationships: [
     { from: 'AuctionController', to: 'AuctionService', label: 'delegates to' },
-    { from: 'AuctionService', to: 'AuctionRepository', label: 'uses' },
+    { from: 'AuctionService', to: 'AuctionRepository', label: 'uses live repository' },
+    { from: 'AuctionService', to: 'SandboxState', label: 'publishes current generation' },
+    { from: 'SandboxState', to: 'AuctionRepository', label: 'holds sandbox repository' },
+    { from: 'SandboxState', to: 'AuctionNotifier', label: 'publishes via' },
+    { from: 'SandboxState', to: 'InAppAuctionObserver', label: 'reads sandbox feed' },
     { from: 'AuctionService', to: 'AuctionNotifier', label: 'publishes via' },
     { from: 'AuctionService', to: 'BidIncrementStrategyFactory', label: 'resolves via' },
     { from: 'AuctionNotifier', to: 'AuctionObserver', label: 'notifies' },
