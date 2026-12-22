@@ -11064,3 +11064,63 @@ The first command against baseline9ed8af4 produced the preserved red log. The se
 ### 6. Preventative Measures
 
 Keep recovery state attached to the command that needs it, rather than inferring ownership from current UI selection. Test same-turn repeated clicks and controlled response ordering, not only final happy-path rendering. Readback is a current in-memory observation; it does not prove an external payment transaction, reverse server work, provide a cross-resource transaction or survive component/route destruction. Whole-module acceptance and deployed workflow evidence remain separate gates.
+
+
+## RCA-196 — Auction minimum-bid rounding and finite arithmetic
+
+### 1. Overview & Severity
+
+P1 domain-invariant defect in the Auction module at base 9ed8af4ad4c2ac044db15d2fdfd81ed8efe1d321. A positive percentage could round the next minimum back to the current bid, allowing equal bids despite the per-auction lock. Large finite values also exposed long saturation or unchanged/infinite double results. This is a controlled local reproduction, not a claimed production incident.
+
+Bounded fix: only FixedIncrementStrategy, PercentageIncrementStrategy and the new AuctionMinimumBidTest. The service, controllers, models, frontend, existing tests are unchanged by the code correction. This entry records the focused correction; wider acceptance integration and release remain separate.
+
+### 2. Symptoms & Error Logs
+
+Original production, focused dedicated RED: 20 invocations, 18 failures, zero errors/skips; Maven exit1. Two normal arithmetic cases passed.
+
+- current0.01 /5% returned0.01 instead of the strictly larger0.02.
+- current1 /0.01% returned1 instead of1.01.
+- Both owned, start-gated two-bidder cases accepted TWO bids at the identical contested amount.
+- current1e17 /5% returned9.223372036854776e16, below current, instead of1.05e17.
+- Fixed increment1e16+0.01 stayed unchanged; Double.MAX_VALUE addition returned infinity.
+- Percentage overflow saturated to a lower finite minimum instead of a typed rejection.
+- Service overflow assertions observed either an incorrect BidTooLowException or no exception, rather than the existing InvalidAuctionOperationException.
+
+Preserved evidence: focused-red.log, red-exit.txt and red-TEST-com.lld.auction.AuctionMinimumBidTest.xml in this directory. Both race assertion messages explicitly record expected1/actual2.
+
+First green:100 checks/seven suites. Frozen final:101 checks/seven suites (21new+80existing), zero failures/errors/skips, Maven exit0. Final precision test specifically covers the next decimal cent converting back into the same large double. Evidence: focused-frozen.log, frozen-summary.json and frozen-*.xml/.txt. The new final precision case was added after the baseline20-case run; do not claim all21 were separately red-tested.
+
+### 3. Root Cause
+
+Percentage minimum used Math.round(raw*100)/100. Nearest-cent rounding can remove a positive increment. Math.round returns a long, so sufficiently large values saturate at Long.MAX_VALUE before division.
+
+Fixed addition could overflow or lose a small increment to double precision. Neither strategy validated that its result was finite AND strictly above the current bid. AuctionService correctly acquired the per-auction lock and invoked the strategy before mutation, but its amount<minimum comparison cannot reject equality when minimum==current. Locking cannot repair an arithmetic invariant.
+
+### 4. Diagnostic Commands
+
+All execution used WSL. Equivalent focused commands:
+
+```bash
+wsl.exe -e bash -lc 'cd /home/prem/worktrees/lld-auction-minimum-bid/backend && flock /home/prem/validation/lld-behavioral-java.lock mvn -q -Dtest=AuctionMinimumBidTest test'
+wsl.exe -e bash -lc 'cd /home/prem/worktrees/lld-auction-minimum-bid/backend && flock /home/prem/validation/lld-behavioral-java.lock mvn -q "-Dtest=Auction*Test" test'
+wsl.exe -e bash -lc 'cd /home/prem/worktrees/lld-auction-minimum-bid && git diff --check'
+```
+
+Actual argv is saved in red-command.json, green-command.json and frozen-command.json. Only one owned Maven invocation was active at a time; the initial run waited behind the parent's package job on the shared flock.
+
+### 5. Step-by-Step Resolution
+
+1. Add dedicated strategy, actual-service and owned two-bidder checks; run them against unchanged production and preserve the red reports.
+2. Keep existing fixed double addition, but reject nonpositive/nonfinite inputs and any unchanged/infinite result with InvalidAuctionOperationException (existing annotated400).
+3. Compute percentage multiplication in BigDecimal using the decimal representation of the double inputs. Retain nearest-cent rounding, explicitly HALF_UP; if that result does not advance, use the next decimal cent strictly above current.
+4. Convert the result back to the existing double contract and reject nonfinite or non-increasing conversion results. No monetary model/API migration was introduced.
+5. Rely on the existing strategy call under the service auction lock, before currentBid/highestBidderId/history/notifier changes. Actual-service assertions verify both rejected equality and unsupported arithmetic preserve those effects. Notification checks inspect the in-app feed and an independent observer sink.
+6. Run all Auction tests, retain unchanged existing concurrency/request/generation tests, add the final decimal-conversion boundary check and run the frozen seven-suite set:101green.
+
+### 6. Preventative Measures
+
+Keep the independent literal cent-boundary expectations and the two start-gated contenders; each contender is non-daemon, and finally releases/interrupts/joins the owned workers. Keep finite-range, no-long-saturation, decimal-half-cent and double-conversion checks alongside ordinary rounding tests.
+
+Treat finite, strictly increasing minimums as a strategy obligation before bid mutation. Unsupported precision/overflow is an explicit typed rejection when calculating a minimum; auction creation/default-increment behavior is unchanged. This fix does not impose a new blanket cents-only constraint on all existing double inputs.
+
+Scope limits: no frontend hint correction, race-worker ownership change, other acceptance finding, whole-module closure, npm/Vite/browser/full-suite/server/network execution or hosted outcome is claimed. Parent must reconcile affected teaching/UI hints and complete integration/release separately.
