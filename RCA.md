@@ -11050,7 +11050,7 @@ npx vitest run src/__tests__/airlineRecovery.test.jsx --maxWorkers=1
 npx vitest run src/__tests__/airlineRecovery.test.jsx src/__tests__/airlineWorkspace.test.jsx src/__tests__/airlineCabin.test.jsx --maxWorkers=1
 ```
 
-The first command against baseline9ed8af4 produced the preserved red log. The second command after correction passes **37 tests /3 files**, including all ten final recovery cases; proof is focused-final.log in the same evidence directory.
+The first command against baseline9ed8af4 produced the preserved red log. The second command after correction passes **37 tests /3 files**, including all ten final recovery cases; proof is focused-final.log in the same evidence directory. The full frozen-source rerun passes **1707 frontend tests /142 files** with two workers and a 30s local CLI allowance; repository and CI defaults are unchanged. Normal full lint has zero errors/13 retained warnings, audit has zero findings and both build budgets pass. The backend package passes **3978 tests /388 suites**. An earlier full run underway during the cancellation review retained the F2 failure (1706 passed/one failed); its logs remain in before-cancellation-correction rather than being counted as a pass.
 
 ### 5. Step-by-Step Resolution
 
@@ -11059,6 +11059,7 @@ The first command against baseline9ed8af4 produced the preserved red log. The se
 3. Read the original context before refreshing a different visible context. Keep the recovery gate after any failed or aborted read. Display recovered bookings only under their matching passenger and preserve useful passenger drafts.
 4. Clear stale local checkout selection after successful command recovery and replace the obsolete error banner with explicit review guidance. No command is automatically retried.
 5. Verify late/aborted responses, original-user reads, live/sandbox transitions, retained drafts and exactly one original booking request with controlled behavioral tests.
+6. Narrow README payment/booking wording to the actual ordered confirmation, separate payment/save steps and non-atomic in-memory key cache. Neither readback nor that cache establishes exactly-once provider recovery.
 
 ### 6. Preventative Measures
 

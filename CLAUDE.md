@@ -16,7 +16,7 @@ Run everything through WSL (`wsl <command>`) — the repo lives on a Windows dri
 
 ```bash
 # Backend (Java 17 / Maven, run from backend/)
-mvn test                                  # latest validated: 3712 tests, 385 suites
+mvn test                                  # latest validated: 3978 tests, 388 suites
 mvn test -Dtest=SplitwiseServiceTest      # one class
 mvn test -Dtest='SplitwiseServiceTest#someTestMethod'            # one method
 mvn test -Dtest='com.lld.config.*Test'    # one package's suites
@@ -24,7 +24,7 @@ mvn package                               # -> target/lld-all-0.0.1-SNAPSHOT.jar
 mvn -o -q compile                         # fast syntax check, no tests
 
 # Frontend (Node 20 / Vite, run from frontend/)
-npx vitest run                            # latest validated: 1684 tests, 140 files
+npx vitest run                            # latest validated: 1707 tests, 142 files
 npx vitest run src/__tests__/routing.test.js          # one file
 npx vitest run -t "<substring of test name>"           # one test by name
 npm run build                             # entry chunk must stay under 500 kB (CI gates this)
@@ -184,6 +184,31 @@ checks and 276 rendered lesson visits/four contexts with all 69 notes retained.
 Scoped curriculum Phase 7 is accepted; the independent module matrix remains open: eight
 modules are locally closed and 52 await local sign-off. Hosted workflow acceptance
 is a separate gate; lesson visits do not close module workflows.
+
+Airline/Auction scoped releases shipped in PR #212 (`b7b2f28`) and PR #213
+(`9ed8af4`), each with seven green PR checks, successful main CI and both
+production deployments. PR213's full baseline is 3978 Java checks/388 suites and
+1697 UI checks/141 files; lint has zero errors/13 retained warnings, audit zero
+findings, and chunk sizes are 316765/45643 bytes. Focused evidence is 327 Airline
+Java checks/eight suites plus 34 UI checks and 80 Auction Java checks/six suites.
+Airline input/terminal cancellation/cabin work and Auction captured-generation
+ownership/teaching metadata are shipped. A frozen merged grid covers 320 views
+across 16 module-theme-width contexts using real Java MockMvc over stdin, not live
+HTTP E2E. Screenshot review found a stale Airline error banner after successful
+recovery. The RCA-195 recovery correction retains the original passenger and
+command flight/sandbox, owns pending Refresh and clears obsolete errors only
+after successful reads. Independent review added the cancelled-booking flight
+case. Final evidence is 37 focused checks, 3978 Java/388 suites, 1707 UI/142 files,
+lint zero errors/13 retained warnings, audit zero and passing build budgets.
+The final frozen-build review passes 176 views/eight contexts; source/dist remain
+unchanged. This uses real Java MockMvc stdin with disk assets, not live HTTP E2E
+or provider settlement; proof: /home/prem/validation/airline-recovery-context. A newer source-only Auction acceptance report identifies further
+bid-threshold, recovery, confirmation/departure, race-completion and presentation
+boundaries; it adds no runtime proof or closure. The matrix stays at eight local
+closures/52 pending. Release proof: /home/prem/validation/module-state-completion/FINAL_RELEASE_PROOF.json
+and completion-audit.json; pending Auction findings:
+/home/prem/validation/auction-acceptance-readonly/REPORT.md. `COMPLETION_HANDOFF.md`
+tracks remaining gates; PR213 counts remain the dated release baseline.
 
 `useLessonProgress` owns the separate `lld-lessons-v1` key. Resume writes must read
 the current storage before merging, and notes are bounded at 2000 characters. Do not
