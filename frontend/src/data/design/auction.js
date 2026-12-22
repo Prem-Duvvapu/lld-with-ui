@@ -26,7 +26,7 @@ export default {
         { name: 'notifier', type: 'AuctionNotifier', description: 'Subject that fans OutbidEvents out to every registered observer' },
         { name: 'strategyFactory', type: 'BidIncrementStrategyFactory', description: 'Resolves a BidIncrementPolicy to its strategy' },
         { name: 'auctionLocks', type: 'ConcurrentHashMap<Long, ReentrantLock>', description: 'One fair lock per auction id, shared by the live and sim paths; never nested' },
-        { name: 'simRepository / simNotifier', type: 'AuctionRepository / AuctionNotifier (volatile)', description: 'Isolated sandbox replaced on simReset(); separate volatile references do not make reset atomic against concurrent sandbox operations' },
+        { name: 'sandbox', type: 'SandboxState (volatile reference)', description: 'Reset publishes one fully seeded generation containing its repository, notifier, feed and telemetry; overlapping requests keep their captured generation' },
       ],
       methods: [
         { name: 'createAuction(itemName, description, startingBid, durationMinutes, startDelayMinutes, policy, incrementValue)', returns: 'Auction', description: 'Validates and creates an auction; PENDING if startDelayMinutes > 0, else ACTIVE immediately' },
@@ -114,13 +114,13 @@ export default {
     {
       name: 'Sandbox / Isolation',
       used: true,
-      explanation: 'The /sim/* engine runs against a second AuctionRepository + AuctionNotifier + observer pair, rebuilt from scratch on every simReset() — the same shape as InventoryService and TrafficSignalService — so the interactive demo can never corrupt live auction state.',
+      explanation: 'The /sim/* engine captures one private SandboxState with its own repository, observers and telemetry. Reset publishes a fully seeded new generation. An overlapping command finishes against its captured generation, keeping its mutations and events separate from the fresh sandbox and live auctions.',
     },
   ],
   principles: [
     { name: 'Single Responsibility (SRP)', description: 'Auction/Bid/Bidder are pure data holders. AuctionService owns orchestration and locking. AuctionNotifier owns fan-out. Each BidIncrementStrategy owns exactly one increment rule.' },
-    { name: 'Open/Closed (OCP)', description: 'A new increment policy is one new BidIncrementStrategy implementation plus one factory entry — AuctionService is never touched. A new observer (e.g. an email notifier) is one new AuctionObserver bean — AuctionNotifier and AuctionService are never touched.' },
-    { name: 'Liskov Substitution (LSP)', description: 'Any BidIncrementStrategy is interchangeable behind the interface; any AuctionObserver is interchangeable behind AuctionObserver — AuctionService and AuctionNotifier hold only the interface type.' },
+    { name: 'Open/Closed (OCP)', description: 'A new increment policy needs an enum value, a BidIncrementStrategy implementation and a factory registration; the service still calls the common strategy contract. A new observer bean joins the live notifier through constructor injection; the sandbox observer list is assembled explicitly.' },
+    { name: 'Liskov Substitution (LSP)', description: 'The existing strategies satisfy the same minimum bid contract and observers consume the same OutbidEvent. New implementations still need behavioral contract tests; matching a Java interface alone is insufficient.' },
     { name: 'Interface Segregation (ISP)', description: 'BidIncrementStrategy exposes exactly the two methods a caller needs (name, minNextBid); AuctionObserver exposes exactly one (onOutbid). Neither forces an implementer to support operations it does not use.' },
     { name: 'Dependency Inversion (DIP)', description: 'The increment calculation uses BidIncrementStrategy and notification delivery uses AuctionObserver. AuctionService still depends on concrete repositories, its factory and InAppAuctionObserver for feed queries; sandbox assembly constructs concrete observers.' },
   ],
@@ -146,9 +146,10 @@ export default {
     { area: 'Proxy / auto-bidding (bid up to a max on the user\'s behalf)', description: 'Add a scheduled evaluator that watches OutbidEvents for a bidder with a registered max and calls placeBid() again on their behalf — reuses the existing Observer wiring.', difficulty: 'Medium' },
     { area: 'Reserve price (auction can end UNSOLD)', description: 'Add a reservePrice field to Auction and a check in the close path; requires a new AuctionStatus value and a status-transition guard.', difficulty: 'Medium' },
     { area: 'Anti-sniping (extend the window on a late bid)', description: 'In doPlaceBid(), if now is within the final N seconds of endTime, push endTime forward — the per-auction lock already serializes this against a concurrent close.', difficulty: 'Easy' },
-    { area: 'Email/SMS outbid notifications', description: 'Add a new @Component implementing AuctionObserver; Spring auto-wires it into AuctionNotifier\'s constructor-injected list — zero changes to AuctionService.', difficulty: 'Easy' },
+    { area: 'Email/SMS outbid notifications', description: 'Add a new @Component implementing AuctionObserver to join the live notifier\'s constructor-injected list. Include it explicitly in sandbox assembly if the demo should also invoke it.', difficulty: 'Easy' },
   ],
   tradeoffs: [
+    'Generation isolation across reset — each request retains one sandbox bundle. Snapshot fields within one generation are not one atomic transaction or immutable; reset does not cancel old workers.',
     'No seller/bidder role split — Matches the original module scope — any registered Bidder can create or bid on any auction. Adding an ownership check (e.g. a seller cannot bid on their own listing) is a small, additive change to doPlaceBid() if a real marketplace needed it.',
     'System clock (System.currentTimeMillis()) rather than an injectable Clock/Ticker — Unlike trafficsignal\'s repeating tick simulation, auction windows are tested by forcing state directly (closeAuction(), or setEndTime() on the stored instance) rather than by advancing a simulated clock — simpler for a module whose correctness hinges on the bid lock, not on tick cadence.',
     'Live and sim bids share one auctionLocks map, keyed by numeric id — Mirrors InventoryService.productLocks exactly. Live and sim repositories both start their own id counters at 1, so a live and a sim entity can in principle share a lock object — harmless in practice (worst case, momentary extra serialization) and kept for consistency with this repo\'s established idiom rather than introducing a second map.',
