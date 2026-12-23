@@ -11125,7 +11125,7 @@ Treat finite, strictly increasing minimums as a strategy obligation before bid m
 
 Scope limits: no frontend hint correction, race-worker ownership change, other acceptance finding, whole-module closure, npm/Vite/browser/full-suite/server/network execution or hosted outcome is claimed. Parent must reconcile affected teaching/UI hints and complete integration/release separately.
 
-## RCA-197 — Auction UI write recovery, session ownership and destructive confirmations (draft)
+## RCA-197 — Auction UI write recovery, session ownership and destructive confirmations
 
 ### 1. Overview & Severity
 P2. The Auction page treated transport failures like ordinary refusals, discarded drafts/unresolved commands when views unmounted, and reset walkthrough presentation before server acknowledgement. Close and replacing a run lacked deliberate confirmation. This draft covers acceptance report findings 2–4 only. The UI now retains captured commands in a bounded, independent session workspace and requires inspection plus an explicit duplicate-risk decision before another attempt. This is not backend idempotency or an exactly-once guarantee.
