@@ -3,6 +3,7 @@ package com.lld.auction.service;
 import com.lld.auction.config.AuctionInitializer;
 import com.lld.auction.exception.AuctionClosedException;
 import com.lld.auction.exception.AuctionException;
+import com.lld.auction.exception.AuctionRaceIncompleteException;
 import com.lld.auction.exception.AuctionNotFoundException;
 import com.lld.auction.exception.BidTooLowException;
 import com.lld.auction.exception.BidderNotFoundException;
@@ -30,6 +31,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
@@ -211,11 +213,10 @@ public class AuctionService {
     }
 
     /**
-     * Fires {@code bidderCount} concurrent bids of the SAME amount at one auction via a
-     * {@link CountDownLatch} so they genuinely race. Exactly one wins — the rest are rejected
-     * with {@link BidTooLowException} once the winner's write lands — proving the per-auction
-     * lock decides the outcome, not thread scheduling luck. Mirrors
-     * {@code InventoryService.simRace}.
+     * Fires equal offers from owned workers against one captured sandbox generation.
+     * Success includes only final outcomes, after every worker has terminated. The five-second
+     * completion deadline triggers cancellation, not a hard response-time bound: cleanup waits
+     * for termination, including any bid already committing. Cancellation never rolls back a bid.
      */
     public Map<String, Object> simRace(long auctionId, int bidderCount, int step) {
         SandboxState state = sandbox;
@@ -238,29 +239,49 @@ public class AuctionService {
         CountDownLatch done = new CountDownLatch(bidderCount);
         AtomicInteger succeeded = new AtomicInteger();
         AtomicInteger rejected = new AtomicInteger();
+        AtomicReference<Throwable> workerFailure = new AtomicReference<>();
         Thread[] threads = new Thread[bidderCount];
-        for (int i = 0; i < bidderCount; i++) {
-            long racerId = racerIds[i];
-            threads[i] = new Thread(() -> {
-                try {
-                    start.await();
-                    doPlaceBid(state.repository, state.notifier, auctionId, racerId, amount);
-                    succeeded.incrementAndGet();
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                } catch (AuctionException e) {
-                    rejected.incrementAndGet();
-                } finally {
-                    done.countDown();
-                }
-            }, "auction-sim-racer-" + i);
-            threads[i].start();
-        }
-        start.countDown();
+        boolean completed = false;
+        boolean interrupted = false;
+        Throwable ownerFailure = null;
         try {
-            done.await(5, TimeUnit.SECONDS);
+            for (int i = 0; i < bidderCount; i++) {
+                long racerId = racerIds[i];
+                threads[i] = new Thread(() -> {
+                    try {
+                        start.await();
+                        placeRaceBid(state, auctionId, racerId, amount);
+                        succeeded.incrementAndGet();
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    } catch (AuctionException e) {
+                        rejected.incrementAndGet();
+                    } catch (RuntimeException | Error e) {
+                        workerFailure.compareAndSet(null, e);
+                    } finally {
+                        done.countDown();
+                    }
+                }, "auction-sim-racer-" + i);
+                threads[i].start();
+            }
+            start.countDown();
+            completed = done.await(5, TimeUnit.SECONDS);
         } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
+            interrupted = true;
+            ownerFailure = e;
+        } catch (RuntimeException | Error e) {
+            ownerFailure = e;
+        } finally {
+            interrupted |= finishRaceWorkers(threads, !completed || workerFailure.get() != null);
+            if (interrupted) Thread.currentThread().interrupt();
+        }
+        if (!completed || interrupted || workerFailure.get() != null
+                || succeeded.get() + rejected.get() != bidderCount) {
+            String reason = interrupted ? "owner interrupted"
+                    : ownerFailure != null || workerFailure.get() != null ? "worker execution failed"
+                    : !completed ? "completion deadline exceeded" : "a worker was cancelled";
+            throw new AuctionRaceIncompleteException(reason,
+                    ownerFailure != null ? ownerFailure : workerFailure.get());
         }
 
         Auction after = requireAuction(state.repository, auctionId);
@@ -286,6 +307,46 @@ public class AuctionService {
         race.put("finalBid", after.getCurrentBid());
         result.put("race", race);
         return result;
+    }
+
+    /** Interruptible ownership boundary only for racers; ordinary bid locking stays unchanged.
+     * The existing bid operation reenters this same lock, preserving its one mutation path. */
+    private void placeRaceBid(SandboxState state, long auctionId, long bidderId, double amount)
+            throws InterruptedException {
+        ReentrantLock lock = lockFor(auctionId);
+        lock.lockInterruptibly();
+        try {
+            if (Thread.currentThread().isInterrupted()) throw new InterruptedException("Race cancelled");
+            doPlaceBid(state.repository, state.notifier, auctionId, bidderId, amount);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    /** Joins actual thread termination, not just the done latch. Interrupted cleanup continues
+     * joining and returns the flag for restoration by the owner. An in-flight commit may finish;
+     * a pathological non-cooperative callback can delay this wait beyond the completion deadline. */
+    private boolean finishRaceWorkers(Thread[] threads, boolean cancel) {
+        boolean interrupted = Thread.interrupted();
+        if (cancel || interrupted) interruptRaceWorkers(threads);
+        for (Thread thread : threads) {
+            if (thread == null) continue;
+            while (thread.isAlive()) {
+                try {
+                    thread.join();
+                } catch (InterruptedException e) {
+                    interrupted = true;
+                    interruptRaceWorkers(threads);
+                }
+            }
+        }
+        return Thread.interrupted() | interrupted;
+    }
+
+    private void interruptRaceWorkers(Thread[] threads) {
+        for (Thread thread : threads) {
+            if (thread != null) thread.interrupt();
+        }
     }
 
     public List<SimEvent> simGetEvents() {
