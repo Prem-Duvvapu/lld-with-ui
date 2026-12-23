@@ -11125,6 +11125,39 @@ Treat finite, strictly increasing minimums as a strategy obligation before bid m
 
 Scope limits: no frontend hint correction, race-worker ownership change, other acceptance finding, whole-module closure, npm/Vite/browser/full-suite/server/network execution or hosted outcome is claimed. Parent must reconcile affected teaching/UI hints and complete integration/release separately.
 
+## RCA-197 — Auction UI write recovery, session ownership and destructive confirmations (draft)
+
+### 1. Overview & Severity
+P2. The Auction page treated transport failures like ordinary refusals, discarded drafts/unresolved commands when views unmounted, and reset walkthrough presentation before server acknowledgement. Close and replacing a run lacked deliberate confirmation. This draft covers acceptance report findings 2–4 only. The UI now retains captured commands in a bounded, independent session workspace and requires inspection plus an explicit duplicate-risk decision before another attempt. This is not backend idempotency or an exactly-once guarantee.
+
+### 2. Symptoms & Error Logs
+The read-only report is /home/prem/validation/auction-acceptance-readonly/REPORT.md. Original deferred-write tests are preserved in /home/prem/validation/auction-workspace-recovery/red.log; the older auction-focused-second.log reported 35 passing and 3 failing checks. On takeover the preserved four-file snapshot already included later corrections: takeover-focused-initial.log passed 44/44. Do not attribute reproduction of those three older failures to this takeover.
+A new focused negative check reproduced two additional confirmation-focus failures: takeover-focus-red.log has 2 failures, 1 pass (34 skipped). Closing disabled or removed the dialog trigger, so restoring focus to that trigger could not provide a stable result focus target. The same run proved context persistence before abort listeners. Final takeover-focused-verified.log passes all 47 checks in four suites, including the two previously failing focus cases.
+
+### 3. Root Cause
+Mutation errors had no distinction between a known domain refusal and an ambiguous outcome. Operation identity and drafts lived below navigation/remount boundaries. Aborting fetch suppresses late UI updates but cannot roll back server work; losing the command removed the user's recovery obligation. Reset eagerly cleared ladder/race presentation before its acknowledgement.
+Storage additionally needs explicit read/write/schema/serialized-size failure handling: escaping can expand a 2,000-code-unit field by up to six JSON characters per code unit, and bounded nested server previews can still exceed the total budget. Acknowledged/refused Close also needed a stable focus target because its original trigger can be disabled or disappear.
+
+### 4. Diagnostic Commands
+All execution used WSL, without application servers. Commands ran from /home/prem/worktrees/lld-auction-workspace-recovery/frontend with /home/prem/.nvm/versions/node/v20.19.4/bin prepended to PATH.
+- npx vitest run src/__tests__/auctionRecovery.test.jsx src/__tests__/auctionWorkspace.test.jsx src/__tests__/auctionSimulation.test.jsx src/__tests__/auctionDesign.test.jsx --maxWorkers=1
+- npx vitest run src/__tests__/auctionRecovery.test.jsx --maxWorkers=1 -t "stable detail heading|before abort listeners" (negative control before focus correction)
+- npx eslint src/lld/auction/AuctionPage.jsx src/__tests__/auctionRecovery.test.jsx src/__tests__/auctionWorkspace.test.jsx src/__tests__/auctionSimulation.test.jsx --pass-on-unpruned-suppressions --format json
+- git diff --check
+Final lint: takeover-eslint-verified-final.json, four files, zero errors/warnings/suppressed findings. The CLI flag allows unrelated unused suppression entries in the existing global retention file; it does not disable violations or modify suppression files. Test logs retain existing React act warnings; they are not an assertion-free browser or full-suite claim.
+
+### 5. Step-by-Step Resolution
+1. Keep drafts, selected auction, acknowledged simulation and per-lane command state in the Auction page owner. Use sessionStorage key lld-auction-workspace-v1, separate from lesson and module progress namespaces.
+2. Capture pending command/context synchronously before invoking work. On actual route departure, persist pending as unknown before aborting owned requests. Ignore acknowledgements and failures from the departed owner; keep ongoing operations across internal section/detail switches.
+3. Known typed Auction domain refusals keep editable drafts. Network failures, unrecognized codes, 5xx and AuctionRaceIncompleteException remain inspection-needed. The latter can follow partially committed bids even though it is a typed 409. Reading state alone never settles the earlier write. Inspection plus a fresh explicit duplicate-risk choice only enables a deliberate later submission; permission sends no request.
+4. Add native Close and replace-run dialogs with cancel/Escape behavior. Change reset ladder, race result, step and snapshot only after acknowledgement. Focus unknown outcomes at recovery, acknowledged/refused Close at the stable detail heading, and acknowledged reset at the next control.
+5. Bound retained fields to 2,000 characters, ten bid drafts, display lists to 60 entries, nesting/object entries and serialized workspace to 1,500,000 characters. Validate version/shapes; preserve unreadable or oversized saves and block writes until explicit review/start-fresh. Read denial, quota and oversized new previews warn and retain current context in module-local tab memory, leaving the prior saved copy unchanged; reload/close can lose memory-only data.
+6. Retain and strengthen tests for commit-then-response-loss, read-before-late-commit, route/tab/detail navigation, old late callbacks, synchronous persist-before-abort, confirmations, focus, incomplete-race 409, escaped maximum drafts, hydration without writes, schema/version errors, denied reads, quota and oversized previews. Final 47/47 checks and scoped lint pass; no backend/math/race implementation, API framework, shared renderer or project documentation was edited.
+
+### 6. Preventative Measures
+Keep recovery state above remounting workspace views. Treat refusal classification as a code-specific contract, not a blanket 4xx rule. Assert unresolved command identity at abort time and after late callbacks. Test storage using maximum escaped values and retain invalid saves until deliberate recovery; never silently clear other namespaces.
+Maintain independent tests for known refusals, ambiguous outcomes and partial-effect typed errors. Confirm destructive actions and focus stable result regions. Parent owns RCA integration, backend code/math/race integration, combined validation and release. No Maven, full suite, build, browser, hosted/network workflow or whole-module acceptance evidence is claimed by this UI slice; report findings 6–9 remain outside this change.
+
 ## RCA-198 — Auction race outcomes require owned-worker completion
 
 ### 1. Overview & Severity
