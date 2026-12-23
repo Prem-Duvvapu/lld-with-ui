@@ -11161,3 +11161,34 @@ Final focused proof covers80existing Auction checks, eight lifecycle checks and 
 ### 6. Preventative Measures
 
 Keep task completion distinct from thread termination. Cancellation is not rollback: already-committing bids can remain. Five seconds starts cancellation, rather than bounding the entire response; a pathological non-cooperative callback may delay cleanup. Generation ownership does not imply immutable/atomic snapshots. Frontend inspection of partial outcomes, combined regression/browser checks and release remain separate gates.
+
+Integration teaching data now describes finite increasing minimums, decimal rounding, owned-worker completion and incomplete outcomes; sequence narration distinguishes the accepted-offer invariant from winner identity. Existing metadata/loading/rendering checks pass389cases across three files, with scoped lint zero errors/warnings. These are schema/rendering checks, not independent proof of every domain interpretation.
+
+## RCA-199 — Interrupted local WSL validation invocations
+
+### 1. Overview & Severity
+
+Local execution issue, medium severity: command launches intermittently failed and two validation sessions terminated before completion. No application-server restart, repository rollback or destructive recovery was performed.
+
+### 2. Symptoms & Error Logs
+
+Observed launch errors were UtilAcceptVsock accept4 failed110 and Wsl/Service/WSAETIMEDOUT. Sessions4826and1631 later returned143 with no assertion failure recorded; the backend log was empty and frontend output showed only partial progress. Preserved evidence: /home/prem/validation/auction-acceptance/interrupted-invocations. Partial output is not a passing suite.
+
+### 3. Root Cause
+
+The underlying cause is not established. The evidence proves launch failures and terminated invocations, not a source-code defect, resource-exhaustion cause or causal relationship between the two observations.
+
+### 4. Diagnostic Commands
+
+WSL commands included a direct /bin/echo readiness probe, /usr/bin/tail of RCA.md, process inspection through /proc and git status/log. Failed tool handles were polled to terminal before another attempt. Process inspection found no remaining Java/Vitest validation jobs in the integration worktree before rerunning them.
+
+### 5. Step-by-Step Resolution
+
+1. Preserve failed output and observed143 exits; check Git state and whether the intended RCA/test command actually executed.
+2. Verify direct WSL commands respond without restarting WSL or user-managed application servers. No permanent environmental repair is claimed.
+3. Complete the missing RCA update separately, then launch validation through a detached supervisor with atomic state files, child PIDs and exact exit results.
+4. Confirm metadata tests and lint completed successfully under that supervisor. Backend validation continues with its own observed process and exit evidence; its result is recorded separately.
+
+### 6. Preventative Measures
+
+Observe the existing job before retrying; a timeout or missing observation alone does not prove completion. Use durable job-state records for longer validation, retain interrupted evidence and never count partial reports as a green run. Preserve source/worktrees and avoid disruptive environment restarts when the cause is unknown.
