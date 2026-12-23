@@ -11124,3 +11124,40 @@ Keep the independent literal cent-boundary expectations and the two start-gated 
 Treat finite, strictly increasing minimums as a strategy obligation before bid mutation. Unsupported precision/overflow is an explicit typed rejection when calculating a minimum; auction creation/default-increment behavior is unchanged. This fix does not impose a new blanket cents-only constraint on all existing double inputs.
 
 Scope limits: no frontend hint correction, race-worker ownership change, other acceptance finding, whole-module closure, npm/Vite/browser/full-suite/server/network execution or hosted outcome is claimed. Parent must reconcile affected teaching/UI hints and complete integration/release separately.
+
+## RCA-198 — Auction race outcomes require owned-worker completion
+
+### 1. Overview & Severity
+
+Medium severity: sandbox simRace could report success while owned racers were still waiting or after unexpected worker failure. This was reproduced locally, not established as a persistent production leak.
+
+### 2. Symptoms & Error Logs
+
+The eight-case baseline produced six failures and two passing controls. A held real auction lock caused timeout/owner interruption to return sampled SUCCESS0/0. Controlled RuntimeException/Error and a failure after saving a bid also became success. Original evidence: /home/prem/validation/auction-race-lifetime/red.log and red.xml. The resumed takeover reviewed unchanged source and passed92checks/eight suites; takeover-focused.log and takeover-summary.json retain that result.
+
+### 3. Root Cause
+
+simRace discarded done.await(5, SECONDS)'s boolean and continued after owner interruption. Racers used ordinary non-interruptible acquisition. The latch alone did not prove thread termination; unexpected failures were omitted from accepted/rejected counts.
+
+### 4. Diagnostic Commands
+
+Commands ran via WSL in /home/prem/worktrees/lld-auction-race-lifetime:
+
+```bash
+flock /home/prem/validation/lld-behavioral-java.lock mvn -q -f backend/pom.xml -Dtest=AuctionRaceLifetimeTest test
+flock /home/prem/validation/lld-behavioral-java.lock mvn -q -f backend/pom.xml -Dtest='Auction*Test,DomainExceptionContractTest' test
+```
+
+Final focused proof covers80existing Auction checks, eight lifecycle checks and four domain-contract checks. The separate minimum-bid correction is verified during combined integration.
+
+### 5. Step-by-Step Resolution
+
+1. Preserve the captured SandboxState and ordinary live bid implementation; racers acquire the same lock interruptibly before reentering the existing bid operation.
+2. Check completion and record unexpected failures; interrupt waiters on timeout/interruption/failure.
+3. Join actual worker termination before returning; restore owner interruption after cleanup.
+4. Return normal success only with complete outcomes. Otherwise throw annotated409 AuctionRaceIncompleteException without publishing successful RACE telemetry.
+5. Verify held-lock timeout, owner/pre-owner interruption, RuntimeException/Error, an already-saved bid, normal1/7 accounting and unchanged live locking. Test finally blocks release locks and join owned threads.
+
+### 6. Preventative Measures
+
+Keep task completion distinct from thread termination. Cancellation is not rollback: already-committing bids can remain. Five seconds starts cancellation, rather than bounding the entire response; a pathological non-cooperative callback may delay cleanup. Generation ownership does not imply immutable/atomic snapshots. Frontend inspection of partial outcomes, combined regression/browser checks and release remain separate gates.
