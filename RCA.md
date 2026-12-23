@@ -11262,3 +11262,29 @@ The new cases cover literal percentage boundaries, fixed quotes before/after a b
 ### 6. Preventative Measures
 
 Consume backend quote values rather than duplicating policy calculations. A quote is an observation, not a reservation: actual bidding must still revalidate under its lock. Quote records do not make the entire sandbox snapshot immutable or atomic. Client adoption, remaining display/list/input corrections and whole-module acceptance remain open.
+
+## RCA-201 — Remove an obsolete Auction lint suppression
+
+### 1. Overview & Severity
+
+Low severity, release blocker: full lint refused a stale suppression after the Auction refactor removed the suppressed purity violation.
+
+### 2. Symptoms & Error Logs
+
+Full lint exited2 despite zero errors and13 retained warnings: “There are suppressions left that do not occur anymore.” Evidence: /home/prem/validation/auction-acceptance/lint-stale.log and frontend-lint-stale-state.json.
+
+### 3. Root Cause
+
+The baseline retained one react-hooks/purity suppression for AuctionPage.jsx that no longer matched the refactored source.
+
+### 4. Diagnostic Commands
+
+Via WSL in frontend: npm run lint, then npm run lint:prune, followed by inspection of git diff -- eslint-suppressions.json. The pruning command exited0; lint-prune.log preserves output.
+
+### 5. Step-by-Step Resolution
+
+Run the repository's normal pruning script and verify the only semantic baseline change removes that one obsolete Auction entry. Preserve all rule settings and remaining suppressions. Rerun the normal full frontend validation pipeline; its final results are recorded separately.
+
+### 6. Preventative Measures
+
+Prune resolved baseline entries after refactoring and keep normal lint as the release gate. Do not bypass unused-suppression failures or add new suppressions merely to make a build green.
