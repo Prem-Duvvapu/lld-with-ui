@@ -11225,3 +11225,40 @@ WSL commands included a direct /bin/echo readiness probe, /usr/bin/tail of RCA.m
 ### 6. Preventative Measures
 
 Observe the existing job before retrying; a timeout or missing observation alone does not prove completion. Use durable job-state records for longer validation, retain interrupted evidence and never count partial reports as a green run. Preserve source/worktrees and avoid disruptive environment restarts when the cause is unknown.
+
+## RCA-200 — Provide server-owned Auction bid quotes
+
+### 1. Overview & Severity
+
+Medium severity: existing frontend minimumBid and scripted offers duplicate increment calculations. They can disagree with the corrected Java percentage rounding. A read-only backend quote is required so a future client correction can consume the actual strategy result.
+
+### 2. Symptoms & Error Logs
+
+The existing client rounds a percentage result back to the current amount at small boundaries, while Java now requires a strictly greater minimum. Eight new quote-contract cases initially fail because the endpoint and sandbox quote field are absent. Evidence: /home/prem/validation/auction-acceptance/quote-red.log and quote-red.xml. The implemented quote capability passes the combined Auction/domain-contract run; quote-green-state.json records exit0. Client adoption remains unfinished and is excluded from this shipping freeze.
+
+### 3. Root Cause
+
+Auction responses exposed policy inputs but no server-calculated minimum observation. The browser independently applied arithmetic instead of consuming the Strategy implementation that validates actual bids.
+
+### 4. Diagnostic Commands
+
+Through WSL in the integration backend:
+
+```bash
+flock /home/prem/validation/lld-behavioral-java.lock mvn -q -Dtest=AuctionBidQuoteTest test
+flock /home/prem/validation/lld-behavioral-java.lock mvn -q -Dtest='Auction*Test,DomainExceptionContractTest' test
+```
+
+The new cases cover literal percentage boundaries, fixed quotes before/after a bid, unsupported precision, typed404 and sandbox quote provenance without live-history mutation.
+
+### 5. Step-by-Step Resolution
+
+1. Add an immutable BidQuote value with auctionId, observed currentBid, nullable minimumAmount and an explicit unavailableReason.
+2. Compute it through the existing strategy under the existing auction lock. Reject unknown IDs through the established typed error path before allocating a lock entry.
+3. Expose GET /api/auction/auctions/{id}/bid-quote and include bidQuotes in captured-generation sandbox snapshots/acknowledgements.
+4. Report unsupported representability as an unavailable quote without hiding the auction or changing bid history.
+5. Preserve the unimplemented client/display work separately when the user requested shipping and a development freeze. No browser-formula correction is claimed by this backend capability.
+
+### 6. Preventative Measures
+
+Consume backend quote values rather than duplicating policy calculations. A quote is an observation, not a reservation: actual bidding must still revalidate under its lock. Quote records do not make the entire sandbox snapshot immutable or atomic. Client adoption, remaining display/list/input corrections and whole-module acceptance remain open.

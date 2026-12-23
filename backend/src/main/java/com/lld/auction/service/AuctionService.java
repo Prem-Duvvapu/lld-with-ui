@@ -12,6 +12,7 @@ import com.lld.auction.exception.InvalidAuctionWindowException;
 import com.lld.auction.model.Auction;
 import com.lld.auction.model.AuctionStatus;
 import com.lld.auction.model.Bid;
+import com.lld.auction.model.BidQuote;
 import com.lld.auction.model.Bidder;
 import com.lld.auction.model.SimEvent;
 import com.lld.auction.observer.AuctionNotifier;
@@ -116,6 +117,28 @@ public class AuctionService {
         return auction;
     }
 
+    public BidQuote getBidQuote(long auctionId) {
+        return bidQuote(repository, auctionId);
+    }
+
+    private BidQuote bidQuote(AuctionRepository repo, long auctionId) {
+        requireAuction(repo, auctionId); // Unknown reads must not allocate lock-map entries.
+        ReentrantLock lock = lockFor(auctionId);
+        lock.lock();
+        try {
+            Auction auction = requireAuction(repo, auctionId);
+            double current = auction.getCurrentBid();
+            try {
+                double minimum = requireStrategy(auction.getIncrementPolicy()).minNextBid(auction);
+                return new BidQuote(auctionId, current, minimum, null);
+            } catch (InvalidAuctionOperationException unsupported) {
+                return new BidQuote(auctionId, current, null, unsupported.getMessage());
+            }
+        } finally {
+            lock.unlock();
+        }
+    }
+
     public List<Auction> getAllAuctions() {
         long now = now();
         List<Auction> all = repository.getAllAuctions();
@@ -161,6 +184,7 @@ public class AuctionService {
         auctions.forEach(a -> syncStatus(state.repository, a, now));
         Map<String, Object> snapshot = new LinkedHashMap<>();
         snapshot.put("auctions", auctions);
+        snapshot.put("bidQuotes", auctions.stream().map(a -> bidQuote(state.repository, a.getId())).toList());
         snapshot.put("bidders", state.repository.getAllBidders());
         snapshot.put("notifications", state.feed.recentEvents());
         snapshot.put("events", List.copyOf(state.events));
