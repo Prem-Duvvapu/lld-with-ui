@@ -11064,3 +11064,227 @@ The first command against baseline9ed8af4 produced the preserved red log. The se
 ### 6. Preventative Measures
 
 Keep recovery state attached to the command that needs it, rather than inferring ownership from current UI selection. Test same-turn repeated clicks and controlled response ordering, not only final happy-path rendering. Readback is a current in-memory observation; it does not prove an external payment transaction, reverse server work, provide a cross-resource transaction or survive component/route destruction. Whole-module acceptance and deployed workflow evidence remain separate gates.
+
+
+## RCA-196 — Auction minimum-bid rounding and finite arithmetic
+
+### 1. Overview & Severity
+
+P1 domain-invariant defect in the Auction module at base 9ed8af4ad4c2ac044db15d2fdfd81ed8efe1d321. A positive percentage could round the next minimum back to the current bid, allowing equal bids despite the per-auction lock. Large finite values also exposed long saturation or unchanged/infinite double results. This is a controlled local reproduction, not a claimed production incident.
+
+Bounded fix: only FixedIncrementStrategy, PercentageIncrementStrategy and the new AuctionMinimumBidTest. The service, controllers, models, frontend, existing tests are unchanged by the code correction. This entry records the focused correction; wider acceptance integration and release remain separate.
+
+### 2. Symptoms & Error Logs
+
+Original production, focused dedicated RED: 20 invocations, 18 failures, zero errors/skips; Maven exit1. Two normal arithmetic cases passed.
+
+- current0.01 /5% returned0.01 instead of the strictly larger0.02.
+- current1 /0.01% returned1 instead of1.01.
+- Both owned, start-gated two-bidder cases accepted TWO bids at the identical contested amount.
+- current1e17 /5% returned9.223372036854776e16, below current, instead of1.05e17.
+- Fixed increment1e16+0.01 stayed unchanged; Double.MAX_VALUE addition returned infinity.
+- Percentage overflow saturated to a lower finite minimum instead of a typed rejection.
+- Service overflow assertions observed either an incorrect BidTooLowException or no exception, rather than the existing InvalidAuctionOperationException.
+
+Preserved evidence: focused-red.log, red-exit.txt and red-TEST-com.lld.auction.AuctionMinimumBidTest.xml in this directory. Both race assertion messages explicitly record expected1/actual2.
+
+First green:100 checks/seven suites. Frozen final:101 checks/seven suites (21new+80existing), zero failures/errors/skips, Maven exit0. Final precision test specifically covers the next decimal cent converting back into the same large double. Evidence: focused-frozen.log, frozen-summary.json and frozen-*.xml/.txt. The new final precision case was added after the baseline20-case run; do not claim all21 were separately red-tested.
+
+### 3. Root Cause
+
+Percentage minimum used Math.round(raw*100)/100. Nearest-cent rounding can remove a positive increment. Math.round returns a long, so sufficiently large values saturate at Long.MAX_VALUE before division.
+
+Fixed addition could overflow or lose a small increment to double precision. Neither strategy validated that its result was finite AND strictly above the current bid. AuctionService correctly acquired the per-auction lock and invoked the strategy before mutation, but its amount<minimum comparison cannot reject equality when minimum==current. Locking cannot repair an arithmetic invariant.
+
+### 4. Diagnostic Commands
+
+All execution used WSL. Equivalent focused commands:
+
+```bash
+wsl.exe -e bash -lc 'cd /home/prem/worktrees/lld-auction-minimum-bid/backend && flock /home/prem/validation/lld-behavioral-java.lock mvn -q -Dtest=AuctionMinimumBidTest test'
+wsl.exe -e bash -lc 'cd /home/prem/worktrees/lld-auction-minimum-bid/backend && flock /home/prem/validation/lld-behavioral-java.lock mvn -q "-Dtest=Auction*Test" test'
+wsl.exe -e bash -lc 'cd /home/prem/worktrees/lld-auction-minimum-bid && git diff --check'
+```
+
+Actual argv is saved in red-command.json, green-command.json and frozen-command.json. Only one owned Maven invocation was active at a time; the initial run waited behind the parent's package job on the shared flock.
+
+### 5. Step-by-Step Resolution
+
+1. Add dedicated strategy, actual-service and owned two-bidder checks; run them against unchanged production and preserve the red reports.
+2. Keep existing fixed double addition, but reject nonpositive/nonfinite inputs and any unchanged/infinite result with InvalidAuctionOperationException (existing annotated400).
+3. Compute percentage multiplication in BigDecimal using the decimal representation of the double inputs. Retain nearest-cent rounding, explicitly HALF_UP; if that result does not advance, use the next decimal cent strictly above current.
+4. Convert the result back to the existing double contract and reject nonfinite or non-increasing conversion results. No monetary model/API migration was introduced.
+5. Rely on the existing strategy call under the service auction lock, before currentBid/highestBidderId/history/notifier changes. Actual-service assertions verify both rejected equality and unsupported arithmetic preserve those effects. Notification checks inspect the in-app feed and an independent observer sink.
+6. Run all Auction tests, retain unchanged existing concurrency/request/generation tests, add the final decimal-conversion boundary check and run the frozen seven-suite set:101green.
+
+### 6. Preventative Measures
+
+Keep the independent literal cent-boundary expectations and the two start-gated contenders; each contender is non-daemon, and finally releases/interrupts/joins the owned workers. Keep finite-range, no-long-saturation, decimal-half-cent and double-conversion checks alongside ordinary rounding tests.
+
+Treat finite, strictly increasing minimums as a strategy obligation before bid mutation. Unsupported precision/overflow is an explicit typed rejection when calculating a minimum; auction creation/default-increment behavior is unchanged. This fix does not impose a new blanket cents-only constraint on all existing double inputs.
+
+Scope limits: no frontend hint correction, race-worker ownership change, other acceptance finding, whole-module closure, npm/Vite/browser/full-suite/server/network execution or hosted outcome is claimed. Parent must reconcile affected teaching/UI hints and complete integration/release separately.
+
+## RCA-197 — Auction UI write recovery, session ownership and destructive confirmations
+
+### 1. Overview & Severity
+P2. The Auction page treated transport failures like ordinary refusals, discarded drafts/unresolved commands when views unmounted, and reset walkthrough presentation before server acknowledgement. Close and replacing a run lacked deliberate confirmation. This draft covers acceptance report findings 2–4 only. The UI now retains captured commands in a bounded, independent session workspace and requires inspection plus an explicit duplicate-risk decision before another attempt. This is not backend idempotency or an exactly-once guarantee.
+
+### 2. Symptoms & Error Logs
+The read-only report is /home/prem/validation/auction-acceptance-readonly/REPORT.md. Original deferred-write tests are preserved in /home/prem/validation/auction-workspace-recovery/red.log; the older auction-focused-second.log reported 35 passing and 3 failing checks. On takeover the preserved four-file snapshot already included later corrections: takeover-focused-initial.log passed 44/44. Do not attribute reproduction of those three older failures to this takeover.
+A new focused negative check reproduced two additional confirmation-focus failures: takeover-focus-red.log has 2 failures, 1 pass (34 skipped). Closing disabled or removed the dialog trigger, so restoring focus to that trigger could not provide a stable result focus target. The same run proved context persistence before abort listeners. Final takeover-focused-verified.log passes all 47 checks in four suites, including the two previously failing focus cases.
+
+### 3. Root Cause
+Mutation errors had no distinction between a known domain refusal and an ambiguous outcome. Operation identity and drafts lived below navigation/remount boundaries. Aborting fetch suppresses late UI updates but cannot roll back server work; losing the command removed the user's recovery obligation. Reset eagerly cleared ladder/race presentation before its acknowledgement.
+Storage additionally needs explicit read/write/schema/serialized-size failure handling: escaping can expand a 2,000-code-unit field by up to six JSON characters per code unit, and bounded nested server previews can still exceed the total budget. Acknowledged/refused Close also needed a stable focus target because its original trigger can be disabled or disappear.
+
+### 4. Diagnostic Commands
+All execution used WSL, without application servers. Commands ran from /home/prem/worktrees/lld-auction-workspace-recovery/frontend with /home/prem/.nvm/versions/node/v20.19.4/bin prepended to PATH.
+- npx vitest run src/__tests__/auctionRecovery.test.jsx src/__tests__/auctionWorkspace.test.jsx src/__tests__/auctionSimulation.test.jsx src/__tests__/auctionDesign.test.jsx --maxWorkers=1
+- npx vitest run src/__tests__/auctionRecovery.test.jsx --maxWorkers=1 -t "stable detail heading|before abort listeners" (negative control before focus correction)
+- npx eslint src/lld/auction/AuctionPage.jsx src/__tests__/auctionRecovery.test.jsx src/__tests__/auctionWorkspace.test.jsx src/__tests__/auctionSimulation.test.jsx --pass-on-unpruned-suppressions --format json
+- git diff --check
+Final lint: takeover-eslint-verified-final.json, four files, zero errors/warnings/suppressed findings. The CLI flag allows unrelated unused suppression entries in the existing global retention file; it does not disable violations or modify suppression files. Test logs retain existing React act warnings; they are not an assertion-free browser or full-suite claim.
+
+### 5. Step-by-Step Resolution
+1. Keep drafts, selected auction, acknowledged simulation and per-lane command state in the Auction page owner. Use sessionStorage key lld-auction-workspace-v1, separate from lesson and module progress namespaces.
+2. Capture pending command/context synchronously before invoking work. On actual route departure, persist pending as unknown before aborting owned requests. Ignore acknowledgements and failures from the departed owner; keep ongoing operations across internal section/detail switches.
+3. Known typed Auction domain refusals keep editable drafts. Network failures, unrecognized codes, 5xx and AuctionRaceIncompleteException remain inspection-needed. The latter can follow partially committed bids even though it is a typed 409. Reading state alone never settles the earlier write. Inspection plus a fresh explicit duplicate-risk choice only enables a deliberate later submission; permission sends no request.
+4. Add native Close and replace-run dialogs with cancel/Escape behavior. Change reset ladder, race result, step and snapshot only after acknowledgement. Focus unknown outcomes at recovery, acknowledged/refused Close at the stable detail heading, and acknowledged reset at the next control.
+5. Bound retained fields to 2,000 characters, ten bid drafts, display lists to 60 entries, nesting/object entries and serialized workspace to 1,500,000 characters. Validate version/shapes; preserve unreadable or oversized saves and block writes until explicit review/start-fresh. Read denial, quota and oversized new previews warn and retain current context in module-local tab memory, leaving the prior saved copy unchanged; reload/close can lose memory-only data.
+6. Retain and strengthen tests for commit-then-response-loss, read-before-late-commit, route/tab/detail navigation, old late callbacks, synchronous persist-before-abort, confirmations, focus, incomplete-race 409, escaped maximum drafts, hydration without writes, schema/version errors, denied reads, quota and oversized previews. Final 47/47 checks and scoped lint pass; no backend/math/race implementation, API framework, shared renderer or project documentation was edited.
+
+### 6. Preventative Measures
+Keep recovery state above remounting workspace views. Treat refusal classification as a code-specific contract, not a blanket 4xx rule. Assert unresolved command identity at abort time and after late callbacks. Test storage using maximum escaped values and retain invalid saves until deliberate recovery; never silently clear other namespaces.
+Maintain independent tests for known refusals, ambiguous outcomes and partial-effect typed errors. Confirm destructive actions and focus stable result regions. Parent owns RCA integration, backend code/math/race integration, combined validation and release. No Maven, full suite, build, browser, hosted/network workflow or whole-module acceptance evidence is claimed by this UI slice; report findings 6–9 remain outside this change.
+
+## RCA-198 — Auction race outcomes require owned-worker completion
+
+### 1. Overview & Severity
+
+Medium severity: sandbox simRace could report success while owned racers were still waiting or after unexpected worker failure. This was reproduced locally, not established as a persistent production leak.
+
+### 2. Symptoms & Error Logs
+
+The eight-case baseline produced six failures and two passing controls. A held real auction lock caused timeout/owner interruption to return sampled SUCCESS0/0. Controlled RuntimeException/Error and a failure after saving a bid also became success. Original evidence: /home/prem/validation/auction-race-lifetime/red.log and red.xml. The resumed takeover reviewed unchanged source and passed92checks/eight suites; takeover-focused.log and takeover-summary.json retain that result.
+
+### 3. Root Cause
+
+simRace discarded done.await(5, SECONDS)'s boolean and continued after owner interruption. Racers used ordinary non-interruptible acquisition. The latch alone did not prove thread termination; unexpected failures were omitted from accepted/rejected counts.
+
+### 4. Diagnostic Commands
+
+Commands ran via WSL in /home/prem/worktrees/lld-auction-race-lifetime:
+
+```bash
+flock /home/prem/validation/lld-behavioral-java.lock mvn -q -f backend/pom.xml -Dtest=AuctionRaceLifetimeTest test
+flock /home/prem/validation/lld-behavioral-java.lock mvn -q -f backend/pom.xml -Dtest='Auction*Test,DomainExceptionContractTest' test
+```
+
+Final focused proof covers80existing Auction checks, eight lifecycle checks and four domain-contract checks. The separate minimum-bid correction is verified during combined integration.
+
+### 5. Step-by-Step Resolution
+
+1. Preserve the captured SandboxState and ordinary live bid implementation; racers acquire the same lock interruptibly before reentering the existing bid operation.
+2. Check completion and record unexpected failures; interrupt waiters on timeout/interruption/failure.
+3. Join actual worker termination before returning; restore owner interruption after cleanup.
+4. Return normal success only with complete outcomes. Otherwise throw annotated409 AuctionRaceIncompleteException without publishing successful RACE telemetry.
+5. Verify held-lock timeout, owner/pre-owner interruption, RuntimeException/Error, an already-saved bid, normal1/7 accounting and unchanged live locking. Test finally blocks release locks and join owned threads.
+
+### 6. Preventative Measures
+
+Keep task completion distinct from thread termination. Cancellation is not rollback: already-committing bids can remain. Five seconds starts cancellation, rather than bounding the entire response; a pathological non-cooperative callback may delay cleanup. Generation ownership does not imply immutable/atomic snapshots. Frontend inspection of partial outcomes, combined regression/browser checks and release remain separate gates.
+
+Integration teaching data now describes finite increasing minimums, decimal rounding, owned-worker completion and incomplete outcomes; sequence narration distinguishes the accepted-offer invariant from winner identity. Existing metadata/loading/rendering checks pass389cases across three files, with scoped lint zero errors/warnings. These are schema/rendering checks, not independent proof of every domain interpretation.
+
+## RCA-199 — Interrupted local WSL validation invocations
+
+### 1. Overview & Severity
+
+Local execution issue, medium severity: command launches intermittently failed and two validation sessions terminated before completion. No application-server restart, repository rollback or destructive recovery was performed.
+
+### 2. Symptoms & Error Logs
+
+Observed launch errors were UtilAcceptVsock accept4 failed110 and Wsl/Service/WSAETIMEDOUT. Sessions4826and1631 later returned143 with no assertion failure recorded; the backend log was empty and frontend output showed only partial progress. Preserved evidence: /home/prem/validation/auction-acceptance/interrupted-invocations. Partial output is not a passing suite.
+
+### 3. Root Cause
+
+The underlying cause is not established. The evidence proves launch failures and terminated invocations, not a source-code defect, resource-exhaustion cause or causal relationship between the two observations.
+
+### 4. Diagnostic Commands
+
+WSL commands included a direct /bin/echo readiness probe, /usr/bin/tail of RCA.md, process inspection through /proc and git status/log. Failed tool handles were polled to terminal before another attempt. Process inspection found no remaining Java/Vitest validation jobs in the integration worktree before rerunning them.
+
+### 5. Step-by-Step Resolution
+
+1. Preserve failed output and observed143 exits; check Git state and whether the intended RCA/test command actually executed.
+2. Verify direct WSL commands respond without restarting WSL or user-managed application servers. No permanent environmental repair is claimed.
+3. Complete the missing RCA update separately, then launch validation through a detached supervisor with atomic state files, child PIDs and exact exit results.
+4. Confirm metadata tests and lint completed successfully under that supervisor. Backend validation continues with its own observed process and exit evidence; its result is recorded separately.
+
+### 6. Preventative Measures
+
+Observe the existing job before retrying; a timeout or missing observation alone does not prove completion. Use durable job-state records for longer validation, retain interrupted evidence and never count partial reports as a green run. Preserve source/worktrees and avoid disruptive environment restarts when the cause is unknown.
+
+## RCA-200 — Provide server-owned Auction bid quotes
+
+### 1. Overview & Severity
+
+Medium severity: existing frontend minimumBid and scripted offers duplicate increment calculations. They can disagree with the corrected Java percentage rounding. A read-only backend quote is required so a future client correction can consume the actual strategy result.
+
+### 2. Symptoms & Error Logs
+
+The existing client rounds a percentage result back to the current amount at small boundaries, while Java now requires a strictly greater minimum. Eight new quote-contract cases initially fail because the endpoint and sandbox quote field are absent. Evidence: /home/prem/validation/auction-acceptance/quote-red.log and quote-red.xml. The implemented quote capability passes the combined Auction/domain-contract run; quote-green-state.json records exit0. Client adoption remains unfinished and is excluded from this shipping freeze.
+
+### 3. Root Cause
+
+Auction responses exposed policy inputs but no server-calculated minimum observation. The browser independently applied arithmetic instead of consuming the Strategy implementation that validates actual bids.
+
+### 4. Diagnostic Commands
+
+Through WSL in the integration backend:
+
+```bash
+flock /home/prem/validation/lld-behavioral-java.lock mvn -q -Dtest=AuctionBidQuoteTest test
+flock /home/prem/validation/lld-behavioral-java.lock mvn -q -Dtest='Auction*Test,DomainExceptionContractTest' test
+```
+
+The new cases cover literal percentage boundaries, fixed quotes before/after a bid, unsupported precision, typed404 and sandbox quote provenance without live-history mutation.
+
+### 5. Step-by-Step Resolution
+
+1. Add an immutable BidQuote value with auctionId, observed currentBid, nullable minimumAmount and an explicit unavailableReason.
+2. Compute it through the existing strategy under the existing auction lock. Reject unknown IDs through the established typed error path before allocating a lock entry.
+3. Expose GET /api/auction/auctions/{id}/bid-quote and include bidQuotes in captured-generation sandbox snapshots/acknowledgements.
+4. Report unsupported representability as an unavailable quote without hiding the auction or changing bid history.
+5. Preserve the unimplemented client/display work separately when the user requested shipping and a development freeze. No browser-formula correction is claimed by this backend capability.
+
+### 6. Preventative Measures
+
+Consume backend quote values rather than duplicating policy calculations. A quote is an observation, not a reservation: actual bidding must still revalidate under its lock. Quote records do not make the entire sandbox snapshot immutable or atomic. Client adoption, remaining display/list/input corrections and whole-module acceptance remain open.
+
+## RCA-201 — Remove an obsolete Auction lint suppression
+
+### 1. Overview & Severity
+
+Low severity, release blocker: full lint refused a stale suppression after the Auction refactor removed the suppressed purity violation.
+
+### 2. Symptoms & Error Logs
+
+Full lint exited2 despite zero errors and13 retained warnings: “There are suppressions left that do not occur anymore.” Evidence: /home/prem/validation/auction-acceptance/lint-stale.log and frontend-lint-stale-state.json.
+
+### 3. Root Cause
+
+The baseline retained one react-hooks/purity suppression for AuctionPage.jsx that no longer matched the refactored source.
+
+### 4. Diagnostic Commands
+
+Via WSL in frontend: npm run lint, then npm run lint:prune, followed by inspection of git diff -- eslint-suppressions.json. The pruning command exited0; lint-prune.log preserves output.
+
+### 5. Step-by-Step Resolution
+
+Run the repository's normal pruning script and verify the only semantic baseline change removes that one obsolete Auction entry. Preserve all rule settings and remaining suppressions. Rerun the normal full frontend validation pipeline; its final results are recorded separately.
+
+### 6. Preventative Measures
+
+Prune resolved baseline entries after refactoring and keep normal lint as the release gate. Do not bypass unused-suppression failures or add new suppressions merely to make a build green.

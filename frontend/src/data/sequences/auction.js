@@ -20,7 +20,8 @@ export default {
         'the same instant (the equal-amount concurrency test fires 12 threads this way). ' +
         'Alice\'s thread happens to acquire the per-auction lock first; Bob\'s thread blocks on the SAME ' +
         'lock object rather than proceeding — that blocking, not a timestamp comparison, is what makes ' +
-        'the outcome deterministic.',
+        'the one-accepted-offer invariant hold when the strategy requires a strictly increasing minimum. ' +
+        'Acquisition order still chooses which bidder wins.',
       participants: [
         { id: 'alice', name: 'Alice — Thread A', kind: 'actor' },
         { id: 'bob', name: 'Bob — Thread B', kind: 'actor' },
@@ -42,7 +43,7 @@ export default {
         { from: 'controller', to: 'service', text: 'placeBid(7, bobId, 110.00)',
           detail: 'A second, concurrent call into the SAME AuctionService instance — Spring beans are singletons, so both threads are inside doPlaceBid() at once.' },
         { from: 'service', to: 'lock', text: 'lockFor(7).lock()  — Bob BLOCKS',
-          detail: 'Bob\'s thread parks here until Alice\'s thread releases the lock. This is the entire fix: the check and the write for the SAME auction can never interleave between two threads.' },
+          detail: 'Bob waits until Alice releases the lock. Service bid operations serialize their check and write for this auction; the strategy must also return a finite minimum strictly greater than the current bid.' },
         { from: 'service', to: 'repo', text: '(Alice, holding lock) getAuction(7); getBidder(aliceId)' },
         { from: 'repo', to: 'service', text: 'return Auction{currentBid:100.00}, Bidder{Alice}', type: 'return' },
         { from: 'service', to: 'service', text: 'requireBiddable(auction, now) — ACTIVE, within window ✓' },

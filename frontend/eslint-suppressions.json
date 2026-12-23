@@ -22,11 +22,6 @@
       "count": 1
     }
   },
-  "src/lld/auction/AuctionPage.jsx": {
-    "react-hooks/purity": {
-      "count": 1
-    }
-  },
   "src/lld/cachelibrary/CacheLibraryPage.jsx": {
     "jsx-a11y/label-has-associated-control": {
       "count": 4

@@ -10,7 +10,7 @@ export default {
   requirements: [
     'Auction creation — create an auction for an item with a starting bid, a duration, an optional future start delay, and a bid-increment policy (FIXED or PERCENTAGE)',
     'Bidding — registered bidders place bids on an ACTIVE auction; each bid must clear the current bid by the auction\'s configured increment (checked by the active BidIncrementStrategy)',
-    'Concurrent bidding safety — two bidders offering the identical amount at the identical instant must never both be recorded as the leading bid; exactly one wins and the other is cleanly rejected',
+    'Concurrent bidding safety — eligible contenders offering the same valid amount cannot both be accepted: the lock serializes validation and each strategy requires a finite minimum strictly above the current bid',
     'Auto-increment strategies — FixedIncrement (flat currency amount) and PercentageIncrement (percentage of the current bid), swappable per auction without touching AuctionService',
     'Lifecycle guards — a bid before the auction\'s start time, after its end time, or on an already-closed auction is rejected with a typed exception, never silently ignored',
     'Outbid notifications — when a new bid supersedes the previous leading bid, the previous leading bidder is notified via the Observer pattern (in-app feed + server log), independent of the bidding logic',
@@ -25,14 +25,14 @@ export default {
         { name: 'repository', type: 'AuctionRepository', description: 'Live in-memory store for auctions, bidders and bids' },
         { name: 'notifier', type: 'AuctionNotifier', description: 'Subject that fans OutbidEvents out to every registered observer' },
         { name: 'strategyFactory', type: 'BidIncrementStrategyFactory', description: 'Resolves a BidIncrementPolicy to its strategy' },
-        { name: 'auctionLocks', type: 'ConcurrentHashMap<Long, ReentrantLock>', description: 'One fair lock per auction id, shared by the live and sim paths; never nested' },
+        { name: 'auctionLocks', type: 'ConcurrentHashMap<Long, ReentrantLock>', description: 'One fair lock per auction id, shared by live and sim paths; racers reenter the same lock, without nesting another auction lock' },
         { name: 'sandbox', type: 'SandboxState (volatile reference)', description: 'Reset publishes one fully seeded generation containing its repository, notifier, feed and telemetry; overlapping requests keep their captured generation' },
       ],
       methods: [
         { name: 'createAuction(itemName, description, startingBid, durationMinutes, startDelayMinutes, policy, incrementValue)', returns: 'Auction', description: 'Validates and creates an auction; PENDING if startDelayMinutes > 0, else ACTIVE immediately' },
         { name: 'placeBid(auctionId, bidderId, amount)', returns: 'Bid', description: 'Locks the auction, re-checks the lifecycle window and the current-highest-bid, writes, and — if this supersedes a previous bidder — publishes an OutbidEvent' },
         { name: 'closeAuction(auctionId)', returns: 'Auction', description: 'Locks the auction and transitions it to CLOSED; rejects a double-close' },
-        { name: 'simRace(auctionId, bidderCount, step)', returns: 'Map<String,Object>', description: 'Fires bidderCount concurrent identical-amount bids via a CountDownLatch and reports exactly how many succeeded vs. were rejected' },
+        { name: 'simRace(auctionId, bidderCount, step)', returns: 'Map<String,Object>', description: 'Starts owned equal-offer workers and joins their termination before reporting final accepted/rejected counts. Timeout, interruption or unexpected failure produces a typed incomplete outcome; already committed bids remain' },
       ],
     },
     {
@@ -70,8 +70,8 @@ export default {
         { name: 'minNextBid(auction)', returns: 'double', description: 'The minimum amount a new bid must reach, computed from the auction\'s current bid — called with the auction\'s lock already held' },
       ],
     },
-    { name: 'FixedIncrementStrategy', description: 'minNextBid = currentBid + incrementValue — a flat currency step.', fields: [], methods: [] },
-    { name: 'PercentageIncrementStrategy', description: 'minNextBid = currentBid * (1 + incrementValue/100), rounded to 2 decimal places.', fields: [], methods: [] },
+    { name: 'FixedIncrementStrategy', description: 'Adds the fixed amount using the existing double arithmetic. Inputs must be finite and positive; overflow or an increment that cannot produce a strictly larger value is rejected before bid mutation.', fields: [], methods: [] },
+    { name: 'PercentageIncrementStrategy', description: 'Uses decimal HALF_UP rounding to the nearest cent. If rounding would not exceed the current bid, requires the next cent above it. Conversion back to double must remain finite and strictly increasing; unsupported precision or overflow is rejected.', fields: [], methods: [] },
     {
       name: 'BidIncrementStrategyFactory',
       description: 'Resolves BidIncrementPolicy to its strategy via an EnumMap built once in the constructor — the same shape as inventory\'s ReorderStrategyFactory and splitwise\'s SplitStrategyFactory. Adding a policy is one enum constant, one class, one map entry.',
@@ -86,7 +86,7 @@ export default {
     { name: 'LoggingAuctionObserver', description: 'Writes every OutbidEvent to the server log — proves two observers with different sinks receive the same event without knowing each other exists.', fields: [], methods: [] },
     {
       name: 'AuctionException hierarchy',
-      description: 'AuctionException (abstract) extends com.lld.config.DomainException. Concrete: AuctionNotFoundException (404), BidderNotFoundException (404), AuctionClosedException (409), BidTooLowException (400), InvalidAuctionWindowException (400), InvalidAuctionOperationException (400). Abstract base is excluded from DomainExceptionContractTest\'s scan automatically, same as InventoryException.',
+      description: 'AuctionException (abstract) extends com.lld.config.DomainException. Concrete: AuctionNotFoundException (404), BidderNotFoundException (404), AuctionClosedException (409), BidTooLowException (400), InvalidAuctionWindowException (400), InvalidAuctionOperationException (400), AuctionRaceIncompleteException (409). An incomplete race requires inspection because some bids may already have committed. Abstract base is excluded from DomainExceptionContractTest\'s scan automatically, same as InventoryException.',
       fields: [], methods: [],
     },
   ],
@@ -127,7 +127,7 @@ export default {
   oopConcepts: [
     {
       name: 'Encapsulated concurrency — per-auction lock',
-      description: 'Every mutation to an Auction\'s currentBid/highestBidderId happens inside doPlaceBid() under that auction\'s own ReentrantLock, with the increment check re-evaluated after acquiring the lock (not before) — the classic check-then-act race fix.',
+      description: 'Service bid operations update currentBid and highestBidderId inside doPlaceBid() under the auction lock, re-evaluating the strictly increasing minimum after acquisition. Returned mutable Java model aliases do not enforce that locking discipline on arbitrary callers.',
       alternative: 'A single global lock would serialize unrelated auctions for no reason; per-auction locks (ConcurrentHashMap.computeIfAbsent, never nested) allow disjoint auctions to progress independently without proving CPU parallelism.',
     },
     {
@@ -142,13 +142,14 @@ export default {
     },
   ],
   extensibility: [
-    { area: 'New increment policy (e.g. dynamic/velocity-based)', description: 'Add a class implementing BidIncrementStrategy and one entry in BidIncrementStrategyFactory\'s constructor — AuctionService and the exception hierarchy are untouched.', difficulty: 'Easy' },
+    { area: 'New increment policy (e.g. dynamic/velocity-based)', description: 'Add an enum value, a BidIncrementStrategy implementation and factory registration. Preserve the finite, strictly increasing minimum contract; the service continues to call the strategy interface.', difficulty: 'Easy' },
     { area: 'Proxy / auto-bidding (bid up to a max on the user\'s behalf)', description: 'Add a scheduled evaluator that watches OutbidEvents for a bidder with a registered max and calls placeBid() again on their behalf — reuses the existing Observer wiring.', difficulty: 'Medium' },
     { area: 'Reserve price (auction can end UNSOLD)', description: 'Add a reservePrice field to Auction and a check in the close path; requires a new AuctionStatus value and a status-transition guard.', difficulty: 'Medium' },
     { area: 'Anti-sniping (extend the window on a late bid)', description: 'In doPlaceBid(), if now is within the final N seconds of endTime, push endTime forward — the per-auction lock already serializes this against a concurrent close.', difficulty: 'Easy' },
     { area: 'Email/SMS outbid notifications', description: 'Add a new @Component implementing AuctionObserver to join the live notifier\'s constructor-injected list. Include it explicitly in sandbox assembly if the demo should also invoke it.', difficulty: 'Easy' },
   ],
   tradeoffs: [
+    'Owned race completion — the five-second wait starts cancellation, not a hard response-time bound. Cleanup joins actual worker termination; a non-cooperative commit callback can delay it. Cancellation does not roll back accepted bids.',
     'Generation isolation across reset — each request retains one sandbox bundle. Snapshot fields within one generation are not one atomic transaction or immutable; reset does not cancel old workers.',
     'No seller/bidder role split — Matches the original module scope — any registered Bidder can create or bid on any auction. Adding an ownership check (e.g. a seller cannot bid on their own listing) is a small, additive change to doPlaceBid() if a real marketplace needed it.',
     'System clock (System.currentTimeMillis()) rather than an injectable Clock/Ticker — Unlike trafficsignal\'s repeating tick simulation, auction windows are tested by forcing state directly (closeAuction(), or setEndTime() on the stored instance) rather than by advancing a simulated clock — simpler for a module whose correctness hinges on the bid lock, not on tick cadence.',

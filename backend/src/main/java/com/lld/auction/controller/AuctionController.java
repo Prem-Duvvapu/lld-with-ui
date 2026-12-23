@@ -5,6 +5,7 @@ import com.lld.auction.exception.InvalidAuctionOperationException;
 import java.math.BigDecimal;
 import java.util.Locale;
 import com.lld.auction.model.Bid;
+import com.lld.auction.model.BidQuote;
 import com.lld.auction.model.Bidder;
 import com.lld.auction.model.SimEvent;
 import com.lld.auction.observer.OutbidEvent;
@@ -59,6 +60,11 @@ public class AuctionController {
     @GetMapping("/auctions/{id}")
     public ResponseEntity<Auction> getAuction(@PathVariable long id) {
         return ResponseEntity.ok(service.getAuction(id));
+    }
+
+    @GetMapping("/auctions/{id}/bid-quote")
+    public ResponseEntity<BidQuote> getBidQuote(@PathVariable long id) {
+        return ResponseEntity.ok(service.getBidQuote(id));
     }
 
     @PostMapping("/bidders")
